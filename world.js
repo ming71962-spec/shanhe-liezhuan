@@ -25,6 +25,20 @@
   const givenNames = ['禾', '予安', '知远', '青岚', '云舒', '望溪', '长乐', '听秋', '明川', '朝宁', '叶初', '照月', '青禾', '嘉言', '允白', '栖迟', '简', '舟', '远山', '景和', '野', '夏宁'];
   const campNames = ['青溪', '松岫', '南芷', '临沅', '石浦', '白苇', '乔原', '温泽', '雁汀', '东岚', '青屿', '柳岸'];
   const structures = { tent: { name: '帐篷', cost: 2, work: 2.8, beds: 3 }, house: { name: '木屋', cost: 6, work: 5.8, beds: 5 }, field: { name: '田地', cost: 3, work: 3.4, beds: 0 } };
+  const stages = [
+    { population: 4, sites: 1, days: 5, developed: 0, births: 0 },
+    { population: 9, sites: 1, days: 45, developed: 1, births: 2 },
+    { population: 18, sites: 2, days: 66, developed: 2, births: 6 },
+    { population: 28, sites: 2, days: 90, developed: 2, bornAdults: 6 },
+    { population: 40, sites: 3, days: 102, developed: 3, bornAdults: 10 },
+    { population: 52, sites: 3, days: 114, developed: 3, bornAdults: 13 },
+    { population: 66, sites: 3, days: 90, developed: 3, bornAdults: 14, trips: 1 },
+    { population: 82, sites: 4, days: 102, developed: 4, bornAdults: 20, trips: 1, generation: 2 },
+    { population: 96, sites: 4, days: 114, developed: 4, bornAdults: 27, trips: 2, generation: 2 },
+    { population: 112, sites: 5, days: 132, developed: 5, bornAdults: 33, trips: 3, generation: 3 },
+    { population: 132, sites: 6, days: 156, developed: 6, bornAdults: 42, trips: 4, generation: 4 }
+  ];
+  const qualificationDays = [1, 24, 72, 108, 144, 168, 204, 240, 276, 312, 360];
   const talentText = { '巧手': '伐木产量增加 20%。', '识果': '采集食物产量增加 20%。', '耐劳': '执行工作时效率增加 12%。', '巧居': '实际入住的木屋增加 1 张床，同屋同档至多生效一次。', '熟悉物产': '采集食物产量增加 50%。', '巧作': '建造速度增加 30%。', '治水营田': '在田地劳动时产量增加 75%。', '随行参谋': '智力较高，可帮助附近的项羽解除负面效果。', '百工巧作': '建造速度增加 65%。', '霸王之勇': '近战伤害增加 20%。', '孤军冒进': '附近没有智力至少 8 的同部落成员时，生命恢复减半。', '千古一帝': '声望获取增加 50%，上限为 2000。', '营造法度': '同部落每栋木屋增加 1 张床，最多计入三名携带者。', '求知': '智力成长上限较高。' };
 
   function hash(n) {
@@ -82,7 +96,7 @@
   }
 
   function create(seed = DEFAULT_SEED) {
-    return { seed, tick: 0, randomCounter: 0, nextUnit: 1, nextCamp: 1, nextCard: 1, level: 1, tickets: 12, drawCount: 0,
+    return { seed, tick: 0, randomCounter: 0, nextUnit: 1, nextCamp: 1, nextCard: 1, level: 1, qualifiedDays: 0, tickets: 30, drawCount: 0,
       units: [], cards: [], camps: [], pairs: [], events: [], expeditions: [], nextTrip: 1,
       milestones: { births: 0, deaths: 0, cropHarvests: 0, camps: 0, house: false, field: false, trips: 0 }, map: makeMap(seed) };
   }
@@ -126,15 +140,16 @@
     return { id, name, tier, sex, base, caps, skills, temper, portrait: Math.floor(random(world) * 700) };
   }
 
-  function draw(world, count = 1) {
+  function draw(world, count = 1, profileTickets = 0) {
+    const amount = Math.min(count, world.tickets + profileTickets);
     const result = [];
-    for (let i = 0; i < count && world.tickets > 0; i++) {
+    for (let i = 0; i < amount; i++) {
       const card = makeCard(world, rollTier(world, rarityFor(world.level)));
       world.drawCount++;
-      world.tickets--;
       world.cards.push(card);
       result.push(card);
     }
+    world.tickets = Math.max(0, world.tickets - result.length);
     return result;
   }
 
@@ -202,8 +217,8 @@
     const id = world.nextCamp++;
     const name = campNames[(id + world.seed) % campNames.length] + (id > campNames.length ? ` ${id}` : '');
     const camp = { id, p: at, tribe: tribe ?? id, name, formed: false, opened: dayOf(world), store: { food: 0, wood: 0 },
-      buildings: [], project: null, founder: null, leader: null, deposits: 0, peopleFed: 0, today: { gain: 0, usual: 0, extra: 0 },
-      last: { gain: 0, usual: 0, extra: 0 }, low: false, lastTrip: -60, productionStreak: 0, pressure: null };
+      buildings: [], project: null, founder: null, leader: null, deposits: 0, today: { gain: 0, usual: 0, extra: 0 },
+      last: { gain: 0, usual: 0, extra: 0 }, low: false, lastTrip: -60, stableDays: 0, harvests: 0 };
     world.camps.push(camp);
     return camp;
   }
@@ -384,7 +399,7 @@
         if (task.progress < 2.8) return;
         const purchased = Math.min(supply, (crop ? 3.25 : 1.95) + unit.attrs[4] * 0.14);
         const boost = task.kind === 2 ? (has(unit,'巧手') ? 1.2 : 1) : 1 + (has(unit,'识果') ? 0.2 : 0) + (has(unit,'熟悉物产') ? 0.5 : 0) + (crop && has(unit,'治水营田') ? 0.75 : 0);
-        if (crop) { crop.crop -= purchased; world.milestones.cropHarvests++; }
+        if (crop) { crop.crop -= purchased; camp.harvests++; world.milestones.cropHarvests++; }
         else world.map.stock[unit.p] -= purchased;
         unit.cargo = purchased * boost;
         unit.cargoKind = task.kind;
@@ -569,7 +584,6 @@
       const shortage = camp.store.food < need * 0.38;
       if (shortage && !camp.low && camp.formed && dayOf(world) > 8) log(world, '粮食', `${camp.name}的余粮吃紧，居民优先寻找食物。`, camp.p);
       camp.low = shortage;
-      camp.productionStreak = camp.last.gain >= need ? camp.productionStreak + 1 : 0;
       const adults = people.filter(unit => ageOf(world, unit) >= 18 && dayOf(world) > unit.joinedDay);
       if (!camp.formed && adults.length >= 2 && camp.deposits >= 2) {
         camp.formed = true;
@@ -583,7 +597,11 @@
         if (leader) { camp.leader = leader.id; log(world, '领袖', `${leader.card.name}成为${camp.name}的领袖。`, camp.p, leader.id); }
       }
       if (camp.formed) families(world, camp, people, need);
-      assignHomes(world, camp, members(world, camp));
+      const residents = members(world, camp);
+      assignHomes(world, camp, residents);
+      const sheltered = residents.filter(unit => unit.home !== null).length;
+      const secure = camp.formed && sheltered >= Math.ceil(residents.length * 0.8) && camp.store.food >= need * 1.5;
+      camp.stableDays = secure ? camp.stableDays + 1 : 0;
       updateProject(world, camp, people, need);
       departure(world, camp, people, need);
     }
@@ -601,19 +619,40 @@
     }
   }
 
-  function milestonesFor(world) {
-    const live = world.units.filter(unit => unit.alive && campAt(world, unit.camp)?.formed).length;
-    const settled = world.camps.filter(camp => camp.formed && members(world,camp).length > 0);
-    const food = settled.reduce((sum,camp) => sum + camp.store.food, 0);
-    const m = world.milestones;
-    if (world.level === 1) return [{ label:'居民自行组成聚落', passed: settled.length > 0 }, { label:'建成一顶可入住的帐篷', passed: settled.some(c => beds(world, c) > 0) }];
-    if (world.level === 2) return [{ label:'建成正式木屋', passed: m.house }, { label:'从田地实际获得粮食', passed: m.cropHarvests > 0 }, { label:'迎来第一名自然出生的孩子', passed: m.births > 0 }];
-    if (world.level >= 12) return [];
-    const goal = world.level - 2;
-    return [{ label:`${6 + goal * 2} 位定居居民`, passed: live >= 6 + goal * 2 },
-      { label:`储备 ${14 + goal * 7} 份粮食`, passed: food >= 14 + goal * 7 },
-      { label:`迎来 ${goal * 2} 位自然出生的居民`, passed: m.births >= goal * 2 },
-      { label:'居民拓出新营地，或形成至少两处聚落', passed: m.trips > 0 || settled.length >= 2 }];
+  function milestonesFor(world, level = world.level) {
+    const stage = stages[level - 1];
+    if (!stage) return [];
+    const settled = new Map(world.camps.filter(camp => camp.formed).map(camp => [camp.id, camp]));
+    const residents = world.units.filter(unit => unit.alive && settled.has(unit.camp));
+    const bySite = new Map();
+    for (const unit of residents) bySite.set(unit.camp, (bySite.get(unit.camp) ?? 0) + 1);
+    const stable = [...settled.values()].filter(camp => (bySite.get(camp.id) ?? 0) >= 4 && camp.stableDays >= stage.days);
+    const developed = stable.filter(camp => camp.harvests > 0 && camp.buildings.some(building => building.type === 'house'));
+    const goals = [];
+    function requireCount(description, current, target) {
+      goals.push({ label: `${description} ${Math.min(current,target)}/${target}`, passed: current >= target });
+    }
+    requireCount('定居人口', residents.length, stage.population);
+    requireCount(`安居满 ${stage.days} 日的聚落`, stable.length, stage.sites);
+    if (stage.developed) requireCount('有木屋且实际收获过农田的稳定聚落', developed.length, stage.developed);
+    if (stage.births) requireCount('累计自然出生', world.milestones.births, stage.births);
+    if (stage.trips) requireCount('居民成功建立的拓荒营地', world.milestones.trips, stage.trips);
+    if (stage.bornAdults) {
+      const born = residents.filter(unit => unit.parents && ageOf(world, unit) >= 18);
+      requireCount('自然出生后已成年并定居的人物', born.length, stage.bornAdults);
+      if (stage.generation) {
+        const generation = new Map();
+        for (const unit of world.units) {
+          const parentDepth = unit.parents ? Math.max(...unit.parents.map(id => generation.get(id) ?? 0)) : -1;
+          generation.set(unit.id, parentDepth + 1);
+        }
+        const matureGeneration = born.reduce((max, unit) => Math.max(max, generation.get(unit.id)), 0);
+        requireCount('成年后代的最高代数', matureGeneration, stage.generation);
+      }
+    }
+    const duration = qualificationDays[level - 1];
+    if (duration > 1) requireCount('各项达标后连续维持（游戏日）', world.qualifiedDays, duration);
+    return goals;
   }
 
   function reportCamp(world, id) { return campAt(world, id); }
@@ -630,9 +669,12 @@
         updateTrips(world);
         finishDay(world);
         const goals = milestonesFor(world);
-        if (goals.length && goals.every(goal => goal.passed)) {
+        const duration = qualificationDays[world.level - 1];
+        const prerequisites = duration > 1 ? goals.slice(0, -1) : goals;
+        world.qualifiedDays = prerequisites.length && prerequisites.every(goal => goal.passed) ? world.qualifiedDays + 1 : 0;
+        if (duration && world.qualifiedDays >= duration) {
           world.level++;
-          world.tickets += world.level === 3 || world.level === 5 ? 2 : 1;
+          world.qualifiedDays = 0;
           const unlock = world.level === 3 ? '，SSR 人物进入卡池' : world.level === 5 ? '，UR 人物进入卡池' : '';
           log(world, '世界升级', `世界升到 ${world.level} 级${unlock}。`);
         }
@@ -642,15 +684,26 @@
 
   function serialize(world) {
     const { map, ...state } = world;
-    return JSON.stringify({ version: 1, state, stock: Array.from(map.stock) });
+    return JSON.stringify({ version: 2, state, stock: Array.from(map.stock) });
   }
 
   function restore(json) {
     const { version, state, stock } = JSON.parse(json);
-    if (version !== 1 || !Number.isInteger(state?.seed) || !Array.isArray(state.units) || !Array.isArray(state.camps) || stock.length !== WIDTH * HEIGHT) throw Error('存档版本不匹配');
+    if (![1, 2].includes(version) || !Number.isInteger(state?.seed) || !Array.isArray(state.units) || !Array.isArray(state.camps) || stock?.length !== WIDTH * HEIGHT) throw Error('存档版本不匹配');
     const map = makeMap(state.seed);
     map.stock.set(stock);
-    return { ...state, map };
+    const world = { ...state, map };
+    world.qualifiedDays = Number.isSafeInteger(world.qualifiedDays) && world.qualifiedDays >= 0 ? world.qualifiedDays : 0;
+    if (version === 1) {
+      const oldLevel = world.level;
+      for (const camp of world.camps) {
+        camp.stableDays = 0;
+        camp.harvests = camp.buildings.some(building => building.type === 'field') && world.milestones.cropHarvests > 0 ? 1 : 0;
+      }
+      world.level = 1;
+      if (oldLevel > 1) log(world, '世界升级', '难度更新，世界将按新的定居条件重新评定等级。');
+    }
+    return world;
   }
 
   const actionNames = { join:'前往营地', pioneer:'寻找落脚地', gather:'采集资源', haul:'搬运资源', pickup:'取建造木料', build:'建造', rest:'歇息', travel:'外出拓荒' };

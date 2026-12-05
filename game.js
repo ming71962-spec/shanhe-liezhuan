@@ -1,11 +1,15 @@
 (function () {
   'use strict';
   const S = globalThis.Shanhe;
+  const R = globalThis.ShanheRewards;
   const $ = id => document.getElementById(id);
   const map = $('map');
   const context = map.getContext('2d');
   const WIDTH = S.WIDTH, HEIGHT = S.HEIGHT, P = 8;
-  const storageKey = 'shanhe-liezhuan-mvp-v1';
+  const TICK_INTERVAL = 300;
+  const legacyKey = 'shanhe-liezhuan-mvp-v1';
+  const storageKey = 'shanhe-liezhuan-mvp-v2';
+  const tabId = `${Date.now()}-${Math.random()}`;
   const tribes = ['#e8bb63', '#7ac9c7', '#d99a91', '#b8a3e5', '#c2cf78', '#e2a974', '#b5c7e0'];
   const rankColors = ['#b5c9a6', '#8cd0d8', '#d9acf5', '#fad080', '#ff9e8e'];
   const number = (value, places = 1) => Number(value.toFixed(places)).toLocaleString('zh-CN');
@@ -16,19 +20,92 @@
   const dateFor = tick => { const day = Math.floor(tick / S.DAY); return `第 ${1 + Math.floor(day / S.YEAR)} 年 · ${1 + (day % S.YEAR)} 日`; };
   const terrainLabels = ['水面', '浅滩', '原野', '森林', '山脊', '滩地', '草甸'];
 
-  let world = load();
+  let storageAvailable = true;
+  let cached = { rewards: R.create(), world: null, revision: 0 };
+  cached = readRecord();
+  let profile = cached.rewards, revision = cached.revision;
+  let world = load(cached.world);
+  let visibleSince = document.hidden ? null : performance.now();
   let speed = 0, selectedCard = null, selected = null, tab = 'observe', showBounds = true;
   let terrain, hover = -1, pointer = null, lastStatus = 0, lastSave = 0, toastTimer;
   let viewport = { width: 0, height: 0, ratio: 1 }, camera = { x: WIDTH / 2, y: HEIGHT / 2, scale: 1, fit: 1 };
   let accumulator = 0, lastFrame = 0;
 
-  function load() {
-    try { const data = localStorage.getItem(storageKey); if (data) return S.restore(data); } catch { /* A fresh world is available without storage. */ }
+  function readRecord() {
+    if (storageAvailable) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (raw) {
+          const record = JSON.parse(raw);
+          if (record.version === 1 && Number.isSafeInteger(record.revision)) {
+            return { rewards: R.restore(record.rewards), world: record.world, revision: record.revision };
+          }
+        }
+      } catch { storageAvailable = false; }
+    }
+    return { ...cached, rewards: { ...cached.rewards } };
+  }
+
+  function load(checkpoint) {
+    try {
+      const data = checkpoint ?? localStorage.getItem(legacyKey);
+      if (data) return S.restore(data);
+    } catch { /* A fresh world is available without storage. */ }
     return S.create();
   }
 
+  function updateRecord(edit) {
+    const run = () => {
+      const record = readRecord();
+      profile = record.rewards;
+      const changed = edit(record);
+      cached = record;
+      if (changed && storageAvailable) {
+        try { localStorage.setItem(storageKey, JSON.stringify({ version: 1, ...record })); }
+        catch { storageAvailable = false; }
+      }
+      return storageAvailable;
+    };
+    if (!navigator.locks) return Promise.resolve(run());
+    let started = false;
+    return navigator.locks.request(storageKey, () => { started = true; return run(); })
+      .catch(error => { if (started) throw error; return run(); });
+  }
+
+  function sameWorld(record) {
+    if (record.revision === revision) return true;
+    revision = record.revision;
+    world = load(record.world);
+    refreshWorld();
+    notification('已同步另一个标签页保存的世界。');
+    return false;
+  }
+
+  function checkpoint(record) {
+    record.world = S.serialize(world);
+    revision = ++record.revision;
+    return true;
+  }
+
   function save() {
-    try { localStorage.setItem(storageKey, S.serialize(world)); return true; } catch { return false; }
+    return updateRecord(record => sameWorld(record) && checkpoint(record));
+  }
+
+  function sampleOnline(release = false) {
+    if (visibleSince === null || !release && document.hidden) return;
+    const clock = performance.now();
+    const elapsed = clock - visibleSince;
+    visibleSince = release ? null : clock;
+    let awarded = 0;
+    updateRecord(record => {
+      const result = R.activity(record.rewards, tabId, Date.now(), elapsed, release);
+      awarded = result.awarded;
+      return result.changed;
+    }).then(() => {
+      if (awarded) notification(`在线活动 · 获得 ${awarded} 抽。`);
+      renderTickets();
+      renderRewards();
+    });
   }
 
   function notification(message) {
@@ -182,7 +259,7 @@
       if (camera.scale > 8) { ctx.globalAlpha=.35;pixel(ctx,x,y-6-Math.floor(now/240)%3,2,2,'#e0dcb1');ctx.globalAlpha=1; }
       labels.push({x:x/P, y:y/P-1, text:campLabel(camp), color, active:selected?.kind==='camp' && selected.id===camp.id, seats:residents.length});
     }
-    const alpha = speed === 0 ? 1 : Math.min(1,accumulator / (158 / speed));
+    const alpha = speed === 0 ? 1 : Math.min(1,accumulator / (TICK_INTERVAL / speed));
     const lastX = (xOffset + WIDTH*camera.scale), lastY = (yOffset + HEIGHT*camera.scale);
     for(const unit of world.units) {
       if (!unit.alive) continue;
@@ -278,7 +355,7 @@
     const watched=world.units.filter(unit=>unit.alive && unit.card.tier>=2);
     const goals=S.milestonesFor(world);
     return `<section class="side-section"><h2 class="overview-title">世界概况</h2><div class="hud-figure"><article><strong>${countAlive()}</strong><span>人口</span></article><article><strong>${camps.filter(c=>c.formed).length}</strong><span>聚落</span></article><article><strong>${world.milestones.births}</strong><span>自然出生</span></article></div><h3>下一次升级</h3>${goals.length?`<ul class="goals">${goals.map(goal=>`<li class="${goal.passed?'done':''}"><i aria-hidden="true">${goal.passed?'✓':'○'}</i>${esc(goal.label)}</li>`).join('')}</ul>`:'<p class="quiet">世界已达 12 级。</p>'}</section>
-    <section class="side-section"><h3>聚落与营地</h3>${camps.length?camps.map(campButton).join(''):'<p class="quiet">山河上还没有居民。</p>'}</section>
+    <section class="side-section"><h3>聚落与营地</h3>${camps.length?camps.map(campButton).join(''):'<p class="quiet">山河上还没有居民。</p>'}${camps.length?'<p class="quiet">安居看连续天数，至少八成居民有床、储粮够一天半。</p>':''}</section>
     <section class="side-section"><h3>人物观察 · SR 以上</h3>${watched.length?watched.map(unit=>`<button class="watch-row rank-${S.tiers[unit.card.tier]}" data-person="${unit.id}"><b style="color:var(--rank)">${S.tiers[unit.card.tier]}</b>${esc(unit.card.name)}<small>${esc(S.describe(unit))}</small></button>`).join(''):'<p class="quiet">地图上的人物可随时点选查看。</p>'}</section>`;
   }
 
@@ -300,7 +377,7 @@
     const status=camp.low?'居民正在优先补粮':project?`正在建${S.structures[project.type].name} · ${Math.round(project.progress / S.structures[project.type].work * 100)}%`:!camp.formed?'居民正在寻找并运回资源':beds<=people.length?'床位已满':'居民照常采集与耕作';
     return `${backLink()}<h2 class="overview-title">${esc(campLabel(camp))}</h2><div class="action-line">${status}</div>
     <div class="hud-figure"><article><strong>${people.length}</strong><span>居民</span></article><article><strong>${beds}</strong><span>床位</span></article><article><strong>${number(camp.store.food)}</strong><span>余粮</span></article></div>
-    <section class="side-section"><h3>上一日的粮食账</h3><dl class="camp-ledger"><dt>实际带回</dt><dd>+${number(camp.last.gain)}</dd><dt>日常消耗</dt><dd>${number(camp.last.usual)}</dd><dt>在外额外消耗</dt><dd>${number(camp.last.extra)}</dd><dt>木料库存</dt><dd>${number(camp.store.wood)}</dd></dl></section>
+    <section class="side-section"><h3>上一日的粮食账</h3><dl class="camp-ledger"><dt>实际带回</dt><dd>+${number(camp.last.gain)}</dd><dt>日常消耗</dt><dd>${number(camp.last.usual)}</dd><dt>在外额外消耗</dt><dd>${number(camp.last.extra)}</dd><dt>木料库存</dt><dd>${number(camp.store.wood)}</dd><dt>连续安居</dt><dd>${camp.stableDays} 日</dd></dl></section>
     <section class="side-section"><h3>住房与耕作</h3><dl class="camp-ledger"><dt>帐篷</dt><dd>${camp.buildings.filter(b=>b.type==='tent').length}</dd><dt>木屋</dt><dd>${camp.buildings.filter(b=>b.type==='house').length}</dd><dt>田地</dt><dd>${camp.buildings.filter(b=>b.type==='field').length}</dd></dl></section>
     <section class="side-section"><h3>居民${leader?` · ${esc(leader.card.name)}领治`:''}</h3><div class="people-list">${people.map(unit=>`<button class="watch-row" data-person="${unit.id}">${esc(unit.card.name)}<small>${esc(S.describe(unit))}</small></button>`).join('')}</div></section>`;
   }
@@ -340,12 +417,20 @@
     const passed=goals.filter(goal=>goal.passed).length;
     $('date').textContent=dateFor(world.tick);
     $('level').textContent=`世界 ${world.level} 级`;
-    $('era').textContent=world.level===1?'荒野':world.level===2?'初居':world.level<5?'聚落兴起':world.level<10?'文明生长':'山河繁盛';
+    $('era').textContent=world.level===1?'荒野':world.level===2?'初居':world.level<5?'聚落兴起':world.level<12?'文明生长':'山河繁盛';
     $('level-next').textContent=goals.find(goal=>!goal.passed)?.label??'世界已繁盛';
     $('progress-bar').style.width=`${goals.length?100*passed/goals.length:100}%`;
-    $('tickets').textContent=world.tickets;
     $('map-stat').textContent=`${countAlive()} 人 · ${world.camps.filter(camp=>camp.formed && S.members(world,camp).length).length} 聚落`;
-    $('draw-one').disabled=world.tickets===0;$('draw-five').disabled=world.tickets<5;
+    renderTickets();
+  }
+
+  function renderTickets() {
+    const available = world.tickets + profile.balance;
+    $('tickets').textContent=available;
+    $('draw-one').disabled=available < 1;
+    $('draw-five').disabled=available < 5;
+    $('draw-ten').disabled=available < 10;
+    $('rewards').classList.toggle('claimable', profile.dailyDate < R.today(Date.now()));
   }
 
   function changeSpeed(value) {
@@ -368,24 +453,38 @@
     if(render)map.focus({preventScroll:true});
   }
 
-  function drawCards(count) {
-    const drawn=S.draw(world,count);
-    if(!drawn.length)return;
+  async function drawCards(count) {
+    let drawn = [];
+    await updateRecord(record => {
+      if (!sameWorld(record) || world.tickets + record.rewards.balance < count) return false;
+      const welcome = world.tickets;
+      drawn = S.draw(world, count, record.rewards.balance);
+      record.rewards.balance -= Math.max(0, drawn.length - welcome);
+      return checkpoint(record);
+    });
+    if (!drawn.length) { renderTickets(); return; }
     const best=drawn.reduce((a,b)=>a.tier>=b.tier?a:b);
     notification(drawn.length===1?`抽到 ${S.tiers[best.tier]} · ${best.name}`:`抽到 ${drawn.length} 张人物卡 · 最高 ${S.tiers[best.tier]}`);
-    renderHand();$('hand').scrollLeft=$('hand').scrollWidth;renderHeader();updateHints();save();
+    renderHand();$('hand').scrollLeft=$('hand').scrollWidth;renderHeader();updateHints();
   }
 
-  function mapAction(p) {
+  async function mapAction(p) {
     if(p<0)return;
     if(selectedCard!==null) {
       const first=world.units.length===0;
-      const unit=S.deploy(world,selectedCard,p);
-      if(!unit){notification('请选择可落脚的陆地。');return;}
+      const cardId = selectedCard;
+      let unit, synced = true;
+      await updateRecord(record => {
+        synced = sameWorld(record);
+        if (!synced) return false;
+        unit = S.deploy(world,cardId,p);
+        return Boolean(unit) && checkpoint(record);
+      });
+      if(!unit){if(synced)notification('请选择可落脚的陆地。');return;}
       selectedCard=world.cards[0]?.id??null;
       selected={kind:'unit',id:unit.id};setTab('observe');
       if(first && speed===0)changeSpeed(1);
-      notification(`${unit.card.name}已投放。`);renderHand();renderHeader();updateHints();save();return;
+      notification(`${unit.card.name}已投放。`);renderHand();renderHeader();updateHints();return;
     }
     const nearCamp=world.camps.find(camp=>S.members(world,camp).length && S.distance(camp.p,p)<1.05);
     const unit=world.units.filter(other=>other.alive && S.distance(other.p,p)<1.34).sort((a,b)=>S.distance(a.p,p)-S.distance(b.p,p)||b.card.tier-a.card.tier)[0];
@@ -407,13 +506,54 @@
     dialog(`世界 ${world.level} 级 · 人物卡池`, `<table class="odds-table"><thead><tr><th scope="col">稀有度</th><th scope="col">单张概率</th></tr></thead><tbody>${values.map((value,i)=>`<tr class="rank-${S.tiers[i]}"><td><strong>${S.tiers[i]}</strong></td><td>${value?`${value/100}%`:i===3?'世界 3 级解锁':'世界 5 级解锁'}</td></tr>`).join('')}</tbody></table><p class="quiet">世界发展会提高获得稀有角色的机会。自然出生使用同一人物池，概率另受父母稀有度影响。</p>`);
   }
 
+  function rewardTime(milliseconds) {
+    const seconds = Math.floor(milliseconds / 1000);
+    return `${Math.floor(seconds/60)} 分 ${String(seconds % 60).padStart(2,'0')} 秒`;
+  }
+
+  function renderRewards() {
+    if (!$('daily-claim')) return;
+    const claimed = profile.dailyDate >= R.today(Date.now());
+    $('daily-claim').disabled = claimed;
+    $('daily-claim').textContent = claimed ? '今日已签到' : '签到领 10 抽';
+    $('welcome-balance').textContent = `${world.tickets} 抽`;
+    $('account-balance').textContent = `${profile.balance} 抽`;
+    const earned = Math.floor(profile.onlineMs / R.STEP);
+    $('online-progress').value = profile.onlineMs / R.MINUTE;
+    $('online-clock').textContent = `${rewardTime(profile.onlineMs)} / 100 分钟`;
+    $('online-next').textContent = earned === 10 ? '活动已完成，累计获得 50 抽。' : `已获得 ${earned*5} 抽 · 下次奖励在 ${(earned+1)*10} 分钟到账`;
+  }
+
+  function openRewards() {
+    dialog('抽卡奖励', '<div class="reward-wallet"><div><span>本世界开荒抽数</span><strong id="welcome-balance"></strong></div><div><span>本机档案抽数</span><strong id="account-balance"></strong></div></div><section class="reward-section"><h3>每日签到</h3><p class="quiet">北京时间每日 00:00 刷新，领取一次十连。</p><button class="primary dialog-action" id="daily-claim"></button></section><section class="reward-section"><h3>一次性在线活动</h3><p class="quiet">前台累计停留，每 10 分钟自动到账 5 抽，持续到 100 分钟。</p><progress id="online-progress" max="100" aria-label="在线活动进度"></progress><p class="quiet" id="online-clock"></p><p class="quiet" id="online-next"></p></section>');
+    renderRewards();
+    $('daily-claim').addEventListener('click',async () => {
+      let bonus = 0;
+      await updateRecord(record => { bonus = R.claim(record.rewards, Date.now()); return bonus > 0; });
+      renderTickets();renderRewards();
+      if(bonus)notification('每日签到 · 获得 10 抽。');
+    });
+  }
+
+  function refreshWorld() {
+    selected=null;selectedCard=null;hover=-1;
+    changeSpeed(0);paintTerrain();fit();renderHand();renderHeader();setTab('observe');updateHints();
+  }
+
   function settings() {
     dialog('存档与设置', '<p class="quiet">当前世界保存在本机浏览器。单击「保存世界」也可立即写入。</p><button class="dialog-action" id="save-now">保存世界</button><button class="dialog-action" id="new-world">新建自然世界</button>');
-    $('save-now').addEventListener('click',()=>notification(save()?'世界已保存。':'浏览器存档不可用。'));
+    $('save-now').addEventListener('click',async()=>notification(await save()?'世界已保存。':'浏览器存档不可用。'));
     $('new-world').addEventListener('click',()=>{
-      dialog('新建自然世界', '<p class="quiet">确认后当前手牌、居民和世界进度将由新世界替换。</p><button class="dialog-action primary" id="confirm-world">确认新建</button>');
-      $('confirm-world').addEventListener('click',()=>{
-        world=S.create(Math.floor(Math.random()*2000000000)+1);selected=null;selectedCard=null;hover=-1;changeSpeed(0);paintTerrain();fit();renderHand();renderHeader();setTab('observe');updateHints();save();$('dialog').close();
+      dialog('新建自然世界', '<p class="quiet">新世界有 30 次开荒抽卡机会。当前世界的手牌、居民和进度将被替换，每日签到和在线活动记录属于本机档案。</p><button class="dialog-action primary" id="confirm-world">确认新建</button>');
+      $('confirm-world').addEventListener('click',async()=>{
+        let created = false;
+        await updateRecord(record => {
+          if (!sameWorld(record)) return false;
+          world=S.create(Math.floor(Math.random()*2000000000)+1);
+          created = true;
+          return checkpoint(record);
+        });
+        if (created) { refreshWorld();$('dialog').close();notification('新世界 · 30 次开荒抽卡机会。'); }
       });
     });
   }
@@ -421,7 +561,7 @@
   function frame(now) {
     const elapsed=lastFrame?Math.min(72,now-lastFrame):0;lastFrame=now;
     if(speed && world.units.length) {
-      const step=158/speed;
+      const step=TICK_INTERVAL/speed;
       accumulator+=elapsed;
       let steps=0;while(accumulator>=step && steps<5){S.advance(world);accumulator-=step;steps++;}
     }
@@ -441,6 +581,8 @@
   $('tab-events').addEventListener('click',()=>setTab('events'));
   $('draw-one').addEventListener('click',()=>drawCards(1));
   $('draw-five').addEventListener('click',()=>drawCards(5));
+  $('draw-ten').addEventListener('click',()=>drawCards(10));
+  $('rewards').addEventListener('click',openRewards);
   $('clear-placement').addEventListener('click',()=>cancel());
   $('odds').addEventListener('click',odds);
   $('settings').addEventListener('click',settings);
@@ -449,7 +591,10 @@
   $('zoom-out').addEventListener('click',()=>{zoomAt(1/1.35);updateHints();});
   $('zoom-fit').addEventListener('click',()=>{fit();updateHints();});
   $('terrain').addEventListener('click',event=>{showBounds=!showBounds;event.currentTarget.setAttribute('aria-pressed',String(showBounds));});
-  window.addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) { sampleOnline(true);save(); }
+    else { visibleSince=performance.now();sampleOnline(); }
+  });
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('dialog').open)cancel();});
   map.addEventListener('wheel',event=>{event.preventDefault();const pos=local(event);zoomAt(event.deltaY<0?1.18:1/1.18,pos.x,pos.y);hover=tileAt(pos.x,pos.y);updateHints();},{passive:false});
   map.addEventListener('pointerdown',event=>{if(event.button!==0)return;const pos=local(event);pointer={...pos,centerX:camera.x,centerY:camera.y,active:false};map.setPointerCapture(event.pointerId);});
@@ -469,5 +614,6 @@
   });
 
   paintTerrain();resize();fit();new ResizeObserver(resize).observe(map);
-  changeSpeed(0);renderHand();renderHeader();setTab('observe');updateHints();requestAnimationFrame(frame);
+  changeSpeed(0);renderHand();renderHeader();setTab('observe');updateHints();sampleOnline();
+  setInterval(sampleOnline,1000);requestAnimationFrame(frame);
 })();

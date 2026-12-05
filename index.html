@@ -7,13 +7,14 @@
   <title>山河列传</title>
   <link rel="stylesheet" href="style.css">
   <script src="world.js" defer></script>
+  <script src="rewards.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
   <header class="top">
     <div class="brand"><span class="seal" aria-hidden="true">山</span><div><h1>山河列传</h1><span>文明沙盒</span></div></div>
     <div class="world-level"><div class="level-heading"><span id="era">荒野</span><strong id="level">世界 1 级</strong></div><div class="progress"><i id="progress-bar"></i></div><p id="level-next">建立可持续生活的聚落</p></div>
-    <div class="time-controls"><time id="date">第 1 年 · 第 1 日</time><div class="speed-group" aria-label="时间速度"><button data-speed="0" aria-label="暂停">Ⅱ</button><button data-speed="1">1×</button><button data-speed="4">4×</button><button data-speed="12">12×</button></div><button id="settings" class="icon-button" aria-label="存档与设置">⚙</button></div>
+    <div class="time-controls"><time id="date">第 1 年 · 第 1 日</time><div class="speed-group" aria-label="时间速度"><button data-speed="0" aria-label="暂停">Ⅱ</button><button data-speed="1">1×</button><button data-speed="3">3×</button><button data-speed="6">6×</button></div><button id="settings" class="icon-button" aria-label="存档与设置">⚙</button></div>
   </header>
 
   <main class="layout">
@@ -34,8 +35,8 @@
       <div id="hand" class="hand"></div>
     </section>
     <section class="draw-panel" aria-label="抽取人物">
-      <div class="draw-head"><span class="stamp" aria-hidden="true">人</span><div><h2>人物卡池</h2><p>抽卡机会 <strong id="tickets">12</strong></p></div></div>
-      <div class="draw-buttons"><button id="draw-one" class="primary">抽 1 张</button><button id="draw-five">抽 5 张</button></div>
+      <div class="draw-head"><span class="stamp" aria-hidden="true">人</span><div><h2>人物卡池</h2><p>可抽 <strong id="tickets">30</strong> 张</p></div><button id="rewards" aria-label="抽卡奖励与每日签到">奖励</button></div>
+      <div class="draw-buttons"><button id="draw-one">抽 1 张</button><button id="draw-five">抽 5 张</button><button id="draw-ten" class="primary">十连抽</button></div>
     </section>
   </main>
 
