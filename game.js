@@ -28,6 +28,7 @@
   let visibleSince = document.hidden ? null : performance.now();
   let speed = 0, selectedCard = null, selected = null, tab = 'observe', showBounds = true;
   let terrain, hover = -1, pointer = null, lastStatus = 0, lastSave = 0, toastTimer;
+  let leaderPins = [];
   let viewport = { width: 0, height: 0, ratio: 1 }, camera = { x: WIDTH / 2, y: HEIGHT / 2, scale: 1, fit: 1 };
   let accumulator = 0, lastFrame = 0;
 
@@ -191,7 +192,7 @@
   }
 
   function fit() { camera.x = WIDTH / 2; camera.y = HEIGHT / 2; camera.scale = camera.fit; }
-  function focus(p, zoom = true) { camera.x = S.xOf(p) + .5; camera.y = S.yOf(p) + .5; if (zoom) camera.scale = Math.max(camera.scale,Math.min(17,camera.fit*2.75)); }
+  function focus(p, zoom = true) { camera.x = S.xOf(p) + .5; camera.y = S.yOf(p) + .5; if (zoom) camera.scale = Math.max(camera.scale,Math.min(17,camera.fit*2.75)); updateHints(); }
   function local(event) { const rect = map.getBoundingClientRect(); return { x: event.clientX - rect.left, y: event.clientY - rect.top }; }
   function atScreen(x, y) { return { x: camera.x + (x - viewport.width / 2) / camera.scale, y: camera.y + (y - viewport.height / 2) / camera.scale }; }
   function tileAt(x,y) { const point = atScreen(x,y); return point.x < 0 || point.y < 0 || point.x >= WIDTH || point.y >= HEIGHT ? -1 : S.index(Math.floor(point.x),Math.floor(point.y)); }
@@ -204,6 +205,16 @@
 
   function shapeBuilding(ctx, building, color) {
     const x = S.xOf(building.p) * P, y = S.yOf(building.p) * P;
+    if (building.type === 'quarry') {
+      pixel(ctx,x-1,y-1,10,10,'#555b51'); pixel(ctx,x,y,8,8,'#9d9c83');
+      pixel(ctx,x+2,y+1,6,2,'#c4bd9b'); pixel(ctx,x+1,y+4,6,2,'#6a7164'); pixel(ctx,x+3,y+6,5,2,'#c4bd9b');
+      return;
+    }
+    if (building.type === 'workshop') {
+      pixel(ctx,x-2,y+2,12,7,'#786149'); pixel(ctx,x-2,y,12,3,'#a47855');
+      pixel(ctx,x,y-2,9,2,'#d69b67'); pixel(ctx,x+4,y+4,5,2,'#414943'); pixel(ctx,x+6,y+6,2,2,'#ccc0a0');
+      return;
+    }
     if (building.type === 'field') {
       pixel(ctx,x-2,y-1,12,10,'#504a31'); pixel(ctx,x-1,y,10,8,'#786443');
       for (let line = 0; line < 3; line++) {
@@ -238,7 +249,16 @@
     pixel(ctx,0,0,viewport.width,viewport.height,'#285f6a');
     ctx.save(); ctx.translate(xOffset,yOffset); ctx.scale(camera.scale / P,camera.scale / P);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(terrain,0,0);
+    for (const p of world.map.deposits) {
+      const iron = world.map.resource[p] === S.RESOURCE.iron;
+      if (world.map.stock[p] < .65 || iron && !world.ironRevealed) continue;
+      const x = S.xOf(p)*P, y = S.yOf(p)*P;
+      pixel(ctx,x+1,y+5,6,2,'#444c3d');
+      pixel(ctx,x+2,y+3,4,3,iron?'#9b6857':'#a5a590');
+      pixel(ctx,x+3,y+2,2,2,iron?'#e69c78':'#c4c3a4');
+    }
     const labels = [], highlights = [];
+    leaderPins = [];
     for (const camp of world.camps) {
       const residents = S.members(world,camp);
       if (!residents.length) continue;
@@ -257,7 +277,7 @@
       pixel(ctx,x-3,y+2,6,2,'#4a4732'); pixel(ctx,x-2,y,4,3,'#b17447');
       pixel(ctx,x-1,y-2,2,3,Math.floor(now/150)%3 ? '#e8b558' : '#f5d178');
       if (camera.scale > 8) { ctx.globalAlpha=.35;pixel(ctx,x,y-6-Math.floor(now/240)%3,2,2,'#e0dcb1');ctx.globalAlpha=1; }
-      labels.push({x:x/P, y:y/P-1, text:campLabel(camp), color, active:selected?.kind==='camp' && selected.id===camp.id, seats:residents.length});
+      labels.push({x:x/P, y:y/P-1, text:campLabel(camp), color, active:selected?.kind==='camp' && selected.id===camp.id, seats:residents.length, level:camp.formed?S.tribeOf(world,camp).level:null});
     }
     const alpha = speed === 0 ? 1 : Math.min(1,accumulator / (TICK_INTERVAL / speed));
     const lastX = (xOffset + WIDTH*camera.scale), lastY = (yOffset + HEIGHT*camera.scale);
@@ -271,10 +291,14 @@
       pixel(ctx,x+2,y+3+(child?1:0),4,4-(child?1:0),color);
       pixel(ctx,x+3,y+1+(child?1:0),2,3,'#efc69c');
       pixel(ctx,x+2,y+1+(child?1:0),3,1,'#46362d');
-      if (unit.cargo || unit.task?.materials) pixel(ctx,x+6,y+4,2,3,unit.cargoKind===1?'#ead46e':'#a87749');
+      if (unit.cargo || unit.task?.materials) {
+        const bundles = ['#a87749','#ead46e','#a87749','#bbb9a6','#df8f6c'];
+        pixel(ctx,x+6,y+4,2,3,bundles[unit.cargoKind]);
+      }
       if (unit.hungry >= 3) pixel(ctx,x+5,y-1,2,2,'#f29d79');
       const active = selected?.kind==='unit' && selected.id===unit.id;
       if (unit.card.tier >= 2 || active) highlights.push({x:x/P+.5,y:y/P+.5,tier:unit.card.tier,active});
+      if (camp?.leader === unit.id) leaderPins.push({ x: xOffset+(x/P+.5)*camera.scale+4, y: yOffset+(y/P+.5)*camera.scale-Math.max(14,camera.scale*.64), id:unit.id, color });
     }
     if (hover >= 0 && selectedCard !== null) {
       const x=S.xOf(hover)*P,y=S.yOf(hover)*P;
@@ -291,7 +315,7 @@
     for (const label of labels) {
       const x=xOffset+label.x*camera.scale,y=yOffset+label.y*camera.scale;
       if (x<0 || y<8 || x>viewport.width || y>viewport.height || x>lastX || y>lastY) continue;
-      const text=label.text+(camera.scale>9?` · ${label.seats}`:'');
+      const text=label.text+(label.level?` · ${label.level}级`:'')+(camera.scale>9?` · ${label.seats}人`:'');
       ctx.font=`600 ${camera.scale>9?13:11}px "Microsoft YaHei UI", sans-serif`;ctx.textBaseline='middle';
       const width=ctx.measureText(text).width+13;
       if (!label.active && used.some(other=>Math.abs(x-other.x)<(width+other.w)/2 && Math.abs(y-other.y)<20)) continue;
@@ -299,6 +323,14 @@
       pixel(ctx,Math.round(x-width/2),Math.round(y-17),width,18,label.active?'#4b4935':'#20352ae9');
       pixel(ctx,Math.round(x-width/2),Math.round(y-17),2,18,label.color);
       ctx.fillStyle='#f0e3b8';ctx.textAlign='center';ctx.fillText(text,x,y-8);
+    }
+    for (const pin of leaderPins) {
+      const x = Math.round(pin.x), y = Math.round(pin.y);
+      pixel(ctx,x-5,y-7,13,13,'#222b23');
+      pixel(ctx,x-4,y-6,2,13,'#ffe2a2');
+      pixel(ctx,x-2,y-6,9,8,'#ffe2a2');
+      pixel(ctx,x-1,y-5,7,6,pin.color);
+      pixel(ctx,x+1,y-3,3,2,'#573b29');
     }
   }
 
@@ -347,7 +379,8 @@
 
   function backLink() { return '<button class="world-back" data-action="world">世界概况</button>'; }
   function campButton(camp) {
-    return `<button class="settle-row" data-camp="${camp.id}"><i style="--tribe:${tribeColor(camp.tribe)}"></i>${esc(campLabel(camp))}<small>${S.members(world,camp).length} 人</small></button>`;
+    const level = camp.formed ? `部落 ${S.tribeOf(world,camp).level} 级 · ` : '';
+    return `<button class="settle-row" data-camp="${camp.id}"><i style="--tribe:${tribeColor(camp.tribe)}"></i>${esc(campLabel(camp))}<small>${level}${S.members(world,camp).length} 人</small></button>`;
   }
 
   function observeWorld() {
@@ -364,7 +397,8 @@
     const parent=unit.parents?.map(id=>S.personAt(world,id)).filter(Boolean)??[];
     const spouse=S.personAt(world,unit.spouse);
     const condition=card.skills.includes('孤军冒进')?`<p class="condition">${advisor?`参谋在附近 · ${esc(advisor.card.name)}`:'孤军冒进生效 · 回复速度减半'}</p>`:'';
-    return `${backLink()}<div class="portrait-head rank-${S.tiers[card.tier]}"><canvas class="face" aria-hidden="true" data-face="${unit.id}"></canvas><div><h2>${esc(card.name)}</h2><p><b style="color:var(--rank)">${S.tiers[card.tier]}</b> · ${card.sex} · ${S.ageOf(world,unit)} 岁</p></div></div>
+    const title = S.leaderOf(world,camp)?.id === unit.id ? `<span class="leader-badge">${S.tribeOf(world,camp).seat === camp.id ? '部落首领' : '聚落首领'}</span>` : '';
+    return `${backLink()}<div class="portrait-head rank-${S.tiers[card.tier]}"><canvas class="face" aria-hidden="true" data-face="${unit.id}"></canvas><div><h2>${esc(card.name)}${title}</h2><p><b style="color:var(--rank)">${S.tiers[card.tier]}</b> · ${card.sex} · ${S.ageOf(world,unit)} 岁</p></div></div>
     <div class="action-line">${esc(S.describe(unit))} · ${camp?esc(campLabel(camp)):'未定居'}${unit.hungry>=3?' · 饥饿':''}</div>
     <section class="side-section"><dl class="statlist"><div><dt>生命</dt><dd>${number(Math.max(0,unit.hp),0)} / ${unit.maxHp}</dd></div><div><dt>声望</dt><dd>${number(unit.renown)}</dd></div>${S.stats.map((label,i)=>`<div><dt>${label}</dt><dd>${number(unit.attrs[i])} <small>/ ${card.caps[i]}</small></dd></div>`).join('')}</dl></section>
     <section class="side-section"><h3>能力天赋</h3>${card.skills.length?`<div class="chips">${card.skills.map(skill=>`<span class="ability" title="${esc(S.talentText[skill]??skill)}">${esc(skill)}</span>`).join('')}</div>`:'<p class="quiet">无</p>'}${condition}<h3 style="margin-top:9px">性格</h3><div class="chips">${card.temper.map(trait=>`<span>${esc(trait)}</span>`).join('')}</div></section>
@@ -372,14 +406,22 @@
   }
 
   function observeCamp(camp) {
-    const people=S.members(world,camp),beds=S.beds(world,camp), leader=S.personAt(world,camp.leader);
+    const people=S.members(world,camp),beds=S.beds(world,camp), leader=S.leaderOf(world,camp);
+    const tribe=S.tribeOf(world,camp);
+    const goals=S.upgradeChecks(world,camp,people);
+    const insight=S.industryHint(world,camp);
+    const limits=S.buildingLimits[tribe.level];
     const project=camp.project;
     const status=camp.low?'居民正在优先补粮':project?`正在建${S.structures[project.type].name} · ${Math.round(project.progress / S.structures[project.type].work * 100)}%`:!camp.formed?'居民正在寻找并运回资源':beds<=people.length?'床位已满':'居民照常采集与耕作';
-    return `${backLink()}<h2 class="overview-title">${esc(campLabel(camp))}</h2><div class="action-line">${status}</div>
+    return `${backLink()}<h2 class="overview-title">${esc(campLabel(camp))}${camp.formed?`<span class="leader-badge">部落 ${tribe.level} 级</span>`:''}</h2>${leader?`<button class="locate leader-link" data-person="${leader.id}">首领 · ${esc(leader.card.name)}</button>`:''}<div class="action-line">${status}</div>
     <div class="hud-figure"><article><strong>${people.length}</strong><span>居民</span></article><article><strong>${beds}</strong><span>床位</span></article><article><strong>${number(camp.store.food)}</strong><span>余粮</span></article></div>
     <section class="side-section"><h3>上一日的粮食账</h3><dl class="camp-ledger"><dt>实际带回</dt><dd>+${number(camp.last.gain)}</dd><dt>日常消耗</dt><dd>${number(camp.last.usual)}</dd><dt>在外额外消耗</dt><dd>${number(camp.last.extra)}</dd><dt>木料库存</dt><dd>${number(camp.store.wood)}</dd><dt>连续安居</dt><dd>${camp.stableDays} 日</dd></dl></section>
-    <section class="side-section"><h3>住房与耕作</h3><dl class="camp-ledger"><dt>帐篷</dt><dd>${camp.buildings.filter(b=>b.type==='tent').length}</dd><dt>木屋</dt><dd>${camp.buildings.filter(b=>b.type==='house').length}</dd><dt>田地</dt><dd>${camp.buildings.filter(b=>b.type==='field').length}</dd></dl></section>
-    <section class="side-section"><h3>居民${leader?` · ${esc(leader.card.name)}领治`:''}</h3><div class="people-list">${people.map(unit=>`<button class="watch-row" data-person="${unit.id}">${esc(unit.card.name)}<small>${esc(S.describe(unit))}</small></button>`).join('')}</div></section>`;
+    ${goals.length?`<section class="side-section"><h3>升到部落 ${tribe.level+1} 级</h3><ul class="goals">${goals.map(goal=>`<li class="${goal.passed?'done':''}"><i aria-hidden="true">${goal.passed?'✓':'○'}</i>${esc(goal.label)}</li>`).join('')}</ul></section>`:''}
+    <section class="side-section"><h3>建筑与物资</h3><dl class="camp-ledger">${Object.entries(limits).map(([type, max])=>{
+      const count=camp.buildings.filter(building=>building.type===type).length;
+      return `<dt>${S.structures[type].name}</dt><dd>${count>max?`${count} · 建造上限 ${max}`:`${count} / ${max}`}</dd>`;
+    }).join('')}<dt>石头</dt><dd>${number(camp.store.stone)}</dd><dt>石器</dt><dd>${camp.store.tools}</dd><dt>铁矿石</dt><dd>${number(camp.store.iron)}</dd></dl>${insight?`<p class="quiet">${insight}</p>`:''}</section>
+    <section class="side-section"><h3>居民</h3><div class="people-list">${people.map(unit=>`<button class="watch-row" data-person="${unit.id}">${esc(unit.card.name)}${unit.id===leader?.id?'<span class="leader-badge">首领</span>':''}<small>${esc(S.describe(unit))}</small></button>`).join('')}</div></section>`;
   }
 
   function renderSide() {
@@ -430,7 +472,7 @@
     $('draw-one').disabled=available < 1;
     $('draw-five').disabled=available < 5;
     $('draw-ten').disabled=available < 10;
-    $('rewards').classList.toggle('claimable', profile.dailyDate < R.today(Date.now()));
+    $('rewards').classList.toggle('claimable', profile.dailyDate < R.today(Date.now()) || world.packs.length > 0);
   }
 
   function changeSpeed(value) {
@@ -442,8 +484,11 @@
     const card=world.cards.find(item=>item.id===selectedCard);
     map.classList.toggle('placing',Boolean(card));
     $('map-hint').textContent=card?`投放 ${card.name} · 点击可通行陆地，Esc 取消`:
-      countAlive()?'拖动平移 · 滚轮缩放 · 点选居民或营地':world.cards.length?'选一张人物卡，再点击地图落点。':'抽取人物后，选一张卡落在可通行的陆地。';
-    $('map-coordinates').textContent=hover<0?`${Math.round(camera.scale/camera.fit*100)}%`:`${terrainLabels[world.map.tiles[hover]]} · ${S.xOf(hover)},${S.yOf(hover)}`;
+      countAlive()?'滚轮缩放 · 点击金旗查看首领':world.cards.length?'选一张人物卡，再点击地图落点。':'抽取人物后，选一张卡落在可通行的陆地。';
+    const kind = world.map.resource[hover];
+    const feature = kind === S.RESOURCE.stone && world.map.stock[hover] >= .65 ? '地表石头' :
+      kind === S.RESOURCE.iron && world.ironRevealed && world.map.stock[hover] >= .65 ? '铁矿' : terrainLabels[world.map.tiles[hover]];
+    $('map-coordinates').textContent=hover<0?`${Math.round(camera.scale/camera.fit*100)}%`:`${feature} · ${S.xOf(hover)},${S.yOf(hover)}`;
   }
 
   function cancel(render = true) {
@@ -468,7 +513,11 @@
     renderHand();$('hand').scrollLeft=$('hand').scrollWidth;renderHeader();updateHints();
   }
 
-  async function mapAction(p) {
+  async function mapAction(p, point = null) {
+    if (point && selectedCard === null) {
+      const pin = leaderPins.find(marker => Math.abs(point.x-marker.x) <= 8 && Math.abs(point.y-marker.y) <= 8);
+      if (pin) { showUnit(pin.id); return; }
+    }
     if(p<0)return;
     if(selectedCard!==null) {
       const first=world.units.length===0;
@@ -518,6 +567,8 @@
     $('daily-claim').textContent = claimed ? '今日已签到' : '签到领 10 抽';
     $('welcome-balance').textContent = `${world.tickets} 抽`;
     $('account-balance').textContent = `${profile.balance} 抽`;
+    $('world-packs').hidden = !world.packs.length;
+    if (world.packs.length) $('open-world-pack').textContent = `打开世界 ${world.packs[0].level} 级卡包 · ${world.packs[0].count} 张`;
     const earned = Math.floor(profile.onlineMs / R.STEP);
     $('online-progress').value = profile.onlineMs / R.MINUTE;
     $('online-clock').textContent = `${rewardTime(profile.onlineMs)} / 100 分钟`;
@@ -525,13 +576,24 @@
   }
 
   function openRewards() {
-    dialog('抽卡奖励', '<div class="reward-wallet"><div><span>本世界开荒抽数</span><strong id="welcome-balance"></strong></div><div><span>本机档案抽数</span><strong id="account-balance"></strong></div></div><section class="reward-section"><h3>每日签到</h3><p class="quiet">北京时间每日 00:00 刷新，领取一次十连。</p><button class="primary dialog-action" id="daily-claim"></button></section><section class="reward-section"><h3>一次性在线活动</h3><p class="quiet">前台累计停留，每 10 分钟自动到账 5 抽，持续到 100 分钟。</p><progress id="online-progress" max="100" aria-label="在线活动进度"></progress><p class="quiet" id="online-clock"></p><p class="quiet" id="online-next"></p></section>');
+    dialog('抽卡奖励', '<div class="reward-wallet"><div><span>本世界开荒抽数</span><strong id="welcome-balance"></strong></div><div><span>本机档案抽数</span><strong id="account-balance"></strong></div></div><section class="reward-section" id="world-packs" hidden><h3>世界发展奖励</h3><button class="primary dialog-action" id="open-world-pack"></button></section><section class="reward-section"><h3>每日签到</h3><p class="quiet">北京时间每日 00:00 刷新，领取一次十连。</p><button class="primary dialog-action" id="daily-claim"></button></section><section class="reward-section"><h3>一次性在线活动</h3><p class="quiet">前台累计停留，每 10 分钟自动到账 5 抽，持续到 100 分钟。</p><progress id="online-progress" max="100" aria-label="在线活动进度"></progress><p class="quiet" id="online-clock"></p><p class="quiet" id="online-next"></p></section>');
     renderRewards();
     $('daily-claim').addEventListener('click',async () => {
       let bonus = 0;
       await updateRecord(record => { bonus = R.claim(record.rewards, Date.now()); return bonus > 0; });
       renderTickets();renderRewards();
       if(bonus)notification('每日签到 · 获得 10 抽。');
+    });
+    $('open-world-pack').addEventListener('click',async () => {
+      let cards = [];
+      await updateRecord(record => {
+        if (!sameWorld(record)) return false;
+        cards = S.openPack(world);
+        return Boolean(cards.length) && checkpoint(record);
+      });
+      if (!cards.length) return;
+      $('dialog').close();renderHand();renderHeader();updateHints();
+      notification(`世界发展卡包 · 获得 ${cards.length} 张人物卡。`);
     });
   }
 
@@ -604,7 +666,7 @@
       if(pointer.active){camera.x=Math.max(-12,Math.min(WIDTH+12,pointer.centerX-(pos.x-pointer.x)/camera.scale));camera.y=Math.max(-12,Math.min(HEIGHT+12,pointer.centerY-(pos.y-pointer.y)/camera.scale));}}
     hover=tileAt(pos.x,pos.y);updateHints();
   });
-  map.addEventListener('pointerup',event=>{if(!pointer)return;const pos=local(event);if(!pointer.active)mapAction(tileAt(pos.x,pos.y));pointer=null;map.classList.remove('dragging');});
+  map.addEventListener('pointerup',event=>{if(!pointer)return;const pos=local(event);if(!pointer.active)mapAction(tileAt(pos.x,pos.y),pos);pointer=null;map.classList.remove('dragging');});
   map.addEventListener('pointercancel',()=>{pointer=null;map.classList.remove('dragging');});
   map.addEventListener('pointerleave',()=>{hover=-1;updateHints();});
   map.addEventListener('keydown',event=>{
