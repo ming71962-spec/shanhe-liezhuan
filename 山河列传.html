@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="抽取人物，在一片自然山河中观察聚落与世代的生长。">
+  <title>山河列传</title>
+  <style>
+:root{color-scheme:dark;--paper:#f0e7ce;--muted:#9b9b86;--gold:#d9b36c;--ink:#101612;--panel:#1c241d;--border:#3c4939;--n:#a7baa1;--r:#87bec7;--sr:#c89fe1;--ssr:#efc56d;--ur:#f49788;font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-width:300px;min-height:100vh;color:var(--paper);background:radial-gradient(ellipse at 68% -30%,#354233,transparent 61%),#111812;display:flex;flex-direction:column}button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border);background:#242d23;border-radius:7px;padding:.54rem .8rem;transition:background .16s,border-color .16s,color .16s}button:hover{border-color:#9a9068;background:#354332}button:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:3px}button:disabled{opacity:.42;cursor:default;filter:none}button[hidden],div[hidden]{display:none!important}p,h1,h2,h3{margin:0}button,output,time{font-variant-numeric:tabular-nums}strong{font-weight:650}
+.top{min-height:76px;display:grid;grid-template-columns:minmax(12.5rem,1fr) minmax(12rem,22rem) minmax(20rem,1fr);align-items:center;gap:1.55rem;padding:.7rem 1.45rem;border-bottom:1px solid #49503b;background:#172019f5}.brand{display:flex;gap:1rem;align-items:center;white-space:nowrap}.brand h1{font:700 clamp(1.5rem,2.3vw,2rem)/1.09 "Songti SC","SimSun",serif;letter-spacing:.19em;color:#f6e8c2}.brand div>span{display:block;color:var(--muted);font-size:.79rem;letter-spacing:.18em;margin-top:.33rem}.seal,.stamp{display:grid;place-items:center;color:#f7d8a1;background:#824a3a;box-shadow:inset 0 0 0 2px #b67d59,inset 0 0 0 4px #713d31;font:700 1.35rem "Songti SC","SimSun",serif;border:1px solid #c19364;border-radius:5px;width:2.68rem;height:2.68rem;transform:rotate(-3deg)}.world-level{min-width:0}.level-heading{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;color:var(--gold);font-size:.88rem}.level-heading>span{letter-spacing:.12em;color:#ccc5a6}.progress{height:5px;background:#30392b;overflow:hidden;border-radius:5px;margin:.39rem 0}.progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#9c7941,#e9c886);transition:width .35s}.world-level p{color:var(--muted);font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.time-controls{display:flex;align-items:center;justify-content:flex-end;gap:.7rem;white-space:nowrap}.time-controls time{font-size:.81rem;color:#d5cfb4}.speed-group{display:flex;gap:3px;padding:3px;background:#111910;border:1px solid #3b4733;border-radius:8px}.speed-group button{border:0;min-width:2.25rem;padding:.39rem .35rem;background:transparent;color:#afa994}.speed-group button.active{background:#3c4b32;color:#f0d89c}.icon-button{display:grid;place-items:center;width:35px;height:35px;padding:0;font-size:1.1rem}
+.layout{display:grid;flex:1;grid-template-columns:minmax(0,1fr) 309px;grid-template-rows:minmax(424px,1fr) 162px;gap:10px;padding:10px;min-height:calc(100vh - 76px);height:calc(100dvh - 76px);max-width:2000px;width:100%;margin:auto}.map-panel,.sidebar,.deck-panel,.draw-panel{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid #4a5640;border-radius:10px;background:#1a251e;box-shadow:0 6px 17px #080d0866}.map-panel{background:#174c54;isolation:isolate}.map-panel::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 50px #061e2266;z-index:1}.map-panel>canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;image-rendering:pixelated;outline-offset:-4px}.map-panel>canvas.placing{cursor:crosshair}.map-panel>canvas.dragging{cursor:grabbing}.map-caption{position:absolute;z-index:2;top:13px;left:13px;display:flex;align-items:center;gap:.65rem;padding:.58rem .83rem .6rem .64rem;background:#142922e9;border:1px solid #73866b8a;border-radius:8px;pointer-events:none;box-shadow:0 2px 6px #0b252766}.map-caption strong,.map-caption span:not(.compass){display:block}.map-caption strong{font:700 1.03rem "Songti SC","SimSun",serif;letter-spacing:.08em;color:#f0e0aa}.map-caption div span{font-size:.74rem;color:#bbcab2;margin-top:.14rem}.compass{width:2rem;text-align:center;font-size:1.37rem;color:#d5b878}.map-tools{position:absolute;z-index:2;display:flex;flex-direction:column;left:13px;bottom:46px;gap:4px}.map-tools button{width:34px;height:34px;padding:0;background:#142821ee;border-color:#667c60;color:#eee4c7}.map-tools button:hover,.map-tools button[aria-pressed=false]{background:#2f4735}.map-hint,.map-coordinates{position:absolute;z-index:2;bottom:10px;background:#122821eb;padding:.44rem .62rem;border:1px solid #64826775;border-radius:6px;font-size:.77rem;color:#e1d9b8;pointer-events:none}.map-hint{left:13px;max-width:calc(100% - 90px)}.map-coordinates{right:13px;color:#c3ccae}
+.sidebar{display:flex;flex-direction:column;background:#1c271f}.tabs{display:flex;padding:8px 10px 0;border-bottom:1px solid var(--border);gap:6px;background:#202a21}.tabs button{flex:1 1 0;background:none;border:0;border-bottom:2px solid transparent;border-radius:5px 5px 0 0;padding:.62rem .2rem .65rem;color:#a9b29a}.tabs button.active{border-bottom-color:var(--gold);background:#303a2b;color:#f5e0af}.side-content{overflow:auto;padding:13px 14px;min-height:0;scrollbar-width:thin;scrollbar-color:#646c4a transparent}.overview-title{font:700 1.14rem "Songti SC","SimSun",serif;letter-spacing:.08em;margin-bottom:.75rem}.quiet{color:#a7aa92;font-size:.83rem;line-height:1.65}.side-section+.side-section{border-top:1px solid #424d39;margin-top:13px;padding-top:12px}.side-section h3{font-size:.84rem;color:#cfbb87;margin:0 0 7px}.goals{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.8rem;color:#d2cbb0}.goals li{display:flex;align-items:baseline;gap:7px}.goals i{color:#9a9e82;font-style:normal}.goals .done i{color:#b9c88d}.settle-row,.watch-row,.event-row{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;text-align:left;padding:.36rem .46rem;margin-bottom:5px;background:#222e24;font-size:.81rem}.settle-row small,.watch-row small{margin-left:auto;color:var(--muted)}.settle-row i{display:inline-block;background:var(--tribe);border-radius:2px;width:.55rem;height:.55rem}.world-back{display:block;margin-bottom:10px;color:#c6bd9b;padding:.29rem .49rem;font-size:.77rem;background:transparent}.portrait-head{display:flex;align-items:center;gap:.7rem;margin-bottom:12px}.face{flex:none;width:45px;height:45px;image-rendering:pixelated;border:1px solid var(--rank,#a7baa1);border-radius:6px;background:#394336}.portrait-head h2{font:700 1.23rem "Songti SC","SimSun",serif;letter-spacing:.08em;margin-bottom:.24rem}.portrait-head p,.action-line{font-size:.78rem;color:#c6c09f}.action-line{padding:.55rem .58rem;background:#29362a;border:1px solid #415139;border-radius:6px;margin-bottom:10px}.statlist{display:grid;grid-template-columns:1fr 1fr;gap:5px 9px;margin:0;font-size:.77rem}.statlist div{display:flex;justify-content:space-between;gap:4px;border-bottom:1px solid #354333;padding:.3rem 0}.statlist dt{color:#b5b79c}.statlist dd{margin:0;color:#f3e6be}.statlist small{color:#a2a990}.chips{display:flex;flex-wrap:wrap;gap:5px}.chips span{font-size:.73rem;border:1px solid #526044;border-radius:4px;padding:.21rem .34rem;color:#d1cfac;background:#293326}.chips .ability{border-color:#836847;color:#ecd292;background:#3b3527}.condition{margin-top:.55rem;color:#d8bc8d;font-size:.77rem;line-height:1.5}.event-row{display:grid;grid-template-columns:68px 1fr;align-items:start;line-height:1.45;font-size:.76rem}.event-row time{color:#b0ad8e;font-size:.72rem}.event-row[data-kind="世界升级"],.event-row[data-kind="出生"]{border-color:#77603e;color:#f0d698}.hud-figure{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:11px}.hud-figure article{display:grid;gap:.18rem;padding:.41rem .29rem;text-align:center;border:1px solid #465343;border-radius:5px;background:#263429}.hud-figure strong{font-size:1rem;color:#e8d5a4}.hud-figure span{font-size:.71rem;color:#c2c5a9}.camp-ledger{display:grid;grid-template-columns:auto 1fr;gap:7px 10px;margin:0;color:#ddd3b2;font-size:.78rem}.camp-ledger dd{justify-self:end;margin:0}.camp-ledger dt{color:#bec1a4}.locate{font-size:.74rem;padding:.28rem .4rem}.people-list{max-height:11rem;overflow:auto}
+.deck-panel{padding:8px 11px 10px;background:#1c271f}.deck-header{display:flex;align-items:center;gap:7px;margin-bottom:6px;min-height:28px}.deck-header>div{display:flex;align-items:baseline;gap:9px;margin-right:auto}.deck-header h2,.draw-head h2{font:700 1rem "Songti SC","SimSun",serif;letter-spacing:.08em}.deck-header span{font-size:.76rem;color:var(--muted)}.deck-header button{padding:.26rem .47rem;font-size:.75rem}.hand{display:flex;gap:8px;overflow:auto;scrollbar-width:thin;scrollbar-color:#68704e transparent;padding:2px 2px 4px;align-items:stretch;min-height:100px}.hand.is-empty{border:1px dashed #596346;border-radius:6px;display:grid;place-items:center;padding:.5rem;text-align:center}.hand.is-empty p{color:#aaa78f;font-size:.86rem}.card{flex:0 0 137px;display:grid;grid-template-columns:42px 1fr;grid-template-rows:min-content 1fr;gap:4px;padding:5px;background:linear-gradient(150deg,#3c4836,#252e25 76%);border-color:#677659;text-align:left}.card.selected{outline:2px solid var(--gold);border-color:var(--gold);background:#3c422d}.card>.face{width:42px;height:48px;grid-row:span 2}.card .rank{font-size:.72rem;color:var(--rank);font-weight:800;letter-spacing:.02em}.card strong{display:block;font:700 .98rem "Songti SC","SimSun",serif;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card small{color:#cac5a8;font-size:.7rem;line-height:1.35;margin-top:4px;overflow:hidden}.card .card-skill{grid-column:1/-1;color:#e0c68e;font-size:.71rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid #9c976b37;padding-top:4px;min-height:22px}.rank-N{--rank:var(--n)}.rank-R{--rank:var(--r)}.rank-SR{--rank:var(--sr)}.rank-SSR{--rank:var(--ssr)}.rank-UR{--rank:var(--ur)}.draw-panel{padding:13px;background:linear-gradient(130deg,#3b3325,#272c21 76%);border-color:#695638}.draw-head{display:flex;align-items:center;gap:10px;color:#efdfb5}.draw-head .stamp{width:35px;height:35px;font-size:1.07rem}.draw-head p{color:#c6b78e;font-size:.78rem;margin-top:4px}.draw-head p strong{color:#f3d48c}.draw-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:15px}.draw-buttons button{font-size:.83rem;border-color:#796443}.primary{background:linear-gradient(#dfbc74,#c39a54);color:#222819;font-weight:740;border-color:#e4c585!important}.primary:hover{background:#edcc8a;color:#151d12}
+#toast{position:fixed;z-index:11;left:50%;bottom:12.2rem;transform:translateX(-50%);background:#253c2c;border:1px solid #b9a873;box-shadow:0 5px 24px #0008;color:#faedc4;border-radius:7px;padding:.6rem .9rem;max-width:calc(100% - 24px);text-align:center;font-size:.86rem;pointer-events:none}dialog{width:min(94vw,480px);max-height:83vh;padding:0;border:1px solid #827650;border-radius:10px;background:#202c24;color:var(--paper);box-shadow:0 16px 65px #000b}dialog::backdrop{background:#08130bcc}dialog .dialog-header{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid #4a583e}dialog h2{font:700 1.2rem "Songti SC","SimSun",serif}#dialog-body{padding:12px 15px;max-height:65vh;overflow:auto}#dialog-body .dialog-action{display:block;width:100%;margin:.48rem 0;text-align:left}.odds-table{width:100%;border-collapse:collapse;margin-bottom:.8rem;font-size:.87rem}.odds-table th,.odds-table td{text-align:left;padding:.45rem .35rem;border-bottom:1px solid #4b5942}.odds-table th{color:#b4b59a;font-size:.76rem}.odds-table strong{color:var(--rank)}
+@media(max-width:950px){.layout{grid-template-columns:minmax(0,1fr) 250px}.top{gap:.7rem;padding:.65rem .8rem;grid-template-columns:minmax(9.4rem,1fr) minmax(8rem,16rem) auto}.brand{gap:.7rem}.brand h1{letter-spacing:.1em}.time-controls{gap:.33rem}.time-controls time{font-size:.73rem}.speed-group button{min-width:1.85rem}.side-content{padding:10px}}
+@media(max-width:690px){.top{grid-template-columns:1fr auto;grid-template-rows:auto auto;min-height:104px}.world-level{grid-column:1/-1;grid-row:2;padding:0 .1rem .1rem}.brand div>span{font-size:.68rem}.time-controls time{display:none}.layout{height:auto;min-height:0;grid-template-columns:1fr 1fr;grid-template-rows:max(365px,56dvh) auto minmax(205px,auto);gap:7px;padding:7px}.map-panel{grid-column:1/-1}.sidebar{grid-row:3;grid-column:1/-1;max-height:430px}.deck-panel{grid-column:1/-1;min-height:144px}.draw-panel{grid-column:1/-1;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}.draw-buttons{margin:0;min-width:155px}.layout{grid-template-rows:max(365px,56dvh) auto auto minmax(160px,auto)}.sidebar{grid-row:4}.draw-panel{grid-row:3}.map-caption{left:8px;top:8px}.map-tools{left:8px}.map-hint{left:8px}.map-coordinates{right:8px}#toast{bottom:3.1rem}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+@media(max-width:690px){.top{grid-template-columns:minmax(0,1fr) auto}.deck-panel{grid-row:3}.draw-panel{grid-row:2}.draw-buttons{flex-shrink:0}}
+@media(max-width:400px){.top{gap:.5rem;padding:.55rem .64rem}.brand{gap:.42rem}.brand h1{font-size:1.17rem;letter-spacing:.06em}.brand div>span{font-size:.63rem}.brand .seal{width:32px;height:32px;font-size:1rem}.time-controls{gap:.23rem}.speed-group{gap:1px;padding:2px}.speed-group button{min-width:1.52rem;padding:.32rem .12rem;font-size:.78rem}.time-controls .icon-button{width:28px;height:28px;font-size:.9rem}.draw-buttons{min-width:136px}.draw-buttons button{padding:.45rem .5rem}.map-hint{font-size:.72rem}}
+
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="seal" aria-hidden="true">山</span><div><h1>山河列传</h1><span>文明沙盒</span></div></div>
+    <div class="world-level"><div class="level-heading"><span id="era">荒野</span><strong id="level">世界 1 级</strong></div><div class="progress"><i id="progress-bar"></i></div><p id="level-next">建立可持续生活的聚落</p></div>
+    <div class="time-controls"><time id="date">第 1 年 · 第 1 日</time><div class="speed-group" aria-label="时间速度"><button data-speed="0" aria-label="暂停">Ⅱ</button><button data-speed="1">1×</button><button data-speed="4">4×</button><button data-speed="12">12×</button></div><button id="settings" class="icon-button" aria-label="存档与设置">⚙</button></div>
+  </header>
+
+  <main class="layout">
+    <section id="map-panel" class="map-panel" aria-label="世界地图">
+      <canvas id="map" tabindex="0" aria-label="世界地图。拖动平移，滚轮缩放，点击查看或投放。键盘方向键移动选点，回车确认。"></canvas>
+      <div class="map-caption"><span class="compass" aria-hidden="true">✦</span><div><strong id="map-name">青岚诸陆</strong><span id="map-stat">0 人 · 0 聚落</span></div></div>
+      <div class="map-tools"><button id="zoom-in" aria-label="放大地图">＋</button><button id="zoom-out" aria-label="缩小地图">−</button><button id="zoom-fit" aria-label="全图">▣</button><button id="terrain" aria-label="切换领地显示" aria-pressed="true">界</button></div>
+      <div id="map-hint" class="map-hint">抽取人物后，选一张卡落在可通行的陆地。</div>
+      <div id="map-coordinates" class="map-coordinates">全图</div>
+    </section>
+    <aside class="sidebar">
+      <div class="tabs" aria-label="侧栏"><button id="tab-observe" class="active" aria-pressed="true">观察</button><button id="tab-events" aria-pressed="false">纪事</button></div>
+      <div id="side-content" class="side-content"></div>
+    </aside>
+
+    <section class="deck-panel" aria-label="人物手牌">
+      <div class="deck-header"><div><h2>人物手牌</h2><span id="hand-count"></span></div><button id="clear-placement" hidden>取消投放</button><button id="odds">当前卡池</button></div>
+      <div id="hand" class="hand"></div>
+    </section>
+    <section class="draw-panel" aria-label="抽取人物">
+      <div class="draw-head"><span class="stamp" aria-hidden="true">人</span><div><h2>人物卡池</h2><p>抽卡机会 <strong id="tickets">12</strong></p></div></div>
+      <div class="draw-buttons"><button id="draw-one" class="primary">抽 1 张</button><button id="draw-five">抽 5 张</button></div>
+    </section>
+  </main>
+
+  <div id="toast" role="status" hidden></div>
+  <dialog id="dialog"><form method="dialog" class="dialog-header"><h2 id="dialog-title"></h2><button value="close" class="icon-button" aria-label="关闭">×</button></form><div id="dialog-body"></div></dialog>
+<script>
+(function (root) {
+  'use strict';
+
+  const WIDTH = 124, HEIGHT = 86, DAY = 8, YEAR = 12, DEFAULT_SEED = 71283;
+  const T = { sea: 0, ford: 1, grass: 2, forest: 3, rock: 4, sand: 5, meadow: 6 };
+  const tiers = ['N', 'R', 'SR', 'SSR', 'UR'];
+  const stats = ['力量', '体质', '敏捷', '智力', '采集', '统御'];
+  const rates = [
+    [7750, 2020, 230, 0, 0], [7350, 2250, 400, 0, 0], [6940, 2460, 530, 70, 0],
+    [6680, 2570, 640, 110, 0], [6390, 2680, 750, 150, 30], [6160, 2680, 920, 195, 45],
+    [5940, 2720, 1030, 250, 60], [5730, 2730, 1150, 310, 80], [5520, 2740, 1260, 375, 105],
+    [5320, 2750, 1360, 435, 135], [5155, 2750, 1450, 475, 170], [5050, 2750, 1500, 500, 200]
+  ];
+  const personality = ['忠诚', '重亲情', '谨慎', '好战', '随和', '勤勉', '好奇', '坚忍', '乐观', '独处', '节俭', '宽厚', '勇敢', '沉着', '冒险'];
+  const normalTalents = ['巧手', '识果', '耐劳', '巧居'];
+  const namedCards = [
+    { name: '李冰', tier: 3, sex: '男', base: [6, 7, 6, 10, 10, 8], skills: ['治水营田', '识果'] },
+    { name: '张良', tier: 3, sex: '男', base: [5, 6, 7, 13, 8, 10], skills: ['随行参谋', '耐劳'] },
+    { name: '黄道婆', tier: 3, sex: '女', base: [5, 8, 8, 10, 12, 8], skills: ['百工巧作', '巧居'] },
+    { name: '项羽', tier: 4, sex: '男', base: [10, 10, 9, 5, 8, 11], skills: ['霸王之勇', '孤军冒进'] },
+    { name: '秦始皇', tier: 4, sex: '男', base: [8, 9, 8, 11, 8, 13], skills: ['千古一帝', '营造法度'] },
+    { name: '爱因斯坦', tier: 4, sex: '男', base: [5, 7, 8, 15, 9, 9], skills: ['求知', '百工巧作'] }
+  ];
+  const familyNames = [...'沈林陶卫谢柳陆许顾宋闻周梁何曲温祝夏邵岑白乔江方陈唐'];
+  const givenNames = ['禾', '予安', '知远', '青岚', '云舒', '望溪', '长乐', '听秋', '明川', '朝宁', '叶初', '照月', '青禾', '嘉言', '允白', '栖迟', '简', '舟', '远山', '景和', '野', '夏宁'];
+  const campNames = ['青溪', '松岫', '南芷', '临沅', '石浦', '白苇', '乔原', '温泽', '雁汀', '东岚', '青屿', '柳岸'];
+  const structures = { tent: { name: '帐篷', cost: 2, work: 2.8, beds: 3 }, house: { name: '木屋', cost: 6, work: 5.8, beds: 5 }, field: { name: '田地', cost: 3, work: 3.4, beds: 0 } };
+  const talentText = { '巧手': '伐木产量增加 20%。', '识果': '采集食物产量增加 20%。', '耐劳': '执行工作时效率增加 12%。', '巧居': '实际入住的木屋增加 1 张床，同屋同档至多生效一次。', '熟悉物产': '采集食物产量增加 50%。', '巧作': '建造速度增加 30%。', '治水营田': '在田地劳动时产量增加 75%。', '随行参谋': '智力较高，可帮助附近的项羽解除负面效果。', '百工巧作': '建造速度增加 65%。', '霸王之勇': '近战伤害增加 20%。', '孤军冒进': '附近没有智力至少 8 的同部落成员时，生命恢复减半。', '千古一帝': '声望获取增加 50%，上限为 2000。', '营造法度': '同部落每栋木屋增加 1 张床，最多计入三名携带者。', '求知': '智力成长上限较高。' };
+
+  function hash(n) {
+    n = Math.imul(n ^ (n >>> 16), 0x21f0aaad);
+    n = Math.imul(n ^ (n >>> 15), 0x735a2d97);
+    return ((n ^ (n >>> 15)) >>> 0) / 4294967296;
+  }
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const index = (x, y) => y * WIDTH + x;
+  const xOf = p => p % WIDTH;
+  const yOf = p => Math.floor(p / WIDTH);
+  const distance = (a, b) => Math.hypot(xOf(a) - xOf(b), yOf(a) - yOf(b));
+  function random(world) { return hash(world.seed + Math.imul(++world.randomCounter, 15485863)); }
+  const dayOf = world => Math.floor(world.tick / DAY);
+  const ageOf = (world, unit) => unit.startAge + Math.floor((dayOf(world) - unit.joinDay) / YEAR);
+  const baseline = (world, unit) => ageOf(world, unit) < 10 ? 0.56 : ageOf(world, unit) < 18 ? 0.72 : 1;
+  const productivity = (world, unit) => ageOf(world, unit) < 10 ? 0.5 : ageOf(world, unit) < 18 ? 0.8 : 1;
+  const isWalkable = (map, p) => p >= 0 && p < map.tiles.length && map.tiles[p] !== T.sea && map.tiles[p] !== T.rock;
+
+  function noise(seed, x, y, scale) {
+    const gx = Math.floor(x / scale), gy = Math.floor(y / scale);
+    const dx = x / scale - gx, dy = y / scale - gy;
+    const f = (a, b) => hash(seed + a * 14813 + b * 7919);
+    const sx = dx * dx * (3 - 2 * dx), sy = dy * dy * (3 - 2 * dy);
+    return lerp(lerp(f(gx, gy), f(gx + 1, gy), sx), lerp(f(gx, gy + 1), f(gx + 1, gy + 1), sx), sy);
+  }
+
+  function makeMap(seed) {
+    const size = WIDTH * HEIGHT;
+    const tiles = new Uint8Array(size), resource = new Uint8Array(size), stock = new Float32Array(size), capacity = new Uint8Array(size);
+    const ellipse = (x, y, cx, cy, rx, ry) => 1 - Math.hypot((x - cx) / rx, (y - cy) / ry);
+    const coast = new Float32Array(size);
+    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+      const p = index(x, y);
+      const main = Math.max(ellipse(x,y,34,30,29,24), ellipse(x,y,71,28,36,23), ellipse(x,y,38,55,33,24), ellipse(x,y,70,54,26,21));
+      const island = Math.max(ellipse(x,y,108,65,11,14), ellipse(x,y,104,55,9,7), ellipse(x,y,106,14,6,5), ellipse(x,y,18,76,8,6));
+      coast[p] = Math.max(main, island) + (noise(seed + 5, x, y, 10) - 0.5) * 0.41 + (noise(seed + 31, x, y, 4) - 0.5) * 0.13;
+      if (coast[p] < 0.025) continue;
+      const river = 57 + Math.sin((y - 11) / 9) * 7 + (y - 42) * 0.11;
+      if (Math.abs(x - river) < 1.45 && x > 48 && x < 68) {
+        tiles[p] = Math.abs(y - 24) < 2 || Math.abs(y - 59) < 2 ? T.ford : T.sea;
+        continue;
+      }
+      const ridge = noise(seed + 247, x, y, 12) * 0.73 + noise(seed + 831, x, y, 4) * 0.27;
+      const mountain = Math.hypot((x - 83) / 16, (y - 20) / 10) < 1.15 && ridge > 0.5;
+      const forest = noise(seed + 617, x, y, 7) * 0.8 + hash(seed + p * 17) * 0.2;
+      tiles[p] = coast[p] < 0.1 ? T.sand : mountain || ridge > 0.82 ? T.rock : forest > 0.55 ? T.forest : forest < 0.35 ? T.meadow : T.grass;
+      const sprout = hash(seed + p * 293);
+      if (tiles[p] === T.forest && sprout < 0.38) { resource[p] = 2; capacity[p] = 6 + Math.floor(sprout * 11); }
+      else if (tiles[p] >= T.grass && tiles[p] !== T.rock && tiles[p] !== T.sand && sprout > 0.852) { resource[p] = 1; capacity[p] = 4 + Math.floor(sprout * 4); }
+      stock[p] = capacity[p];
+    }
+    return { tiles, resource, capacity, stock, coast };
+  }
+
+  function create(seed = DEFAULT_SEED) {
+    return { seed, tick: 0, randomCounter: 0, nextUnit: 1, nextCamp: 1, nextCard: 1, level: 1, tickets: 12, drawCount: 0,
+      units: [], cards: [], camps: [], pairs: [], events: [], expeditions: [], nextTrip: 1,
+      milestones: { births: 0, deaths: 0, cropHarvests: 0, camps: 0, house: false, field: false, trips: 0 }, map: makeMap(seed) };
+  }
+
+  function log(world, type, message, at = null, unit = null) {
+    world.events.unshift({ tick: world.tick, type, message, at, unit });
+    if (world.events.length > 150) world.events.length = 150;
+  }
+
+  function rarityFor(level) { return rates[clamp(level, 1, 12) - 1].slice(); }
+  function rollTier(world, weights) {
+    let roll = random(world) * weights.reduce((sum, weight) => sum + weight, 0);
+    for (let i = 0; i < weights.length; i++) { roll -= weights[i]; if (roll < 0) return i; }
+    return 0;
+  }
+
+  function makeCard(world, tier) {
+    const id = world.nextCard++;
+    const sex = random(world) < 0.5 ? '女' : '男';
+    const shortlist = namedCards.filter(card => card.tier === tier);
+    const famous = shortlist.length && random(world) < (tier === 4 ? 0.78 : 0.65) ? shortlist[Math.floor(random(world) * shortlist.length)] : null;
+    const ordered = stats.map((_, i) => ({ index: i, roll: random(world) })).sort((a,b) => a.roll - b.roll);
+    const roll = random(world);
+    const gifted = tier === 0 ? roll < 0.0001 ? 6 : roll < 0.008 ? 3 : roll < 0.12 ? 2 : roll < 0.84 ? 1 : 0 :
+      tier === 1 ? 1 + Number(roll < 0.72) + Number(roll < 0.18) : tier === 2 ? 2 + Number(roll < 0.8) + Number(roll < 0.2) : 4 + Number(roll < 0.7) + Number(roll < 0.2);
+    const stronger = new Set(ordered.slice(0, gifted).map(item => item.index));
+    const base = stats.map((_, i) => stronger.has(i) ? 7 + Math.floor(random(world) * (2 + tier)) : 3 + Math.floor(random(world) * 4));
+    const caps = stats.map((_, i) => stronger.has(i) ? [12, 13, 15, 17, 18][tier] : 10 + Math.max(0, tier - 1));
+    const skills = [];
+    const chance = random(world);
+    const one = [0.1, 0.31, 0.53, 0.8, 0.96][tier];
+    const two = [0.03, 0.08, 0.25, 0.51, 0.74][tier];
+    if (chance < one) skills.push(normalTalents[Math.floor(random(world) * normalTalents.length)]);
+    if (chance < two) skills.push(normalTalents.filter(t => !skills.includes(t))[Math.floor(random(world) * 3)]);
+    if (tier >= 2) skills.push(random(world) < 0.62 ? '熟悉物产' : '巧作');
+    const temper = personality.map(label => ({ label, roll: random(world) })).sort((a,b) => a.roll - b.roll).slice(0, 1 + Math.floor(random(world) * 5)).map(item => item.label);
+    const name = familyNames[Math.floor(random(world) * familyNames.length)] + givenNames[Math.floor(random(world) * givenNames.length)];
+    if (famous) {
+      return { id, name: famous.name, tier, sex: famous.sex, base: famous.base.slice(), caps: famous.base.map((v,i) => famous.name === '项羽' && i === 0 ? 25 : Math.max(v + 5, [12,13,15,16,18][tier])), skills: famous.skills.slice(), temper, portrait: Math.floor(random(world) * 700) };
+    }
+    return { id, name, tier, sex, base, caps, skills, temper, portrait: Math.floor(random(world) * 700) };
+  }
+
+  function draw(world, count = 1) {
+    const result = [];
+    for (let i = 0; i < count && world.tickets > 0; i++) {
+      const card = makeCard(world, rollTier(world, rarityFor(world.level)));
+      world.drawCount++;
+      world.tickets--;
+      world.cards.push(card);
+      result.push(card);
+    }
+    return result;
+  }
+
+  function makeUnit(world, card, p, parents = null, camp = null) {
+    const unit = { id: world.nextUnit++, card, p, previous: p, camp, home: null, joinDay: dayOf(world), startAge: parents ? 0 : 18,
+      parents, spouse: null, task: null, cargo: 0, cargoKind: 0, hp: 88 + card.base[1] * 2, maxHp: 88 + card.base[1] * 2,
+      renown: 1, ageLimit: 64 + Math.floor(random(world) * 20), attrs: card.base.slice(), skilledWork: 0, alive: true,
+      hungry: 0, outsideTicks: 0, joinedDay: null, trip: null };
+    world.units.push(unit);
+    return unit;
+  }
+
+  function deploy(world, cardId, p) {
+    const hand = world.cards.findIndex(card => card.id === cardId);
+    if (hand < 0 || !isWalkable(world.map, p) || world.map.tiles[p] === T.ford) return null;
+    const [card] = world.cards.splice(hand, 1);
+    const unit = makeUnit(world, card, p);
+    log(world, '投放', `${card.name}来到山河。`, p, unit.id);
+    return unit;
+  }
+
+  function neighbors(p) {
+    const x = xOf(p), y = yOf(p);
+    return [x > 0 ? p - 1 : -1, x + 1 < WIDTH ? p + 1 : -1, y > 0 ? p - WIDTH : -1, y + 1 < HEIGHT ? p + WIDTH : -1];
+  }
+
+  function routes(map, start, limit = Infinity, destination = null) {
+    const length = map.tiles.length;
+    const queue = new Int32Array(length), steps = new Int16Array(length).fill(-1), previous = new Int32Array(length).fill(-1);
+    queue[0] = start; steps[start] = 0;
+    let read = 0, size = 1;
+    while (read < size) {
+      const p = queue[read++];
+      if (p === destination) break;
+      if (steps[p] >= limit) continue;
+      for (const n of neighbors(p)) if (isWalkable(map, n) && steps[n] === -1) {
+        queue[size++] = n; steps[n] = steps[p] + 1; previous[n] = p;
+      }
+    }
+    return { queue, size, steps, previous };
+  }
+
+  function pathFrom(search, start, target) {
+    if (target < 0 || search.steps[target] < 0) return null;
+    const path = [];
+    for (let p = target; p !== start; p = search.previous[p]) path.push(p);
+    return path.reverse();
+  }
+
+  function order(world, unit, type, target, other = {}) {
+    const search = routes(world.map, unit.p, Infinity, target);
+    const path = pathFrom(search, unit.p, target);
+    if (!path) return false;
+    unit.task = { type, target, path, cursor: 0, progress: 0, ...other };
+    return true;
+  }
+
+  function campAt(world, id) { return world.camps.find(camp => camp.id === id); }
+  function personAt(world, id) { return world.units.find(unit => unit.id === id); }
+  function members(world, camp) { return world.units.filter(unit => unit.alive && unit.camp === camp.id); }
+  const has = (unit, skill) => unit.card.skills.includes(skill);
+  const temper = (unit, trait) => unit.card.temper.includes(trait);
+
+  function makeCamp(world, at, tribe = null) {
+    const id = world.nextCamp++;
+    const name = campNames[(id + world.seed) % campNames.length] + (id > campNames.length ? ` ${id}` : '');
+    const camp = { id, p: at, tribe: tribe ?? id, name, formed: false, opened: dayOf(world), store: { food: 0, wood: 0 },
+      buildings: [], project: null, founder: null, leader: null, deposits: 0, peopleFed: 0, today: { gain: 0, usual: 0, extra: 0 },
+      last: { gain: 0, usual: 0, extra: 0 }, low: false, lastTrip: -60, productionStreak: 0, pressure: null };
+    world.camps.push(camp);
+    return camp;
+  }
+
+  function join(world, unit, camp) {
+    unit.camp = camp.id;
+    unit.joinedDay = dayOf(world);
+    unit.home = null;
+    unit.task = null;
+    if (camp.formed) log(world, '迁居', `${unit.card.name}在${camp.name}安顿下来。`, camp.p, unit.id);
+  }
+
+  function siteScore(map, p) {
+    let food = 0, wood = 0;
+    for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+      const x = xOf(p) + dx, y = yOf(p) + dy;
+      if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT || dx * dx + dy * dy > 27) continue;
+      const i = index(x,y), weight = 1 / (1 + Math.hypot(dx,dy) * 0.32);
+      if (map.resource[i] === 1) food += weight;
+      if (map.resource[i] === 2) wood += weight;
+    }
+    return Math.min(8, food) * 1.35 + Math.min(7, wood) * 0.65;
+  }
+
+  function settle(world, unit) {
+    const search = routes(world.map, unit.p, 17);
+    const locals = world.camps.filter(camp => search.steps[camp.p] >= 0 && members(world,camp).length).sort((a,b) => search.steps[a.p] - search.steps[b.p]);
+    if (locals.length) { order(world, unit, 'join', locals[0].p, { site: locals[0].id }); return; }
+    let target = unit.p, best = -Infinity;
+    for (let i = 0; i < search.size; i++) {
+      const p = search.queue[i];
+      if (search.steps[p] > 6 || world.map.tiles[p] === T.ford || world.map.resource[p]) continue;
+      const score = siteScore(world.map, p) - search.steps[p] * 0.35;
+      if (score > best) { target = p; best = score; }
+    }
+    order(world, unit, 'pioneer', target);
+  }
+
+  function houseCapacity(world, camp, building) {
+    if (building.type !== 'house') return structures[building.type].beds;
+    const top = world.units.filter(unit => unit.alive && campAt(world, unit.camp)?.tribe === camp.tribe && has(unit, '营造法度')).length;
+    const local = world.units.some(unit => unit.alive && unit.home === building.p && has(unit, '巧居'));
+    return 5 + Number(local) + Math.min(3, top);
+  }
+
+  function beds(world, camp) { return camp.buildings.reduce((sum, building) => sum + houseCapacity(world, camp, building), 0); }
+
+  function assignHomes(world, camp, people) {
+    const homes = camp.buildings.filter(building => structures[building.type].beds);
+    for (const unit of people) if (!homes.some(home => home.p === unit.home)) unit.home = null;
+    for (const home of homes) {
+      const limit = houseCapacity(world, camp, home);
+      people.filter(unit => unit.home === home.p).slice(limit).forEach(unit => { unit.home = null; });
+    }
+    for (const unit of people) if (unit.home === null) {
+      const home = homes.find(building => people.filter(resident => resident.home === building.p).length < houseCapacity(world, camp, building));
+      if (home) unit.home = home.p;
+    }
+  }
+
+  function gatherSpot(world, unit, camp, kind) {
+    const search = routes(world.map, unit.p, 30);
+    let best = Infinity, choice = -1, field = false;
+    for (const place of kind === 1 ? camp.buildings.filter(building => building.type === 'field' && building.crop >= 1) : []) {
+      if (search.steps[place.p] < 0) continue;
+      const score = search.steps[place.p] + distance(camp.p, place.p) * 0.68 - 3 + random(world) * 2;
+      if (score < best) { choice = place.p; field = true; best = score; }
+    }
+    for (let i = 0; i < search.size; i++) {
+      const p = search.queue[i];
+      if (world.map.resource[p] !== kind || world.map.stock[p] < 1 || distance(camp.p,p) > 20) continue;
+      const claims = world.units.filter(other => other.alive && other.id !== unit.id && other.task?.target === p && other.task.type === 'gather').length;
+      const score = search.steps[p] + distance(p, camp.p) * 0.72 + claims * 5 + hash(p + unit.id * 571 + dayOf(world) * 73) * 2;
+      if (score < best) { choice = p; field = false; best = score; }
+    }
+    if (choice < 0) return false;
+    unit.task = { type: 'gather', target: choice, path: pathFrom(search, unit.p, choice), cursor: 0, kind, field, progress: 0 };
+    return true;
+  }
+
+  function buildingPlot(world, camp, type) {
+    const search = routes(world.map, camp.p, 6);
+    let best = Infinity, at = -1;
+    for (let i = 1; i < search.size; i++) {
+      const p = search.queue[i];
+      if (search.steps[p] < 2 || world.map.tiles[p] === T.ford || world.map.resource[p] || world.camps.some(other => other.p === p || other.buildings.some(b => b.p === p))) continue;
+      const open = [T.grass, T.meadow].includes(world.map.tiles[p]);
+      const score = search.steps[p] + (open ? 0 : type === 'field' ? 4 : 1.1) + hash(p + camp.id * 419) * 2;
+      if (score < best) { best = score; at = p; }
+    }
+    return at;
+  }
+
+  function updateProject(world, camp, people, need) {
+    if (camp.project || !people.length) return;
+    const capacity = beds(world, camp);
+    const house = camp.buildings.some(building => building.type === 'house');
+    const fields = camp.buildings.filter(building => building.type === 'field').length;
+    const stable = camp.store.food >= need * 0.85;
+    let type = null;
+    if (!capacity) type = 'tent';
+    else if (camp.formed && stable && !fields && capacity >= people.length - 1) type = 'field';
+    else if (camp.formed && stable && !house && people.length >= 3) type = 'house';
+    else if (capacity <= people.length + 1 && stable) type = camp.formed && camp.store.wood >= structures.house.cost ? 'house' : 'tent';
+    else if (camp.formed && stable && fields < Math.min(5, Math.ceil(people.length / 5))) type = 'field';
+    if (!type || camp.store.wood < structures[type].cost) return;
+    const p = buildingPlot(world, camp, type);
+    if (p >= 0) camp.project = { p, type, progress: 0, materials: false, worker: null };
+  }
+
+  function assign(world, unit) {
+    const camp = campAt(world, unit.camp);
+    if (!camp) { settle(world, unit); return; }
+    const trip = world.expeditions.find(item => item.id === unit.trip);
+    if (trip && order(world, unit, 'travel', trip.returning ? camp.p : trip.target)) return;
+    if (unit.cargo > 0 && order(world, unit, 'haul', camp.p)) return;
+    const people = members(world, camp);
+    const calories = people.reduce((sum, other) => sum + baseline(world, other), 0);
+    const foragers = people.filter(other => other.task?.kind === 1 || other.cargoKind === 1).length;
+    const woodcutters = people.filter(other => other.task?.kind === 2 || other.cargoKind === 2).length;
+    const project = camp.project;
+    if (project && !project.worker && (camp.store.food > calories * 0.45 || project.type === 'tent') && (project.materials || camp.store.wood >= structures[project.type].cost)) {
+      const assigned = project.materials ? order(world, unit, 'build', project.p) : order(world, unit, 'pickup', camp.p);
+      if (assigned) { project.worker = unit.id; return; }
+    }
+    const steady = camp.store.food >= calories * 1.25;
+    const hasShelter = camp.buildings.some(building => building.type !== 'field');
+    const minFoodWorkers = Math.max(1, Math.ceil((people.length - people.filter(other => other.trip).length) * (steady ? 0.46 : 0.65)));
+    if ((foragers < minFoodWorkers || unit.hungry > 1) && gatherSpot(world, unit, camp, 1)) return;
+    const wantedWood = hasShelter ? 11 : 3;
+    if (camp.store.wood < wantedWood && woodcutters < Math.max(1, Math.ceil(people.length * 0.32)) && gatherSpot(world, unit, camp, 2)) return;
+    if (camp.store.food < calories * 4.5 && gatherSpot(world, unit, camp, 1)) return;
+    if (camp.store.wood < 18 && gatherSpot(world, unit, camp, 2)) return;
+    const target = unit.home ?? camp.p;
+    if (order(world, unit, 'rest', target)) return;
+    unit.task = { type: 'rest', target: unit.p, path: [], cursor: 0, progress: 0 };
+  }
+
+  function buildDone(world, camp, project, unit) {
+    const built = { p: project.p, type: project.type, crop: project.type === 'field' ? 2 : 0 };
+    camp.buildings.push(built);
+    camp.project = null;
+    if (project.type === 'house') world.milestones.house = true;
+    if (project.type === 'field') world.milestones.field = true;
+    assignHomes(world, camp, members(world, camp));
+    if (camp.buildings.filter(building => building.type === project.type).length <= 2) log(world, '建造', `${camp.name}建成${structures[project.type].name}。`, project.p, unit.id);
+  }
+
+  function taskTick(world, unit) {
+    if (!unit.task) assign(world, unit);
+    const task = unit.task;
+    if (!task) return;
+    if (task.cursor < task.path.length) {
+      unit.p = task.path[task.cursor++];
+      return;
+    }
+    const camp = campAt(world, unit.camp);
+    switch (task.type) {
+      case 'join': {
+        const destination = campAt(world, task.site);
+        if (destination) join(world, unit, destination);
+        break;
+      }
+      case 'pioneer': {
+        const search = routes(world.map, unit.p, 13);
+        const local = world.camps.filter(camp => search.steps[camp.p] >= 0 && members(world,camp).length)
+          .sort((a,b) => search.steps[a.p] - search.steps[b.p])[0];
+        if (local && local.p !== unit.p) { order(world, unit, 'join', local.p, { site: local.id }); return; }
+        join(world, unit, local ?? makeCamp(world, unit.p));
+        break;
+      }
+      case 'gather': {
+        const crop = task.field ? camp?.buildings.find(building => building.p === unit.p) : null;
+        const supply = crop ? crop.crop : world.map.stock[unit.p];
+        if (supply < 0.65) break;
+        const factor = productivity(world, unit) * (has(unit,'耐劳') ? 1.12 : 1) * (temper(unit,'勤勉') ? 1.07 : 1);
+        task.progress += factor;
+        if (task.progress < 2.8) return;
+        const purchased = Math.min(supply, (crop ? 3.25 : 1.95) + unit.attrs[4] * 0.14);
+        const boost = task.kind === 2 ? (has(unit,'巧手') ? 1.2 : 1) : 1 + (has(unit,'识果') ? 0.2 : 0) + (has(unit,'熟悉物产') ? 0.5 : 0) + (crop && has(unit,'治水营田') ? 0.75 : 0);
+        if (crop) { crop.crop -= purchased; world.milestones.cropHarvests++; }
+        else world.map.stock[unit.p] -= purchased;
+        unit.cargo = purchased * boost;
+        unit.cargoKind = task.kind;
+        unit.skilledWork++;
+        if (unit.skilledWork % 8 === 0) unit.attrs[4] = Math.min(unit.card.caps[4], unit.attrs[4] + 0.15);
+        order(world, unit, 'haul', camp.p);
+        return;
+      }
+      case 'haul':
+        if (unit.cargoKind === 1) { camp.store.food += unit.cargo; camp.today.gain += unit.cargo; camp.deposits++; }
+        else camp.store.wood += unit.cargo;
+        unit.cargo = 0; unit.cargoKind = 0;
+        gainRenown(unit, 0.5);
+        break;
+      case 'pickup': {
+        const build = camp?.project;
+        if (!build || build.worker !== unit.id) break;
+        if (camp.store.wood < structures[build.type].cost) { build.worker = null; break; }
+        camp.store.wood -= structures[build.type].cost;
+        order(world, unit, 'build', build.p, { materials: true });
+        return;
+      }
+      case 'build': {
+        const build = camp?.project;
+        if (!build || build.worker !== unit.id) break;
+        if (task.materials) build.materials = true;
+        const skill = has(unit,'百工巧作') ? 1.65 : has(unit,'巧作') ? 1.3 : 1;
+        build.progress += productivity(world, unit) * skill;
+        if (build.progress < structures[build.type].work) return;
+        buildDone(world, camp, build, unit);
+        gainRenown(unit, 2);
+        break;
+      }
+      case 'travel': {
+        if (unit.trip) return;
+        break;
+      }
+      default:
+        if (++task.progress < 2 + (unit.id % 3)) return;
+        break;
+    }
+    unit.task = null;
+  }
+
+  function gainRenown(unit, value) {
+    const cap = has(unit,'千古一帝') ? 2000 : [200, 250, 420, 750, 1200][unit.card.tier];
+    unit.renown = Math.min(cap, unit.renown + value * (has(unit,'千古一帝') ? 1.5 : 1) * (temper(unit,'勤勉') ? 1.08 : 1));
+  }
+
+  function birthRarity(level, a, b) {
+    const weight = rarityFor(level);
+    const total = a + b;
+    weight[2] *= Math.min(0.96, 0.37 + total * 0.065);
+    weight[3] *= Math.min(0.95, 0.13 + total * 0.09);
+    weight[4] *= Math.min(0.93, 0.0005 + total * total * 0.013);
+    const commons = 10000 - weight.slice(2).reduce((sum, value) => sum + value, 0);
+    const split = weight[0] / (weight[0] + weight[1]);
+    weight[0] = commons * split; weight[1] = commons * (1 - split);
+    return weight;
+  }
+
+  function sibling(a, b) { return Boolean(a.parents && b.parents && a.parents[0] === b.parents[0] && a.parents[1] === b.parents[1]); }
+
+  function families(world, camp, people, need) {
+    const eligible = people.filter(unit => !unit.trip && ageOf(world, unit) >= 18);
+    for (const adult of eligible) {
+      const spouse = personAt(world, adult.spouse);
+      if (spouse?.alive) continue;
+      adult.spouse = null;
+      const candidate = eligible.find(other => other.id !== adult.id && other.card.sex !== adult.card.sex && !personAt(world, other.spouse)?.alive && !sibling(adult, other));
+      if (!candidate) continue;
+      adult.spouse = candidate.id; candidate.spouse = adult.id;
+      const mother = adult.card.sex === '女' ? adult : candidate, father = mother === adult ? candidate : adult;
+      world.pairs.push({ mother: mother.id, father: father.id, count: 0, last: -YEAR, bonded: dayOf(world) });
+      if (world.pairs.length <= 5) log(world, '家族', `${mother.card.name}和${father.card.name}结为伴侣。`, camp.p, mother.id);
+    }
+    if (beds(world, camp) <= people.length || camp.store.food < need * 1.25) return;
+    for (const pair of world.pairs) {
+      if (pair.count >= 5 || dayOf(world) - pair.last < YEAR || dayOf(world) - pair.bonded < 2) continue;
+      const mother = eligible.find(unit => unit.id === pair.mother), father = eligible.find(unit => unit.id === pair.father);
+      if (!mother || !father || mother.spouse !== father.id || !mother.home || !father.home) continue;
+      if (random(world) > 0.47) continue;
+      const card = makeCard(world, rollTier(world, birthRarity(world.level, mother.card.tier, father.card.tier)));
+      const child = makeUnit(world, card, mother.home, [mother.id, father.id], camp.id);
+      child.joinedDay = dayOf(world);
+      pair.count++; pair.last = dayOf(world);
+      world.milestones.births++;
+      assignHomes(world, camp, members(world, camp));
+      log(world, '出生', `${card.name}出生在${camp.name}，父母是${mother.card.name}和${father.card.name}。`, child.p, child.id);
+      return;
+    }
+  }
+
+  function support(world, unit) {
+    if (!has(unit, '孤军冒进')) return null;
+    const tribe = campAt(world, unit.camp)?.tribe;
+    if (tribe === undefined) return null;
+    return world.units.find(other => other.alive && other.id !== unit.id && other.attrs[3] >= 8 && campAt(world, other.camp)?.tribe === tribe && distance(unit.p, other.p) <= 6) ?? null;
+  }
+
+  function foodRange(camp, people) {
+    return 10 + Math.min(10, Math.floor(Math.sqrt(people.length + camp.buildings.length * 3)));
+  }
+
+  function departure(world, camp, people, need) {
+    if (!camp.formed || people.length < 12 || camp.store.food < need * 3.4 || dayOf(world) - camp.lastTrip < 22 || world.expeditions.some(trip => trip.source === camp.id)) return;
+    const available = people.filter(unit => ageOf(world, unit) >= 18 && unit.id !== camp.leader && !unit.trip && !unit.cargo && !['pickup', 'build'].includes(unit.task?.type));
+    if (available.length < 6) return;
+    const search = routes(world.map, camp.p, 31);
+    let at = -1, value = 1.8;
+    for (let i = 0; i < search.size; i += 2) {
+      const p = search.queue[i];
+      if (search.steps[p] < 24 || world.map.resource[p] || ![T.grass, T.meadow].includes(world.map.tiles[p]) || world.camps.some(other => distance(other.p,p) < 14)) continue;
+      const score = siteScore(world.map, p) - search.steps[p] * 0.065;
+      if (score > value) { at = p; value = score; }
+    }
+    if (at < 0) return;
+    const party = available.sort((a,b) => Number(temper(b,'冒险')) - Number(temper(a,'冒险')) || b.attrs[2] - a.attrs[2]).slice(0, Math.min(4, Math.floor(people.length / 4)));
+    if (!party.some(unit => unit.card.sex === '男') || !party.some(unit => unit.card.sex === '女')) {
+      const alternate = available.find(unit => unit.card.sex !== party[0].card.sex);
+      if (alternate) party[party.length - 1] = alternate;
+    }
+    const farthest = Math.max(...party.map(unit => routes(world.map, unit.p, Infinity, at).steps[at]));
+    if (farthest < 0) return;
+    const routeDays = Math.ceil((farthest + search.steps[at]) / DAY);
+    const reserve = party.length * (routeDays * 1.3 + 1.5);
+    if (camp.store.food - reserve < need * 1.5) return;
+    const trip = { id: world.nextTrip++, source: camp.id, target: at, unitIds: party.map(unit => unit.id), food: reserve, opened: dayOf(world), returning: false };
+    camp.store.food -= reserve;
+    world.expeditions.push(trip); camp.lastTrip = dayOf(world);
+    for (const unit of party) { unit.trip = trip.id; order(world, unit, 'travel', at); }
+    log(world, '拓荒', `${camp.name}有 ${party.length} 人带着口粮离开，寻找新营地。`, camp.p);
+  }
+
+  function updateTrips(world) {
+    const remaining = [];
+    for (const trip of world.expeditions) {
+      const source = campAt(world, trip.source);
+      const party = trip.unitIds.map(id => personAt(world, id)).filter(unit => unit?.alive);
+      if (!source || !party.length) continue;
+      const targetOccupied = world.camps.some(camp => distance(camp.p,trip.target) < 10 && members(world,camp).length);
+      const arrived = party.every(unit => unit.p === trip.target);
+      const travelLeft = Math.max(...party.map(unit => (unit.task?.path.length ?? 0) - (unit.task?.cursor ?? 0)));
+      if (!trip.returning && (targetOccupied || !arrived && trip.food < party.length * (travelLeft / DAY * 1.3 + 1))) {
+        trip.returning = true;
+        for (const unit of party) order(world, unit, 'travel', source.p);
+        log(world, '返程', `${source.name}的拓荒队改为返回补给。`, party[0].p);
+      }
+      if (party.every(unit => unit.p === (trip.returning ? source.p : trip.target))) {
+        const destination = trip.returning ? source : makeCamp(world, trip.target, source.tribe);
+        destination.store.food += trip.food;
+        for (const unit of party) { unit.trip = null; join(world, unit, destination); }
+        if (!trip.returning) { world.milestones.trips++; log(world, '拓荒', `${source.name}的拓荒队在新的地点扎营。`, destination.p); }
+      } else remaining.push(trip);
+    }
+    world.expeditions = remaining;
+  }
+
+  function finishDay(world) {
+    for (let p = 0; p < world.map.stock.length; p++) {
+      if (world.map.resource[p]) world.map.stock[p] = Math.min(world.map.capacity[p], world.map.stock[p] + (world.map.resource[p] === 1 ? 0.65 : 0.42));
+    }
+    for (const camp of world.camps) {
+      const people = members(world, camp);
+      if (!people.length) continue;
+      const need = people.reduce((sum, unit) => sum + baseline(world, unit), 0);
+      for (const building of camp.buildings) if (building.type === 'field') building.crop = Math.min(13, building.crop + 4.3);
+      const daily = camp.today;
+      for (const unit of people) {
+        const base = baseline(world, unit), extra = base * 0.3 * (unit.outsideTicks / DAY);
+        const trip = world.expeditions.find(item => item.id === unit.trip);
+        const consumption = base + extra;
+        const available = trip ? trip.food : camp.store.food;
+        const eaten = Math.min(available, consumption);
+        if (trip) trip.food -= eaten;
+        else camp.store.food -= eaten;
+        daily.usual += Math.min(base, eaten); daily.extra += Math.max(0, eaten - base);
+        unit.hungry = eaten >= consumption * 0.83 ? Math.max(0, unit.hungry - 2) : unit.hungry + 1;
+        unit.outsideTicks = 0;
+      }
+      camp.last = daily; camp.today = { gain: 0, usual: 0, extra: 0 };
+      const shortage = camp.store.food < need * 0.38;
+      if (shortage && !camp.low && camp.formed && dayOf(world) > 8) log(world, '粮食', `${camp.name}的余粮吃紧，居民优先寻找食物。`, camp.p);
+      camp.low = shortage;
+      camp.productionStreak = camp.last.gain >= need ? camp.productionStreak + 1 : 0;
+      const adults = people.filter(unit => ageOf(world, unit) >= 18 && dayOf(world) > unit.joinedDay);
+      if (!camp.formed && adults.length >= 2 && camp.deposits >= 2) {
+        camp.formed = true;
+        camp.founder = adults[0].id;
+        world.milestones.camps++;
+        log(world, '定居', `${camp.name}成立，${people.length} 名居民开始共同生活。`, camp.p);
+      }
+      const incumbent = personAt(world, camp.leader);
+      if (camp.formed && (!incumbent?.alive || incumbent.camp !== camp.id)) {
+        const leader = adults.filter(unit => !unit.trip).sort((a,b) => b.renown - a.renown || a.id - b.id)[0];
+        if (leader) { camp.leader = leader.id; log(world, '领袖', `${leader.card.name}成为${camp.name}的领袖。`, camp.p, leader.id); }
+      }
+      if (camp.formed) families(world, camp, people, need);
+      assignHomes(world, camp, members(world, camp));
+      updateProject(world, camp, people, need);
+      departure(world, camp, people, need);
+    }
+    for (const unit of world.units) {
+      if (!unit.alive) continue;
+      if (unit.hungry >= 4) unit.hp -= 2.8 + (unit.hungry - 4) * 0.2;
+      else if (unit.hp < unit.maxHp) unit.hp = Math.min(unit.maxHp, unit.hp + (has(unit,'孤军冒进') && !support(world,unit) ? 0.6 : 1.2));
+      if (unit.hp > 0 && ageOf(world, unit) < unit.ageLimit) continue;
+      unit.alive = false;
+      const camp = campAt(world, unit.camp);
+      if (camp?.project?.worker === unit.id) { camp.project.worker = null; if (unit.task?.materials && !camp.project.materials) camp.store.wood += structures[camp.project.type].cost; }
+      unit.task = null;
+      world.milestones.deaths++;
+      log(world, '逝世', `${unit.card.name}${unit.hp <= 0 ? '因长期缺粮去世' : '走完了一生'}。`, unit.p, unit.id);
+    }
+  }
+
+  function milestonesFor(world) {
+    const live = world.units.filter(unit => unit.alive && campAt(world, unit.camp)?.formed).length;
+    const settled = world.camps.filter(camp => camp.formed && members(world,camp).length > 0);
+    const food = settled.reduce((sum,camp) => sum + camp.store.food, 0);
+    const m = world.milestones;
+    if (world.level === 1) return [{ label:'居民自行组成聚落', passed: settled.length > 0 }, { label:'建成一顶可入住的帐篷', passed: settled.some(c => beds(world, c) > 0) }];
+    if (world.level === 2) return [{ label:'建成正式木屋', passed: m.house }, { label:'从田地实际获得粮食', passed: m.cropHarvests > 0 }, { label:'迎来第一名自然出生的孩子', passed: m.births > 0 }];
+    if (world.level >= 12) return [];
+    const goal = world.level - 2;
+    return [{ label:`${6 + goal * 2} 位定居居民`, passed: live >= 6 + goal * 2 },
+      { label:`储备 ${14 + goal * 7} 份粮食`, passed: food >= 14 + goal * 7 },
+      { label:`迎来 ${goal * 2} 位自然出生的居民`, passed: m.births >= goal * 2 },
+      { label:'居民拓出新营地，或形成至少两处聚落', passed: m.trips > 0 || settled.length >= 2 }];
+  }
+
+  function reportCamp(world, id) { return campAt(world, id); }
+  function advance(world, steps = 1) {
+    for (let step = 0; step < steps; step++) {
+      world.tick++;
+      for (const unit of world.units) if (unit.alive) {
+        unit.previous = unit.p;
+        taskTick(world, unit);
+        const camp = campAt(world, unit.camp);
+        if (camp && distance(camp.p, unit.p) > foodRange(camp, members(world, camp))) unit.outsideTicks++;
+      }
+      if (world.tick % DAY === 0) {
+        updateTrips(world);
+        finishDay(world);
+        const goals = milestonesFor(world);
+        if (goals.length && goals.every(goal => goal.passed)) {
+          world.level++;
+          world.tickets += world.level === 3 || world.level === 5 ? 2 : 1;
+          const unlock = world.level === 3 ? '，SSR 人物进入卡池' : world.level === 5 ? '，UR 人物进入卡池' : '';
+          log(world, '世界升级', `世界升到 ${world.level} 级${unlock}。`);
+        }
+      }
+    }
+  }
+
+  function serialize(world) {
+    const { map, ...state } = world;
+    return JSON.stringify({ version: 1, state, stock: Array.from(map.stock) });
+  }
+
+  function restore(json) {
+    const { version, state, stock } = JSON.parse(json);
+    if (version !== 1 || !Number.isInteger(state?.seed) || !Array.isArray(state.units) || !Array.isArray(state.camps) || stock.length !== WIDTH * HEIGHT) throw Error('存档版本不匹配');
+    const map = makeMap(state.seed);
+    map.stock.set(stock);
+    return { ...state, map };
+  }
+
+  const actionNames = { join:'前往营地', pioneer:'寻找落脚地', gather:'采集资源', haul:'搬运资源', pickup:'取建造木料', build:'建造', rest:'歇息', travel:'外出拓荒' };
+  function describe(unit) {
+    if (!unit.alive) return '已逝';
+    const task = unit.task;
+    if (task?.type === 'gather') return task.field ? '照料田地' : task.kind === 1 ? '寻找食物' : '采伐木材';
+    if (task?.type === 'haul') return unit.cargoKind === 1 ? '运粮回营' : '运木回营';
+    return actionNames[task?.type] ?? '观察周围';
+  }
+
+  root.Shanhe = { WIDTH, HEIGHT, DAY, YEAR, DEFAULT_SEED, T, tiers, stats, talentText, structures, index, xOf, yOf, dayOf,
+    ageOf, distance, hash, isWalkable, create, draw, deploy, advance, members, reportCamp, personAt, beds, houseCapacity,
+    support, describe, rarityFor, birthRarity, milestonesFor, serialize, restore, foodRange };
+})(globalThis);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const S = globalThis.Shanhe;
+  const $ = id => document.getElementById(id);
+  const map = $('map');
+  const context = map.getContext('2d');
+  const WIDTH = S.WIDTH, HEIGHT = S.HEIGHT, P = 8;
+  const storageKey = 'shanhe-liezhuan-mvp-v1';
+  const tribes = ['#e8bb63', '#7ac9c7', '#d99a91', '#b8a3e5', '#c2cf78', '#e2a974', '#b5c7e0'];
+  const rankColors = ['#b5c9a6', '#8cd0d8', '#d9acf5', '#fad080', '#ff9e8e'];
+  const number = (value, places = 1) => Number(value.toFixed(places)).toLocaleString('zh-CN');
+  const esc = text => String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  const countAlive = () => world.units.filter(unit => unit.alive).length;
+  const tribeColor = id => tribes[((id || 1) - 1) % tribes.length];
+  const campLabel = camp => camp.formed ? camp.name : `${camp.name}营地`;
+  const dateFor = tick => { const day = Math.floor(tick / S.DAY); return `第 ${1 + Math.floor(day / S.YEAR)} 年 · ${1 + (day % S.YEAR)} 日`; };
+  const terrainLabels = ['水面', '浅滩', '原野', '森林', '山脊', '滩地', '草甸'];
+
+  let world = load();
+  let speed = 0, selectedCard = null, selected = null, tab = 'observe', showBounds = true;
+  let terrain, hover = -1, pointer = null, lastStatus = 0, lastSave = 0, toastTimer;
+  let viewport = { width: 0, height: 0, ratio: 1 }, camera = { x: WIDTH / 2, y: HEIGHT / 2, scale: 1, fit: 1 };
+  let accumulator = 0, lastFrame = 0;
+
+  function load() {
+    try { const data = localStorage.getItem(storageKey); if (data) return S.restore(data); } catch { /* A fresh world is available without storage. */ }
+    return S.create();
+  }
+
+  function save() {
+    try { localStorage.setItem(storageKey, S.serialize(world)); return true; } catch { return false; }
+  }
+
+  function notification(message) {
+    $('toast').textContent = message;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 2440);
+  }
+
+  function element(html) {
+    const template = document.createElement('template');
+    template.innerHTML = html.trim();
+    return template.content.firstElementChild;
+  }
+
+  function pixel(ctx, x, y, w, h, color) {
+    ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
+  }
+
+  function tree(ctx, x, y, variant) {
+    pixel(ctx,x+2,y+7,6,1,'#314733');
+    pixel(ctx,x+4,y+4,2,3,'#624934');
+    pixel(ctx,x+2,y+2,6,4,'#304d35');
+    pixel(ctx,x+3,y+1,4,5,variant ? '#487348' : '#51764b');
+    pixel(ctx,x+4,y,3,4,variant ? '#66865a' : '#779059');
+    pixel(ctx,x+3,y+2,2,2,variant ? '#5e8250' : '#91a461');
+    pixel(ctx,x+6,y+3,2,2,'#3c5f3c');
+  }
+
+  function paintTerrain() {
+    terrain = document.createElement('canvas');
+    terrain.width = WIDTH * P;
+    terrain.height = HEIGHT * P;
+    const ctx = terrain.getContext('2d', { alpha: false });
+    const t = world.map.tiles;
+    const variants = [[],['#478985','#428584','#4b9390'],['#71814e','#718550','#788550','#768751'],['#61794b','#627d4a','#687f4c','#637746'],['#777969','#777965','#797b6e'],['#b4ac75','#bcb37d','#c0b580'],['#859353','#85975a','#8d9959','#85935a']];
+    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+      const p = S.index(x,y), type = t[p], dx = x * P, dy = y * P;
+      const draw = S.hash(p * 101 + world.seed);
+      if (type === S.T.sea) {
+        const nearby = (x > 0 && t[p-1] >= 2) || (x < WIDTH-1 && t[p+1] >= 2) || (y > 0 && t[p-WIDTH] >= 2) || (y < HEIGHT-1 && t[p+WIDTH] >= 2);
+        const shelf = !nearby && world.map.coast[p] > -0.15;
+        pixel(ctx,dx,dy,P,P,nearby ? '#4c8c83' : shelf ? '#387579' : draw > .62 ? '#28616d' : '#285f6a');
+        if (draw > .84 || nearby && draw > .30) pixel(ctx,dx+1+Math.floor(draw*2),dy+2,nearby ? 5 : 3,1,nearby ? '#6ba497' : '#38717b');
+        if (draw < .075 && shelf) pixel(ctx,dx+2,dy+6,3,1,'#498687');
+        continue;
+      }
+      pixel(ctx,dx,dy,P,P,variants[type][Math.min(variants[type].length-1,Math.floor(draw*variants[type].length))]);
+      if (type === S.T.ford) { pixel(ctx,dx+1,dy+3,5,1,'#8baf93'); pixel(ctx,dx+4,dy+5,2,1,'#a3b799'); continue; }
+      if (type === S.T.rock) {
+        const peak = 1 + (draw > .55 ? 1 : 0);
+        pixel(ctx,dx+1,dy+6,7,2,'#525c53');
+        pixel(ctx,dx+2,dy+4,5,3,'#62695e');
+        pixel(ctx,dx+3,dy+2,4,4,'#949487');
+        pixel(ctx,dx+4,dy+peak,2,3,draw > .63 ? '#c0bfa9' : '#a7a690');
+        pixel(ctx,dx+5,dy+4,2,3,'#797e70');
+        continue;
+      }
+      if (type === S.T.sand) {
+        if (draw > .47) pixel(ctx,dx+1,dy+6,4,1,'#d1c187');
+      } else if (draw < .32) {
+        pixel(ctx,dx+1,dy+5,3,1,'#9a9c63');
+        pixel(ctx,dx+2,dy+4,1,2,'#535f3e');
+        if (draw < .105) pixel(ctx,dx+5,dy+2,1,1,'#d1be78');
+      } else if (draw > .72) pixel(ctx,dx+3,dy+3,3,1,'#8a9658');
+      if (type === S.T.forest && (world.map.resource[p] === 2 || draw > .48)) tree(ctx, dx, dy, draw > .55);
+      if (world.map.resource[p] === 1) {
+        pixel(ctx,dx+1,dy+5,5,2,'#52663d'); pixel(ctx,dx+2,dy+4,3,1,'#7b9355');
+        pixel(ctx,dx+2,dy+5,1,1,'#d68768'); pixel(ctx,dx+4,dy+4,1,1,'#e1a878');
+      }
+    }
+  }
+
+  function resize() {
+    const box = map.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const oldFit = camera.fit;
+    viewport = { width: box.width, height: box.height, ratio: Math.min(2, devicePixelRatio || 1) };
+    map.width = Math.round(box.width * viewport.ratio);
+    map.height = Math.round(box.height * viewport.ratio);
+    camera.fit = Math.min((box.width - 8) / WIDTH, (box.height - 8) / HEIGHT);
+    camera.scale = oldFit <= 1 ? camera.fit : Math.max(camera.fit * .78, Math.min(30, camera.scale * camera.fit / oldFit));
+  }
+
+  function fit() { camera.x = WIDTH / 2; camera.y = HEIGHT / 2; camera.scale = camera.fit; }
+  function focus(p, zoom = true) { camera.x = S.xOf(p) + .5; camera.y = S.yOf(p) + .5; if (zoom) camera.scale = Math.max(camera.scale,Math.min(17,camera.fit*2.75)); }
+  function local(event) { const rect = map.getBoundingClientRect(); return { x: event.clientX - rect.left, y: event.clientY - rect.top }; }
+  function atScreen(x, y) { return { x: camera.x + (x - viewport.width / 2) / camera.scale, y: camera.y + (y - viewport.height / 2) / camera.scale }; }
+  function tileAt(x,y) { const point = atScreen(x,y); return point.x < 0 || point.y < 0 || point.x >= WIDTH || point.y >= HEIGHT ? -1 : S.index(Math.floor(point.x),Math.floor(point.y)); }
+  function zoomAt(factor, x = viewport.width / 2, y = viewport.height / 2) {
+    const before = atScreen(x,y);
+    camera.scale = Math.max(camera.fit * .8, Math.min(38,camera.scale * factor));
+    const after = atScreen(x,y);
+    camera.x += before.x - after.x; camera.y += before.y - after.y;
+  }
+
+  function shapeBuilding(ctx, building, color) {
+    const x = S.xOf(building.p) * P, y = S.yOf(building.p) * P;
+    if (building.type === 'field') {
+      pixel(ctx,x-2,y-1,12,10,'#504a31'); pixel(ctx,x-1,y,10,8,'#786443');
+      for (let line = 0; line < 3; line++) {
+        pixel(ctx,x,y+line*3,8,1,building.crop >= 3 ? '#d5ab55' : '#a7965c');
+        if (building.crop >= 2) pixel(ctx,x+1+line,y+line*3+1,4,1,'#9c9b54');
+      }
+      return;
+    }
+    pixel(ctx,x-2,y+6,13,4,'#384130');
+    if (building.type === 'tent') {
+      pixel(ctx,x-1,y+4,10,5,'#aa9163'); pixel(ctx,x+1,y+2,7,6,'#ddba7d');
+      pixel(ctx,x+2,y,5,3,'#e1c996'); pixel(ctx,x+3,y-1,3,3,'#e7d2a2');
+      pixel(ctx,x+4,y+4,3,5,'#68543c'); pixel(ctx,x+3,y+3,1,5,'#f0d3a0');
+      return;
+    }
+    pixel(ctx,x-1,y+2,10,7,'#b08c5b'); pixel(ctx,x+1,y+3,6,6,'#d3ad75');
+    pixel(ctx,x-2,y,13,3,'#624636'); pixel(ctx,x,y-2,9,3,'#ac7450');
+    pixel(ctx,x+2,y-3,6,3,'#c88b5b'); pixel(ctx,x+4,y+5,3,4,'#634a33');
+    pixel(ctx,x+7,y+3,2,2,color);
+  }
+
+  function circle(ctx,x,y,r,color,stroke = false) {
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    if (stroke) { ctx.strokeStyle = color;ctx.stroke(); } else { ctx.fillStyle = color;ctx.fill(); }
+  }
+
+  function drawWorld(now) {
+    if (!terrain || !viewport.width) return;
+    const ctx = context, ratio = viewport.ratio;
+    const xOffset = viewport.width / 2 - camera.x * camera.scale, yOffset = viewport.height / 2 - camera.y * camera.scale;
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    pixel(ctx,0,0,viewport.width,viewport.height,'#285f6a');
+    ctx.save(); ctx.translate(xOffset,yOffset); ctx.scale(camera.scale / P,camera.scale / P);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(terrain,0,0);
+    const labels = [], highlights = [];
+    for (const camp of world.camps) {
+      const residents = S.members(world,camp);
+      if (!residents.length) continue;
+      const x = S.xOf(camp.p) * P + P/2, y = S.yOf(camp.p) * P + P/2, color = tribeColor(camp.tribe);
+      const radius = Math.max(2.8,Math.min(9,Math.sqrt(residents.length) + camp.buildings.length * .3));
+      if (showBounds && camp.formed) {
+        ctx.globalAlpha = .16; circle(ctx,x,y,radius*P,color); ctx.globalAlpha = .45;
+        ctx.lineWidth = 1.05; ctx.setLineDash([3,5]); circle(ctx,x,y,radius*P,color,true); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+      for(const building of camp.buildings) shapeBuilding(ctx,building,color);
+      if (camp.project) {
+        const bx = S.xOf(camp.project.p)*P, by = S.yOf(camp.project.p)*P;
+        pixel(ctx,bx,by+3,8,1,'#ddc78a'); pixel(ctx,bx,by+6,8,1,'#ddc78a');
+        pixel(ctx,bx+1,by+1,1,7,'#7e5d3f');pixel(ctx,bx+6,by+1,1,7,'#7e5d3f');
+      }
+      pixel(ctx,x-3,y+2,6,2,'#4a4732'); pixel(ctx,x-2,y,4,3,'#b17447');
+      pixel(ctx,x-1,y-2,2,3,Math.floor(now/150)%3 ? '#e8b558' : '#f5d178');
+      if (camera.scale > 8) { ctx.globalAlpha=.35;pixel(ctx,x,y-6-Math.floor(now/240)%3,2,2,'#e0dcb1');ctx.globalAlpha=1; }
+      labels.push({x:x/P, y:y/P-1, text:campLabel(camp), color, active:selected?.kind==='camp' && selected.id===camp.id, seats:residents.length});
+    }
+    const alpha = speed === 0 ? 1 : Math.min(1,accumulator / (158 / speed));
+    const lastX = (xOffset + WIDTH*camera.scale), lastY = (yOffset + HEIGHT*camera.scale);
+    for(const unit of world.units) {
+      if (!unit.alive) continue;
+      const x = ((1-alpha)*S.xOf(unit.previous) + alpha*S.xOf(unit.p)) * P;
+      const y = ((1-alpha)*S.yOf(unit.previous) + alpha*S.yOf(unit.p)) * P;
+      const camp = S.reportCamp(world,unit.camp), color = camp ? tribeColor(camp.tribe) : '#f2e2b1';
+      pixel(ctx,x+1,y+6,6,2,'#354431');
+      const child = S.ageOf(world,unit)<10;
+      pixel(ctx,x+2,y+3+(child?1:0),4,4-(child?1:0),color);
+      pixel(ctx,x+3,y+1+(child?1:0),2,3,'#efc69c');
+      pixel(ctx,x+2,y+1+(child?1:0),3,1,'#46362d');
+      if (unit.cargo || unit.task?.materials) pixel(ctx,x+6,y+4,2,3,unit.cargoKind===1?'#ead46e':'#a87749');
+      if (unit.hungry >= 3) pixel(ctx,x+5,y-1,2,2,'#f29d79');
+      const active = selected?.kind==='unit' && selected.id===unit.id;
+      if (unit.card.tier >= 2 || active) highlights.push({x:x/P+.5,y:y/P+.5,tier:unit.card.tier,active});
+    }
+    if (hover >= 0 && selectedCard !== null) {
+      const x=S.xOf(hover)*P,y=S.yOf(hover)*P;
+      const valid = S.isWalkable(world.map,hover) && world.map.tiles[hover]!==S.T.ford;
+      ctx.globalAlpha=.33;pixel(ctx,x,y,P,P,valid?'#f9d78f':'#f87467');ctx.globalAlpha=1;
+      ctx.lineWidth=1.25;ctx.strokeStyle=valid?'#ffdf90':'#f88a7c';ctx.strokeRect(x+.6,y+.6,P-1.2,P-1.2);
+    }
+    ctx.restore();
+    for(const unit of highlights) {
+      const x=xOffset+unit.x*camera.scale,y=yOffset+unit.y*camera.scale;
+      ctx.lineWidth=unit.active?1.7:1.1;circle(ctx,x,y,unit.active?Math.max(8,camera.scale*.61):Math.max(3.6,camera.scale*.4),rankColors[unit.tier],true);
+    }
+    const used=[];
+    for (const label of labels) {
+      const x=xOffset+label.x*camera.scale,y=yOffset+label.y*camera.scale;
+      if (x<0 || y<8 || x>viewport.width || y>viewport.height || x>lastX || y>lastY) continue;
+      const text=label.text+(camera.scale>9?` · ${label.seats}`:'');
+      ctx.font=`600 ${camera.scale>9?13:11}px "Microsoft YaHei UI", sans-serif`;ctx.textBaseline='middle';
+      const width=ctx.measureText(text).width+13;
+      if (!label.active && used.some(other=>Math.abs(x-other.x)<(width+other.w)/2 && Math.abs(y-other.y)<20)) continue;
+      used.push({x,y,w:width});
+      pixel(ctx,Math.round(x-width/2),Math.round(y-17),width,18,label.active?'#4b4935':'#20352ae9');
+      pixel(ctx,Math.round(x-width/2),Math.round(y-17),2,18,label.color);
+      ctx.fillStyle='#f0e3b8';ctx.textAlign='center';ctx.fillText(text,x,y-8);
+    }
+  }
+
+  function face(canvas, card) {
+    const ctx=canvas.getContext('2d');canvas.width=18;canvas.height=18;
+    const skin=['#eac2a0','#dba985','#ca986e','#deb792','#f0c9a7'][card.portrait%5];
+    const dark=['#392e28','#3d352b','#4d3829','#332d2b'][card.portrait%4];
+    const cloth=['#786b54','#557a66','#4c696f','#7e674a','#8a6464'][card.portrait%5];
+    pixel(ctx,0,0,18,18,'#38483c');pixel(ctx,13,2,5,1,'#898461');pixel(ctx,1,14,4,1,'#68745b');
+    pixel(ctx,2,15,14,3,cloth);pixel(ctx,4,13,10,4,cloth);pixel(ctx,7,12,4,4,skin);
+    pixel(ctx,4,4,10,9,dark);pixel(ctx,5,6,8,7,skin);pixel(ctx,6,11,6,3,skin);
+    pixel(ctx,5,4,8,3,dark);pixel(ctx,6,3,5,2,dark);
+    pixel(ctx,6,8,2,1,'#49382f');pixel(ctx,10,8,2,1,'#49382f');pixel(ctx,8,11,2,1,'#a66d56');
+    if(card.sex==='女'){pixel(ctx,4,7,1,7,dark);pixel(ctx,13,7,1,7,dark);}
+    if(card.tier>=2){pixel(ctx,7,3,4,1,rankColors[card.tier]);pixel(ctx,9,2,1,1,rankColors[card.tier]);}
+    pixel(ctx,3,16,3,1,'#b59a6b');pixel(ctx,12,16,3,1,'#b59a6b');
+  }
+
+  function renderHand() {
+    const hand=$('hand'), scroll=hand.scrollLeft;
+    hand.replaceChildren();
+    hand.classList.toggle('is-empty',world.cards.length===0);
+    $('hand-count').textContent=`${world.cards.length} 张`;
+    $('clear-placement').hidden=selectedCard===null;
+    if(!world.cards.length) hand.append(element('<p>从人物卡池抽卡，选一张投入山河。</p>'));
+    for(const card of world.cards) {
+      const rank=S.tiers[card.tier];
+      const item=element(`<button class="card rank-${rank}${card.id===selectedCard?' selected':''}" type="button" aria-label="${esc(card.name)}，${rank}，${card.sex}，选择投放" aria-pressed="${card.id===selectedCard}"><canvas class="face" aria-hidden="true"></canvas><div><span class="rank">${rank}</span><strong>${esc(card.name)}</strong><small>${card.sex} · 18 岁</small></div><div class="card-skill">${esc(card.skills[0] ?? `擅长 ${S.stats[card.base.indexOf(Math.max(...card.base))]}`)}</div></button>`);
+      item.addEventListener('click',()=>{selectedCard=selectedCard===card.id?null:card.id;renderHand();updateHints();});
+      hand.append(item);face(item.querySelector('canvas'),card);
+    }
+    hand.scrollLeft=scroll;
+  }
+
+  function showUnit(id, center = false) {
+    const unit=S.personAt(world,Number(id));if(!unit)return;
+    cancel(false);selected={kind:'unit',id:unit.id};setTab('observe');
+    if(center)focus(unit.p);
+  }
+
+  function showCamp(id, center = false) {
+    const camp=S.reportCamp(world,Number(id));if(!camp)return;
+    cancel(false);selected={kind:'camp',id:camp.id};setTab('observe');
+    if(center)focus(camp.p);
+  }
+
+  function backLink() { return '<button class="world-back" data-action="world">世界概况</button>'; }
+  function campButton(camp) {
+    return `<button class="settle-row" data-camp="${camp.id}"><i style="--tribe:${tribeColor(camp.tribe)}"></i>${esc(campLabel(camp))}<small>${S.members(world,camp).length} 人</small></button>`;
+  }
+
+  function observeWorld() {
+    const camps=world.camps.filter(camp=>S.members(world,camp).length);
+    const watched=world.units.filter(unit=>unit.alive && unit.card.tier>=2);
+    const goals=S.milestonesFor(world);
+    return `<section class="side-section"><h2 class="overview-title">世界概况</h2><div class="hud-figure"><article><strong>${countAlive()}</strong><span>人口</span></article><article><strong>${camps.filter(c=>c.formed).length}</strong><span>聚落</span></article><article><strong>${world.milestones.births}</strong><span>自然出生</span></article></div><h3>下一次升级</h3>${goals.length?`<ul class="goals">${goals.map(goal=>`<li class="${goal.passed?'done':''}"><i aria-hidden="true">${goal.passed?'✓':'○'}</i>${esc(goal.label)}</li>`).join('')}</ul>`:'<p class="quiet">世界已达 12 级。</p>'}</section>
+    <section class="side-section"><h3>聚落与营地</h3>${camps.length?camps.map(campButton).join(''):'<p class="quiet">山河上还没有居民。</p>'}</section>
+    <section class="side-section"><h3>人物观察 · SR 以上</h3>${watched.length?watched.map(unit=>`<button class="watch-row rank-${S.tiers[unit.card.tier]}" data-person="${unit.id}"><b style="color:var(--rank)">${S.tiers[unit.card.tier]}</b>${esc(unit.card.name)}<small>${esc(S.describe(unit))}</small></button>`).join(''):'<p class="quiet">地图上的人物可随时点选查看。</p>'}</section>`;
+  }
+
+  function observeUnit(unit) {
+    const card=unit.card,camp=S.reportCamp(world,unit.camp),advisor=S.support(world,unit);
+    const parent=unit.parents?.map(id=>S.personAt(world,id)).filter(Boolean)??[];
+    const spouse=S.personAt(world,unit.spouse);
+    const condition=card.skills.includes('孤军冒进')?`<p class="condition">${advisor?`参谋在附近 · ${esc(advisor.card.name)}`:'孤军冒进生效 · 回复速度减半'}</p>`:'';
+    return `${backLink()}<div class="portrait-head rank-${S.tiers[card.tier]}"><canvas class="face" aria-hidden="true" data-face="${unit.id}"></canvas><div><h2>${esc(card.name)}</h2><p><b style="color:var(--rank)">${S.tiers[card.tier]}</b> · ${card.sex} · ${S.ageOf(world,unit)} 岁</p></div></div>
+    <div class="action-line">${esc(S.describe(unit))} · ${camp?esc(campLabel(camp)):'未定居'}${unit.hungry>=3?' · 饥饿':''}</div>
+    <section class="side-section"><dl class="statlist"><div><dt>生命</dt><dd>${number(Math.max(0,unit.hp),0)} / ${unit.maxHp}</dd></div><div><dt>声望</dt><dd>${number(unit.renown)}</dd></div>${S.stats.map((label,i)=>`<div><dt>${label}</dt><dd>${number(unit.attrs[i])} <small>/ ${card.caps[i]}</small></dd></div>`).join('')}</dl></section>
+    <section class="side-section"><h3>能力天赋</h3>${card.skills.length?`<div class="chips">${card.skills.map(skill=>`<span class="ability" title="${esc(S.talentText[skill]??skill)}">${esc(skill)}</span>`).join('')}</div>`:'<p class="quiet">无</p>'}${condition}<h3 style="margin-top:9px">性格</h3><div class="chips">${card.temper.map(trait=>`<span>${esc(trait)}</span>`).join('')}</div></section>
+    <section class="side-section"><h3>${parent.length?'自然出生':'玩家投放'}</h3>${parent.map(person=>`<button class="locate" data-person="${person.id}">${esc(person.card.name)}</button>`).join(' ')}${spouse?`<p class="quiet" style="margin-top:5px">伴侣 <button class="locate" data-person="${spouse.id}">${esc(spouse.card.name)}</button></p>`:''}</section>`;
+  }
+
+  function observeCamp(camp) {
+    const people=S.members(world,camp),beds=S.beds(world,camp), leader=S.personAt(world,camp.leader);
+    const project=camp.project;
+    const status=camp.low?'居民正在优先补粮':project?`正在建${S.structures[project.type].name} · ${Math.round(project.progress / S.structures[project.type].work * 100)}%`:!camp.formed?'居民正在寻找并运回资源':beds<=people.length?'床位已满':'居民照常采集与耕作';
+    return `${backLink()}<h2 class="overview-title">${esc(campLabel(camp))}</h2><div class="action-line">${status}</div>
+    <div class="hud-figure"><article><strong>${people.length}</strong><span>居民</span></article><article><strong>${beds}</strong><span>床位</span></article><article><strong>${number(camp.store.food)}</strong><span>余粮</span></article></div>
+    <section class="side-section"><h3>上一日的粮食账</h3><dl class="camp-ledger"><dt>实际带回</dt><dd>+${number(camp.last.gain)}</dd><dt>日常消耗</dt><dd>${number(camp.last.usual)}</dd><dt>在外额外消耗</dt><dd>${number(camp.last.extra)}</dd><dt>木料库存</dt><dd>${number(camp.store.wood)}</dd></dl></section>
+    <section class="side-section"><h3>住房与耕作</h3><dl class="camp-ledger"><dt>帐篷</dt><dd>${camp.buildings.filter(b=>b.type==='tent').length}</dd><dt>木屋</dt><dd>${camp.buildings.filter(b=>b.type==='house').length}</dd><dt>田地</dt><dd>${camp.buildings.filter(b=>b.type==='field').length}</dd></dl></section>
+    <section class="side-section"><h3>居民${leader?` · ${esc(leader.card.name)}领治`:''}</h3><div class="people-list">${people.map(unit=>`<button class="watch-row" data-person="${unit.id}">${esc(unit.card.name)}<small>${esc(S.describe(unit))}</small></button>`).join('')}</div></section>`;
+  }
+
+  function renderSide() {
+    const side=$('side-content');
+    const oldScroll=side.scrollTop, focused=side.contains(document.activeElement)?document.activeElement.dataset:null;
+    const listScroll=side.querySelector('.people-list')?.scrollTop ?? 0;
+    if(tab==='events') {
+      side.innerHTML=world.events.length?world.events.map((event,i)=>`<button class="event-row" data-event="${i}" data-kind="${esc(event.type)}"${event.at===null?' disabled':''}><time>${dateFor(event.tick)}</time><span>${esc(event.message)}</span></button>`).join(''):'<p class="quiet">人物投放后，世界中的重要变化会记在这里。</p>';
+    } else {
+      const unit=selected?.kind==='unit' ? S.personAt(world,selected.id):null;
+      const camp=selected?.kind==='camp' ? S.reportCamp(world,selected.id):null;
+      side.innerHTML=unit?observeUnit(unit):camp?observeCamp(camp):observeWorld();
+      const portrait=side.querySelector('[data-face]');if(portrait&&unit)face(portrait,unit.card);
+      const people=side.querySelector('.people-list');if(people)people.scrollTop=listScroll;
+    }
+    side.scrollTop=oldScroll;
+    if(focused) {
+      const key=Object.keys(focused)[0];
+      if(key) [...side.querySelectorAll('button')].find(btn=>btn.dataset[key]===focused[key])?.focus({preventScroll:true});
+    }
+  }
+
+  function setTab(value) {
+    tab=value;
+    for(const option of ['observe','events']) {
+      $(`tab-${option}`).classList.toggle('active',value===option);
+      $(`tab-${option}`).setAttribute('aria-pressed',String(value===option));
+    }
+    $('side-content').scrollTop=0;
+    renderSide();
+  }
+
+  function renderHeader() {
+    const goals=S.milestonesFor(world);
+    const passed=goals.filter(goal=>goal.passed).length;
+    $('date').textContent=dateFor(world.tick);
+    $('level').textContent=`世界 ${world.level} 级`;
+    $('era').textContent=world.level===1?'荒野':world.level===2?'初居':world.level<5?'聚落兴起':world.level<10?'文明生长':'山河繁盛';
+    $('level-next').textContent=goals.find(goal=>!goal.passed)?.label??'世界已繁盛';
+    $('progress-bar').style.width=`${goals.length?100*passed/goals.length:100}%`;
+    $('tickets').textContent=world.tickets;
+    $('map-stat').textContent=`${countAlive()} 人 · ${world.camps.filter(camp=>camp.formed && S.members(world,camp).length).length} 聚落`;
+    $('draw-one').disabled=world.tickets===0;$('draw-five').disabled=world.tickets<5;
+  }
+
+  function changeSpeed(value) {
+    speed=value;accumulator=0;
+    document.querySelectorAll('[data-speed]').forEach(button=>{const active=Number(button.dataset.speed)===value;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+  }
+
+  function updateHints() {
+    const card=world.cards.find(item=>item.id===selectedCard);
+    map.classList.toggle('placing',Boolean(card));
+    $('map-hint').textContent=card?`投放 ${card.name} · 点击可通行陆地，Esc 取消`:
+      countAlive()?'拖动平移 · 滚轮缩放 · 点选居民或营地':world.cards.length?'选一张人物卡，再点击地图落点。':'抽取人物后，选一张卡落在可通行的陆地。';
+    $('map-coordinates').textContent=hover<0?`${Math.round(camera.scale/camera.fit*100)}%`:`${terrainLabels[world.map.tiles[hover]]} · ${S.xOf(hover)},${S.yOf(hover)}`;
+  }
+
+  function cancel(render = true) {
+    if(selectedCard===null)return;
+    selectedCard=null;
+    renderHand();updateHints();
+    if(render)map.focus({preventScroll:true});
+  }
+
+  function drawCards(count) {
+    const drawn=S.draw(world,count);
+    if(!drawn.length)return;
+    const best=drawn.reduce((a,b)=>a.tier>=b.tier?a:b);
+    notification(drawn.length===1?`抽到 ${S.tiers[best.tier]} · ${best.name}`:`抽到 ${drawn.length} 张人物卡 · 最高 ${S.tiers[best.tier]}`);
+    renderHand();$('hand').scrollLeft=$('hand').scrollWidth;renderHeader();updateHints();save();
+  }
+
+  function mapAction(p) {
+    if(p<0)return;
+    if(selectedCard!==null) {
+      const first=world.units.length===0;
+      const unit=S.deploy(world,selectedCard,p);
+      if(!unit){notification('请选择可落脚的陆地。');return;}
+      selectedCard=world.cards[0]?.id??null;
+      selected={kind:'unit',id:unit.id};setTab('observe');
+      if(first && speed===0)changeSpeed(1);
+      notification(`${unit.card.name}已投放。`);renderHand();renderHeader();updateHints();save();return;
+    }
+    const nearCamp=world.camps.find(camp=>S.members(world,camp).length && S.distance(camp.p,p)<1.05);
+    const unit=world.units.filter(other=>other.alive && S.distance(other.p,p)<1.34).sort((a,b)=>S.distance(a.p,p)-S.distance(b.p,p)||b.card.tier-a.card.tier)[0];
+    if(unit && unit.p===p){showUnit(unit.id);return;}
+    if(nearCamp){showCamp(nearCamp.id);return;}
+    const buildingCamp=world.camps.find(camp=>camp.buildings.some(building=>building.p===p)||camp.project?.p===p);
+    if(buildingCamp){showCamp(buildingCamp.id);return;}
+    if(unit){showUnit(unit.id);return;}
+    selected=null;setTab('observe');
+  }
+
+  function dialog(title, body) {
+    const modal=$('dialog');$('dialog-title').textContent=title;$('dialog-body').innerHTML=body;
+    if(!modal.open)modal.showModal();
+  }
+
+  function odds() {
+    const values=S.rarityFor(world.level);
+    dialog(`世界 ${world.level} 级 · 人物卡池`, `<table class="odds-table"><thead><tr><th scope="col">稀有度</th><th scope="col">单张概率</th></tr></thead><tbody>${values.map((value,i)=>`<tr class="rank-${S.tiers[i]}"><td><strong>${S.tiers[i]}</strong></td><td>${value?`${value/100}%`:i===3?'世界 3 级解锁':'世界 5 级解锁'}</td></tr>`).join('')}</tbody></table><p class="quiet">世界发展会提高获得稀有角色的机会。自然出生使用同一人物池，概率另受父母稀有度影响。</p>`);
+  }
+
+  function settings() {
+    dialog('存档与设置', '<p class="quiet">当前世界保存在本机浏览器。单击「保存世界」也可立即写入。</p><button class="dialog-action" id="save-now">保存世界</button><button class="dialog-action" id="new-world">新建自然世界</button>');
+    $('save-now').addEventListener('click',()=>notification(save()?'世界已保存。':'浏览器存档不可用。'));
+    $('new-world').addEventListener('click',()=>{
+      dialog('新建自然世界', '<p class="quiet">确认后当前手牌、居民和世界进度将由新世界替换。</p><button class="dialog-action primary" id="confirm-world">确认新建</button>');
+      $('confirm-world').addEventListener('click',()=>{
+        world=S.create(Math.floor(Math.random()*2000000000)+1);selected=null;selectedCard=null;hover=-1;changeSpeed(0);paintTerrain();fit();renderHand();renderHeader();setTab('observe');updateHints();save();$('dialog').close();
+      });
+    });
+  }
+
+  function frame(now) {
+    const elapsed=lastFrame?Math.min(72,now-lastFrame):0;lastFrame=now;
+    if(speed && world.units.length) {
+      const step=158/speed;
+      accumulator+=elapsed;
+      let steps=0;while(accumulator>=step && steps<5){S.advance(world);accumulator-=step;steps++;}
+    }
+    if(now-lastStatus>490) {renderHeader();if(speed || lastStatus===0)renderSide();lastStatus=now;}
+    if(speed && now-lastSave>2800){save();lastSave=now;}
+    drawWorld(now);requestAnimationFrame(frame);
+  }
+
+  $('side-content').addEventListener('click',event=>{
+    const button=event.target.closest('button');if(!button)return;
+    if(button.dataset.action==='world'){selected=null;setTab('observe');}
+    if(button.dataset.person)showUnit(button.dataset.person,true);
+    if(button.dataset.camp)showCamp(button.dataset.camp,true);
+    if(button.dataset.event!==undefined){const item=world.events[Number(button.dataset.event)];if(item?.at!==null){focus(item.at);if(item.unit)showUnit(item.unit);}}
+  });
+  $('tab-observe').addEventListener('click',()=>setTab('observe'));
+  $('tab-events').addEventListener('click',()=>setTab('events'));
+  $('draw-one').addEventListener('click',()=>drawCards(1));
+  $('draw-five').addEventListener('click',()=>drawCards(5));
+  $('clear-placement').addEventListener('click',()=>cancel());
+  $('odds').addEventListener('click',odds);
+  $('settings').addEventListener('click',settings);
+  document.querySelectorAll('[data-speed]').forEach(button=>button.addEventListener('click',()=>changeSpeed(Number(button.dataset.speed))));
+  $('zoom-in').addEventListener('click',()=>{zoomAt(1.35);updateHints();});
+  $('zoom-out').addEventListener('click',()=>{zoomAt(1/1.35);updateHints();});
+  $('zoom-fit').addEventListener('click',()=>{fit();updateHints();});
+  $('terrain').addEventListener('click',event=>{showBounds=!showBounds;event.currentTarget.setAttribute('aria-pressed',String(showBounds));});
+  window.addEventListener('pagehide',save);
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('dialog').open)cancel();});
+  map.addEventListener('wheel',event=>{event.preventDefault();const pos=local(event);zoomAt(event.deltaY<0?1.18:1/1.18,pos.x,pos.y);hover=tileAt(pos.x,pos.y);updateHints();},{passive:false});
+  map.addEventListener('pointerdown',event=>{if(event.button!==0)return;const pos=local(event);pointer={...pos,centerX:camera.x,centerY:camera.y,active:false};map.setPointerCapture(event.pointerId);});
+  map.addEventListener('pointermove',event=>{
+    const pos=local(event);
+    if(pointer){if(!pointer.active&&Math.hypot(pos.x-pointer.x,pos.y-pointer.y)>5){pointer.active=true;map.classList.add('dragging');}
+      if(pointer.active){camera.x=Math.max(-12,Math.min(WIDTH+12,pointer.centerX-(pos.x-pointer.x)/camera.scale));camera.y=Math.max(-12,Math.min(HEIGHT+12,pointer.centerY-(pos.y-pointer.y)/camera.scale));}}
+    hover=tileAt(pos.x,pos.y);updateHints();
+  });
+  map.addEventListener('pointerup',event=>{if(!pointer)return;const pos=local(event);if(!pointer.active)mapAction(tileAt(pos.x,pos.y));pointer=null;map.classList.remove('dragging');});
+  map.addEventListener('pointercancel',()=>{pointer=null;map.classList.remove('dragging');});
+  map.addEventListener('pointerleave',()=>{hover=-1;updateHints();});
+  map.addEventListener('keydown',event=>{
+    const deltas={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    if(deltas[event.key]){event.preventDefault();const old=hover>=0?hover:S.index(Math.floor(camera.x),Math.floor(camera.y));const [dx,dy]=deltas[event.key];hover=S.index(Math.max(0,Math.min(WIDTH-1,S.xOf(old)+dx)),Math.max(0,Math.min(HEIGHT-1,S.yOf(old)+dy)));updateHints();}
+    if(event.key==='Enter'){event.preventDefault();mapAction(hover);}
+  });
+
+  paintTerrain();resize();fit();new ResizeObserver(resize).observe(map);
+  changeSpeed(0);renderHand();renderHeader();setTab('observe');updateHints();requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>

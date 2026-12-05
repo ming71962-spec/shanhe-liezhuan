@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="抽取人物，在一片自然山河中观察聚落与世代的生长。">
+  <title>山河列传</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="world.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="seal" aria-hidden="true">山</span><div><h1>山河列传</h1><span>文明沙盒</span></div></div>
+    <div class="world-level"><div class="level-heading"><span id="era">荒野</span><strong id="level">世界 1 级</strong></div><div class="progress"><i id="progress-bar"></i></div><p id="level-next">建立可持续生活的聚落</p></div>
+    <div class="time-controls"><time id="date">第 1 年 · 第 1 日</time><div class="speed-group" aria-label="时间速度"><button data-speed="0" aria-label="暂停">Ⅱ</button><button data-speed="1">1×</button><button data-speed="4">4×</button><button data-speed="12">12×</button></div><button id="settings" class="icon-button" aria-label="存档与设置">⚙</button></div>
+  </header>
+
+  <main class="layout">
+    <section id="map-panel" class="map-panel" aria-label="世界地图">
+      <canvas id="map" tabindex="0" aria-label="世界地图。拖动平移，滚轮缩放，点击查看或投放。键盘方向键移动选点，回车确认。"></canvas>
+      <div class="map-caption"><span class="compass" aria-hidden="true">✦</span><div><strong id="map-name">青岚诸陆</strong><span id="map-stat">0 人 · 0 聚落</span></div></div>
+      <div class="map-tools"><button id="zoom-in" aria-label="放大地图">＋</button><button id="zoom-out" aria-label="缩小地图">−</button><button id="zoom-fit" aria-label="全图">▣</button><button id="terrain" aria-label="切换领地显示" aria-pressed="true">界</button></div>
+      <div id="map-hint" class="map-hint">抽取人物后，选一张卡落在可通行的陆地。</div>
+      <div id="map-coordinates" class="map-coordinates">全图</div>
+    </section>
+    <aside class="sidebar">
+      <div class="tabs" aria-label="侧栏"><button id="tab-observe" class="active" aria-pressed="true">观察</button><button id="tab-events" aria-pressed="false">纪事</button></div>
+      <div id="side-content" class="side-content"></div>
+    </aside>
+
+    <section class="deck-panel" aria-label="人物手牌">
+      <div class="deck-header"><div><h2>人物手牌</h2><span id="hand-count"></span></div><button id="clear-placement" hidden>取消投放</button><button id="odds">当前卡池</button></div>
+      <div id="hand" class="hand"></div>
+    </section>
+    <section class="draw-panel" aria-label="抽取人物">
+      <div class="draw-head"><span class="stamp" aria-hidden="true">人</span><div><h2>人物卡池</h2><p>抽卡机会 <strong id="tickets">12</strong></p></div></div>
+      <div class="draw-buttons"><button id="draw-one" class="primary">抽 1 张</button><button id="draw-five">抽 5 张</button></div>
+    </section>
+  </main>
+
+  <div id="toast" role="status" hidden></div>
+  <dialog id="dialog"><form method="dialog" class="dialog-header"><h2 id="dialog-title"></h2><button value="close" class="icon-button" aria-label="关闭">×</button></form><div id="dialog-body"></div></dialog>
+</body>
+</html>
