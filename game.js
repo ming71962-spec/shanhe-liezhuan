@@ -5,8 +5,12 @@
   const $ = id => document.getElementById(id);
   const map = $('map');
   const context = map.getContext('2d');
+  const startScreen = $('start-screen');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const WIDTH = S.WIDTH, HEIGHT = S.HEIGHT, P = 8;
-  const TICK_INTERVAL = 300;
+  const TICK_INTERVAL = 600;
+  const wallAtOpen = Date.now(), browserAtOpen = performance.now();
+  const gameNow = () => wallAtOpen + Math.floor(performance.now() - browserAtOpen);
   const legacyKey = 'shanhe-liezhuan-mvp-v1';
   const storageKey = 'shanhe-liezhuan-mvp-v2';
   const tabId = `${Date.now()}-${Math.random()}`;
@@ -27,10 +31,195 @@
   let world = load(cached.world);
   let visibleSince = document.hidden ? null : performance.now();
   let speed = 0, selectedCard = null, selected = null, tab = 'observe', showBounds = true;
+  let following = false;
   let terrain, hover = -1, pointer = null, lastStatus = 0, lastSave = 0, toastTimer;
   let leaderPins = [];
   let viewport = { width: 0, height: 0, ratio: 1 }, camera = { x: WIDTH / 2, y: HEIGHT / 2, scale: 1, fit: 1 };
-  let accumulator = 0, lastFrame = 0;
+  let accumulator = 0, lastFrame = 0, lastClockMinute = -1;
+  let starting = true, startOpened = performance.now(), playView = null;
+  let menuScenes = [], sceneIndex = 0, previousShot = null;
+  let menuRipples = [];
+  const soundKey = 'shanhe-liezhuan-ui-sound';
+  let soundEnabled = true, feedbackAudio = null, lastTickSound = -Infinity;
+  try { soundEnabled = localStorage.getItem(soundKey) !== 'off'; } catch { /* Use the session preference. */ }
+
+  function renderSound() {
+    for (const id of ['start-sound','settings-sound']) {
+      const button = $(id);
+      if (!button) continue;
+      button.setAttribute('aria-pressed',String(soundEnabled));
+      button.querySelector('span').textContent = soundEnabled ? '开启' : '关闭';
+    }
+  }
+
+  function createFeedbackAudio() {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return null;
+    const audio = new Audio();
+    const master = audio.createGain();
+    master.gain.value = .2;
+    master.connect(audio.destination);
+    const noise = audio.createBuffer(1,Math.round(audio.sampleRate*.035),audio.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
+    return { audio, master, noise };
+  }
+
+  function playFeedback(kind, gesture = false) {
+    if (!soundEnabled || document.hidden) return;
+    if (kind === 'tick' && performance.now()-lastTickSound < 85) return;
+    if (!feedbackAudio && gesture) {
+      try { feedbackAudio = createFeedbackAudio(); } catch { return; }
+    }
+    if (!feedbackAudio) return;
+    const { audio, master, noise } = feedbackAudio;
+    const play = () => {
+      if (!soundEnabled || audio.state !== 'running') return;
+      if (kind === 'tick' && performance.now()-lastTickSound < 85) return;
+      if (kind === 'tick') lastTickSound=performance.now();
+      const at = audio.currentTime, pitch = 2 ** ((Math.random()-.5)*.13);
+      const tap = audio.createBufferSource(), filter = audio.createBiquadFilter(), touch = audio.createGain();
+      const tick = kind === 'tick';
+      tap.buffer=noise;
+      tap.playbackRate.value=pitch;
+      filter.type='bandpass';filter.frequency.value=(tick?2850:1050)*pitch;filter.Q.value=.85;
+      touch.gain.setValueAtTime(tick?.29:.35,at);
+      touch.gain.exponentialRampToValueAtTime(.001,at+.027);
+      tap.connect(filter).connect(touch).connect(master);
+      tap.start(at);tap.stop(at+.034);
+      const body = audio.createOscillator(), envelope = audio.createGain();
+      body.type=tick?'sine':'triangle';
+      body.frequency.setValueAtTime((tick?980:244)*pitch,at);
+      body.frequency.exponentialRampToValueAtTime((tick?650:137)*pitch,at+(tick?.024:.12));
+      envelope.gain.setValueAtTime(.001,at);
+      envelope.gain.exponentialRampToValueAtTime(tick?.11:.36,at+.008);
+      envelope.gain.exponentialRampToValueAtTime(.001,at+(tick?.041:.165));
+      body.connect(envelope).connect(master);
+      body.start(at);body.stop(at+(tick?.045:.17));
+    };
+    if (audio.state === 'running') play();
+    else if (gesture) audio.resume().then(play).catch(()=>{});
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    if (feedbackAudio) feedbackAudio.master.gain.value = soundEnabled ? .2 : 0;
+    try { localStorage.setItem(soundKey,soundEnabled?'on':'off'); } catch { /* Keep the session preference. */ }
+    renderSound();
+    if (soundEnabled) playFeedback('confirm',true);
+  }
+
+  function closestScenery(x, y, valid) {
+    const target = S.index(x,y);
+    let point = target, nearest = Infinity;
+    for (let p=0;p<world.map.tiles.length;p++) {
+      if (!valid(world.map.tiles[p])) continue;
+      const distance = S.distance(target,p);
+      if (distance < nearest) { point=p; nearest=distance; }
+    }
+    return point;
+  }
+
+  function menuDetails() {
+    const occupied = world.units.length > 0 || world.cards.length > 0 || world.tick > 0;
+    $('start-enter').textContent = occupied ? '继续世界' : '进入山河';
+    $('start-new').hidden = !occupied;
+    $('start-session').hidden = !occupied;
+    $('start-session-level').textContent = '世界 ' + world.level + ' 级';
+    $('start-session-date').textContent = dateFor(world.tick);
+    const site = world.camps.find(camp => camp.formed && S.members(world,camp).length);
+    menuScenes = [
+      { key:'valley', label:'河谷', point:closestScenery(56,50,tile=>tile===S.T.ford), zoom:1.62 },
+      { key:'ridge', label:'山麓', point:closestScenery(82,27,tile=>tile===S.T.rock), zoom:1.74 },
+      { key:'bay', label:'海湾', point:closestScenery(100,56,tile=>tile===S.T.sand), zoom:1.45 }
+    ];
+    if (site) menuScenes.unshift({ key:'camp', label:'聚落', title:campLabel(site), point:site.p, zoom:1.76 });
+    const nav=$('start-views');
+    nav.replaceChildren(...menuScenes.map((scene,index)=>{
+      const button=document.createElement('button');
+      button.type='button';button.dataset.scenery=index;button.textContent=scene.label;
+      return button;
+    }));
+    sceneIndex=0;previousShot=null;startOpened=performance.now();
+    renderScenery();
+  }
+
+  function renderScenery() {
+    const scene=menuScenes[sceneIndex];
+    startScreen.dataset.scene=scene.key;
+    for (const button of $('start-views').children) button.setAttribute('aria-pressed',String(Number(button.dataset.scenery)===sceneIndex));
+    $('start-region').textContent = scene.title ? '聚落' : '山河取景';
+    $('start-place-name').textContent = scene.title ?? scene.label;
+    $('start-status').textContent = S.xOf(scene.point) + ' · ' + S.yOf(scene.point);
+  }
+
+  function chooseScenery(index) {
+    if (index===sceneIndex || !menuScenes[index]) return;
+    previousShot={x:camera.x,y:camera.y,scale:camera.scale};
+    startOpened=performance.now();
+    sceneIndex=index;
+    renderScenery();
+  }
+
+  function menuCamera(now) {
+    const scene = menuScenes[sceneIndex];
+    const phase = reducedMotion.matches ? 0 : 1 - Math.exp(-Math.max(0,now-startOpened)/6100);
+    const cover = Math.max(viewport.width/WIDTH,viewport.height/HEIGHT);
+    const scale = cover * (scene.zoom + phase * .18);
+    const desktop = viewport.width > 690;
+    const offset = desktop ? viewport.width/scale*.14 : 0;
+    const edgeX=viewport.width/(2*scale), edgeY=viewport.height/(2*scale);
+    const x=Math.max(edgeX,Math.min(WIDTH-edgeX,S.xOf(scene.point)-offset+phase*4.8));
+    const y=Math.max(edgeY,Math.min(HEIGHT-edgeY,S.yOf(scene.point)+(desktop?0:9)-phase*3.5));
+    if (previousShot && !reducedMotion.matches) {
+      const blend=1-(1-Math.max(0,Math.min(1,(now-startOpened)/1000)))**3;
+      camera.x=previousShot.x+(x-previousShot.x)*blend;
+      camera.y=previousShot.y+(y-previousShot.y)*blend;
+      camera.scale=previousShot.scale+(scale-previousShot.scale)*blend;
+      if(blend<1)return;
+    }
+    previousShot=null;
+    camera.x=x;camera.y=y;camera.scale=scale;
+  }
+
+  function enterWorld() {
+    starting = false;
+    startScreen.hidden = true;
+    document.body.classList.remove('on-start');
+    document.querySelector('.top').inert = false;
+    document.querySelector('.layout').inert = false;
+    resize();
+    fit();
+    if (playView) {
+      camera.x=playView.x;camera.y=playView.y;camera.scale=camera.fit*playView.zoom;
+      changeSpeed(playView.speed);
+      playView=null;
+    }
+    renderHeader();renderSide();updateHints();
+    drawWorld(performance.now());
+    map.focus({preventScroll:true});
+  }
+
+  function returnToMenu() {
+    if (starting) return;
+    playView={x:camera.x,y:camera.y,zoom:camera.scale/camera.fit,speed};
+    changeSpeed(0);
+    cancel(false);
+    hover=-1;
+    starting=true;
+    startOpened=performance.now();
+    menuDetails();
+    $('dialog').close();
+    document.querySelector('.top').inert=true;
+    document.querySelector('.layout').inert=true;
+    document.body.classList.add('on-start');
+    startScreen.hidden=false;
+    resize();
+    menuCamera(startOpened);
+    drawWorld(startOpened);
+    $('start-enter').focus({preventScroll:true});
+    save();
+  }
 
   function readRecord() {
     if (storageAvailable) {
@@ -50,7 +239,7 @@
   function load(checkpoint) {
     try {
       const data = checkpoint ?? localStorage.getItem(legacyKey);
-      if (data) return S.restore(data);
+      if (data) return S.restore(data,gameNow());
     } catch { /* A fresh world is available without storage. */ }
     return S.create();
   }
@@ -83,6 +272,7 @@
   }
 
   function checkpoint(record) {
+    S.observeTime(world,gameNow());
     record.world = S.serialize(world);
     revision = ++record.revision;
     return true;
@@ -137,6 +327,7 @@
   }
 
   function paintTerrain() {
+    menuRipples=[];
     terrain = document.createElement('canvas');
     terrain.width = WIDTH * P;
     terrain.height = HEIGHT * P;
@@ -147,6 +338,7 @@
       const p = S.index(x,y), type = t[p], dx = x * P, dy = y * P;
       const draw = S.hash(p * 101 + world.seed);
       if (type === S.T.sea) {
+        if (draw > .982) menuRipples.push({ x:dx, y:dy, phase:draw * p });
         const nearby = (x > 0 && t[p-1] >= 2) || (x < WIDTH-1 && t[p+1] >= 2) || (y > 0 && t[p-WIDTH] >= 2) || (y < HEIGHT-1 && t[p+WIDTH] >= 2);
         const shelf = !nearby && world.map.coast[p] > -0.15;
         pixel(ctx,dx,dy,P,P,nearby ? '#4c8c83' : shelf ? '#387579' : draw > .62 ? '#28616d' : '#285f6a');
@@ -215,6 +407,14 @@
       pixel(ctx,x,y-2,9,2,'#d69b67'); pixel(ctx,x+4,y+4,5,2,'#414943'); pixel(ctx,x+6,y+6,2,2,'#ccc0a0');
       return;
     }
+    if (building.type === 'forge' || building.type === 'granary') {
+      const forge = building.type === 'forge';
+      pixel(ctx,x-1,y+1,10,8,forge?'#666153':'#b99262');
+      pixel(ctx,x-2,y-1,12,3,forge?'#504a40':'#7c5540');
+      pixel(ctx,x+3,y+4,3,3,forge?'#f4a85e':'#ead294');
+      if(forge)pixel(ctx,x+6,y-3,2,4,'#aba49a');
+      return;
+    }
     if (building.type === 'field') {
       pixel(ctx,x-2,y-1,12,10,'#504a31'); pixel(ctx,x-1,y,10,8,'#786443');
       for (let line = 0; line < 3; line++) {
@@ -243,12 +443,46 @@
 
   function drawWorld(now) {
     if (!terrain || !viewport.width) return;
+    const alpha = speed === 0 ? 1 : Math.min(1,accumulator / (TICK_INTERVAL / speed));
+    const watched = !starting && selected?.kind === 'unit' ? S.personAt(world,selected.id) : null;
+    if (following && watched?.alive) {
+      const blend = reducedMotion.matches ? 1 : alpha;
+      camera.x = S.xOf(watched.previous)*(1-blend) + S.xOf(watched.p)*blend + .5;
+      camera.y = S.yOf(watched.previous)*(1-blend) + S.yOf(watched.p)*blend + .5;
+    }
     const ctx = context, ratio = viewport.ratio;
     const xOffset = viewport.width / 2 - camera.x * camera.scale, yOffset = viewport.height / 2 - camera.y * camera.scale;
     ctx.setTransform(ratio,0,0,ratio,0,0);
     pixel(ctx,0,0,viewport.width,viewport.height,'#285f6a');
     ctx.save(); ctx.translate(xOffset,yOffset); ctx.scale(camera.scale / P,camera.scale / P);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(terrain,0,0);
+    if (starting) {
+      for (const ripple of menuRipples) {
+        const wave = (Math.sin(now/1050+ripple.phase)+1)/2;
+        ctx.globalAlpha = wave*.25;
+        pixel(ctx,ripple.x+1+Math.floor(wave*2),ripple.y+3,4,1,'#a4c6a4');
+      }
+      ctx.globalAlpha=1;
+    }
+    const observed = !starting && selected?.kind === 'unit' ? S.personAt(world,selected.id) : null;
+    if (observed?.task?.mission) {
+      const route = observed.task.path.slice(observed.task.cursor);
+      ctx.beginPath(); ctx.moveTo((S.xOf(observed.p)+.5)*P,(S.yOf(observed.p)+.5)*P);
+      for (const p of route) ctx.lineTo((S.xOf(p)+.5)*P,(S.yOf(p)+.5)*P);
+      ctx.strokeStyle='#ead78fb0'; ctx.lineWidth=1.4; ctx.stroke();
+    }
+    if (world.tree) {
+      const tree = world.tree;
+      if (!starting && tree.open) {
+        ctx.globalAlpha=.22;
+        for (const p of tree.zone) pixel(ctx,S.xOf(p)*P,S.yOf(p)*P,P,P,'#f9c756');
+        ctx.globalAlpha=1;
+      }
+      const x=S.xOf(tree.p)*P+P/2, y=S.yOf(tree.p)*P+P/2;
+      pixel(ctx,x-1,y-1,2,5,'#765030');
+      circle(ctx,x,y-4,5,tree.open?'#f4c759':'#a69a63');
+      if(tree.open)circle(ctx,x+3,y-3,1.8,'#fff3bb');
+    }
     for (const p of world.map.deposits) {
       const iron = world.map.resource[p] === S.RESOURCE.iron;
       if (world.map.stock[p] < .65 || iron && !world.ironRevealed) continue;
@@ -258,13 +492,31 @@
       pixel(ctx,x+3,y+2,2,2,iron?'#e69c78':'#c4c3a4');
     }
     const labels = [], highlights = [];
+    if (!starting && world.ford) {
+      const { p, stage, owner, path } = world.ford;
+      const point = tile => [S.xOf(tile)*P+P/2,S.yOf(tile)*P+P/2];
+      if (stage === 'market' && path?.length) {
+        ctx.beginPath(); ctx.moveTo(...point(path[0]));
+        for (const tile of path.slice(1)) ctx.lineTo(...point(tile));
+        ctx.setLineDash([2.5,2.5]); ctx.lineWidth=1.45; ctx.strokeStyle='#ffe6a4'; ctx.stroke(); ctx.setLineDash([]);
+      }
+      const [x,y] = point(p);
+      const color = stage === 'dispute' ? '#ed8065' : owner ? tribeColor(owner) : '#f0cb83';
+      circle(ctx,x,y,7,'#142722'); ctx.lineWidth=1.4; circle(ctx,x,y,6,color,true);
+      pixel(ctx,x-2,y-2,4,4,color);
+      labels.push({x:x/P,y:y/P-1,text:stage==='market'?'两岸商渡':stage==='dispute'?'渡口争夺':'河心渡口',color,active:true});
+      for (const tile of S.fordLandings) {
+        const [px,py] = point(tile);
+        ctx.lineWidth=.9; circle(ctx,px,py,3.5,'#e2c393',true);
+      }
+    }
     leaderPins = [];
     for (const camp of world.camps) {
       const residents = S.members(world,camp);
       if (!residents.length) continue;
       const x = S.xOf(camp.p) * P + P/2, y = S.yOf(camp.p) * P + P/2, color = tribeColor(camp.tribe);
       const radius = Math.max(2.8,Math.min(9,Math.sqrt(residents.length) + camp.buildings.length * .3));
-      if (showBounds && camp.formed) {
+      if (!starting && showBounds && camp.formed) {
         ctx.globalAlpha = .16; circle(ctx,x,y,radius*P,color); ctx.globalAlpha = .45;
         ctx.lineWidth = 1.05; ctx.setLineDash([3,5]); circle(ctx,x,y,radius*P,color,true); ctx.setLineDash([]); ctx.globalAlpha = 1;
       }
@@ -279,14 +531,24 @@
       if (camera.scale > 8) { ctx.globalAlpha=.35;pixel(ctx,x,y-6-Math.floor(now/240)%3,2,2,'#e0dcb1');ctx.globalAlpha=1; }
       labels.push({x:x/P, y:y/P-1, text:campLabel(camp), color, active:selected?.kind==='camp' && selected.id===camp.id, seats:residents.length, level:camp.formed?S.tribeOf(world,camp).level:null});
     }
-    const alpha = speed === 0 ? 1 : Math.min(1,accumulator / (TICK_INTERVAL / speed));
     const lastX = (xOffset + WIDTH*camera.scale), lastY = (yOffset + HEIGHT*camera.scale);
+    const route = watched?.alive ? watched.task : null;
+    if (route && route.cursor < route.path.length) {
+      const mid = p => [S.xOf(p)*P+P/2,S.yOf(p)*P+P/2];
+      ctx.beginPath(); ctx.moveTo(...mid(watched.p));
+      for (let i=route.cursor;i<route.path.length;i++) ctx.lineTo(...mid(route.path[i]));
+      ctx.setLineDash([3,2]); ctx.lineWidth=1.25; ctx.strokeStyle='#f5d889'; ctx.stroke(); ctx.setLineDash([]);
+      const [endX,endY]=mid(route.target);
+      circle(ctx,endX,endY,3,'#ffe7ab',true);
+    }
     for(const unit of world.units) {
       if (!unit.alive) continue;
       const x = ((1-alpha)*S.xOf(unit.previous) + alpha*S.xOf(unit.p)) * P;
       const y = ((1-alpha)*S.yOf(unit.previous) + alpha*S.yOf(unit.p)) * P;
       const camp = S.reportCamp(world,unit.camp), color = camp ? tribeColor(camp.tribe) : '#f2e2b1';
-      pixel(ctx,x+1,y+6,6,2,'#354431');
+      if (world.map.tiles[unit.p]===S.T.sea) {
+        pixel(ctx,x,y+6,8,2,'#624334');pixel(ctx,x+1,y+8,6,1,'#c59766');
+      } else pixel(ctx,x+1,y+6,6,2,'#354431');
       const child = S.ageOf(world,unit)<10;
       pixel(ctx,x+2,y+3+(child?1:0),4,4-(child?1:0),color);
       pixel(ctx,x+3,y+1+(child?1:0),2,3,'#efc69c');
@@ -295,6 +557,13 @@
         const bundles = ['#a87749','#ead46e','#a87749','#bbb9a6','#df8f6c'];
         pixel(ctx,x+6,y+4,2,3,bundles[unit.cargoKind]);
       }
+      if (unit.task?.type === 'gather' && unit.task.kind === S.RESOURCE.wood &&
+          unit.task.cursor === unit.task.path.length && (unit === watched || camera.scale >= 13)) {
+        const swing = speed && !reducedMotion.matches && Math.floor(now/150)%2;
+        pixel(ctx,x+6,y+(swing?4:2),1,3,'#a97a50');
+        pixel(ctx,x+7,y+(swing?5:2),2,2,'#e7ddbb');
+      }
+      if (['scout','reportSurvey'].includes(unit.task?.type)) pixel(ctx,x+6,y+2,2,3,'#f4d68f');
       if (unit.hungry >= 3) pixel(ctx,x+5,y-1,2,2,'#f29d79');
       const active = selected?.kind==='unit' && selected.id===unit.id;
       if (unit.card.tier >= 2 || active) highlights.push({x:x/P+.5,y:y/P+.5,tier:unit.card.tier,active});
@@ -302,11 +571,12 @@
     }
     if (hover >= 0 && selectedCard !== null) {
       const x=S.xOf(hover)*P,y=S.yOf(hover)*P;
-      const valid = S.isWalkable(world.map,hover) && world.map.tiles[hover]!==S.T.ford;
+      const valid = S.isWalkable(world.map,hover) && world.map.tiles[hover]!==S.T.ford && !S.treeContains(world,hover);
       ctx.globalAlpha=.33;pixel(ctx,x,y,P,P,valid?'#f9d78f':'#f87467');ctx.globalAlpha=1;
       ctx.lineWidth=1.25;ctx.strokeStyle=valid?'#ffdf90':'#f88a7c';ctx.strokeRect(x+.6,y+.6,P-1.2,P-1.2);
     }
     ctx.restore();
+    if (starting) return;
     for(const unit of highlights) {
       const x=xOffset+unit.x*camera.scale,y=yOffset+unit.y*camera.scale;
       ctx.lineWidth=unit.active?1.7:1.1;circle(ctx,x,y,unit.active?Math.max(8,camera.scale*.61):Math.max(3.6,camera.scale*.4),rankColors[unit.tier],true);
@@ -315,7 +585,7 @@
     for (const label of labels) {
       const x=xOffset+label.x*camera.scale,y=yOffset+label.y*camera.scale;
       if (x<0 || y<8 || x>viewport.width || y>viewport.height || x>lastX || y>lastY) continue;
-      const text=label.text+(label.level?` · ${label.level}级`:'')+(camera.scale>9?` · ${label.seats}人`:'');
+      const text=label.text+(label.level?` · ${label.level}级`:'')+(camera.scale>9 && label.seats!=null?` · ${label.seats}人`:'');
       ctx.font=`600 ${camera.scale>9?13:11}px "Microsoft YaHei UI", sans-serif`;ctx.textBaseline='middle';
       const width=ctx.measureText(text).width+13;
       if (!label.active && used.some(other=>Math.abs(x-other.x)<(width+other.w)/2 && Math.abs(y-other.y)<20)) continue;
@@ -358,8 +628,9 @@
     if(!world.cards.length) hand.append(element('<p>从人物卡池抽卡，选一张投入山河。</p>'));
     for(const card of world.cards) {
       const rank=S.tiers[card.tier];
-      const item=element(`<button class="card rank-${rank}${card.id===selectedCard?' selected':''}" type="button" aria-label="${esc(card.name)}，${rank}，${card.sex}，选择投放" aria-pressed="${card.id===selectedCard}"><canvas class="face" aria-hidden="true"></canvas><div><span class="rank">${rank}</span><strong>${esc(card.name)}</strong><small>${card.sex} · 18 岁</small></div><div class="card-skill">${esc(card.skills[0] ?? `擅长 ${S.stats[card.base.indexOf(Math.max(...card.base))]}`)}</div></button>`);
-      item.addEventListener('click',()=>{selectedCard=selectedCard===card.id?null:card.id;renderHand();updateHints();});
+      const label=S.cardRank(card);
+      const item=element(`<button class="card rank-${rank}${card.id===selectedCard?' selected':''}" type="button" aria-label="${esc(card.name)}，${label}，${card.sex}，选择投放" aria-pressed="${card.id===selectedCard}"><canvas class="face" aria-hidden="true"></canvas><div><span class="rank">${label}</span><strong>${esc(card.name)}</strong><small>${card.sex} · 18 岁</small></div><div class="card-skill">${esc(card.skills[0] ?? `擅长 ${S.stats[card.base.indexOf(Math.max(...card.base))]}`)}</div></button>`);
+      item.addEventListener('click',()=>{following=false;selectedCard=selectedCard===card.id?null:card.id;renderHand();renderSide();updateHints();});
       hand.append(item);face(item.querySelector('canvas'),card);
     }
     hand.scrollLeft=scroll;
@@ -367,12 +638,14 @@
 
   function showUnit(id, center = false) {
     const unit=S.personAt(world,Number(id));if(!unit)return;
+    if(selected?.kind!=='unit' || selected.id!==unit.id)following=false;
     cancel(false);selected={kind:'unit',id:unit.id};setTab('observe');
     if(center)focus(unit.p);
   }
 
   function showCamp(id, center = false) {
     const camp=S.reportCamp(world,Number(id));if(!camp)return;
+    following=false;
     cancel(false);selected={kind:'camp',id:camp.id};setTab('observe');
     if(center)focus(camp.p);
   }
@@ -387,36 +660,115 @@
     const camps=world.camps.filter(camp=>S.members(world,camp).length);
     const watched=world.units.filter(unit=>unit.alive && unit.card.tier>=2);
     const goals=S.milestonesFor(world);
-    return `<section class="side-section"><h2 class="overview-title">世界概况</h2><div class="hud-figure"><article><strong>${countAlive()}</strong><span>人口</span></article><article><strong>${camps.filter(c=>c.formed).length}</strong><span>聚落</span></article><article><strong>${world.milestones.births}</strong><span>自然出生</span></article></div><h3>下一次升级</h3>${goals.length?`<ul class="goals">${goals.map(goal=>`<li class="${goal.passed?'done':''}"><i aria-hidden="true">${goal.passed?'✓':'○'}</i>${esc(goal.label)}</li>`).join('')}</ul>`:'<p class="quiet">世界已达 12 级。</p>'}</section>
+    return `<section class="side-section"><h2 class="overview-title">世界概况</h2><div class="hud-figure"><article><strong>${countAlive()}</strong><span>人口</span></article><article><strong>${camps.filter(c=>c.formed).length}</strong><span>聚落</span></article><article><strong>${world.milestones.births}</strong><span>自然出生</span></article></div></section>
+    ${observeFord()}
+    <section class="side-section"><h3>下一次升级</h3>${goals.length?`<ul class="goals">${goals.map(goal=>`<li class="${goal.passed?'done':''}"><i aria-hidden="true">${goal.passed?'✓':'○'}</i>${esc(goal.label)}</li>`).join('')}</ul>`:'<p class="quiet">世界已达 12 级。</p>'}</section>
+    ${observeTree()}${observeDiplomacy()}${observeRoutes()}
     <section class="side-section"><h3>聚落与营地</h3>${camps.length?camps.map(campButton).join(''):'<p class="quiet">山河上还没有居民。</p>'}${camps.length?'<p class="quiet">安居看连续天数，至少八成居民有床、储粮够一天半。</p>':''}</section>
-    <section class="side-section"><h3>人物观察 · SR 以上</h3>${watched.length?watched.map(unit=>`<button class="watch-row rank-${S.tiers[unit.card.tier]}" data-person="${unit.id}"><b style="color:var(--rank)">${S.tiers[unit.card.tier]}</b>${esc(unit.card.name)}<small>${esc(S.describe(unit))}</small></button>`).join(''):'<p class="quiet">地图上的人物可随时点选查看。</p>'}</section>`;
+    <section class="side-section"><h3>人物观察 · SR 以上</h3>${watched.length?watched.map(unit=>`<button class="watch-row rank-${S.tiers[unit.card.tier]}" data-person="${unit.id}"><b style="color:var(--rank)">${S.cardRank(unit.card)}</b>${esc(unit.card.name)}<small>${esc(S.describe(unit))}</small></button>`).join(''):'<p class="quiet">地图上的人物可随时点选查看。</p>'}</section>`;
+  }
+
+  function observeFord() {
+    const ford=S.fordReport(world);
+    if (!ford) return '';
+    return `<section class="side-section"><h3>两岸一渡口</h3><p class="action-line">${esc(ford.status)}${ford.days===null?'':` · 剩 ${ford.days} 日`}</p>
+      ${ford.owner?`<p class="quiet">渡口近林采伐权 · ${esc(ford.owner)}</p>`:''}
+      <p class="quiet">已完成 ${ford.trades} 次渡口易货</p>
+      <button class="locate" data-focus="${ford.p}">定位渡口</button>
+      <button class="locate" data-focus="${S.fordLandings[0]}">西岸粮地</button>
+      <button class="locate" data-focus="${S.fordLandings[1]}">东岸林地</button>
+    </section>`;
+  }
+
+  function observeTree() {
+    const tree=S.treeReport(world);
+    if(!tree)return '';
+    const status=tree.open
+      ? tree.owner ? esc(tree.owner)+' · '+number(tree.occupied)+' / '+tree.required+' 日' : '等待单方独占树圈'
+      : '下轮熟果 · 游戏剩 '+tree.next+' 日 · 现实 '+tree.realNext;
+    const presence=tree.open && tree.presence.length
+      ? `<p class="quiet">${tree.presence.map(side=>esc(side.name)+' '+side.count+' 人').join(' · ')}</p>` : '';
+    return `<section class="side-section"><h3>黄金之树 · 第 ${tree.round} 轮</h3>
+      <button class="locate" data-focus="${tree.p}">定位黄金之树</button><p class="action-line">${status}</p>${presence}
+      ${tree.fruits.map(fruit=>`<button class="watch-row" data-focus="${fruit.p}">第 ${fruit.round} 轮 · ${esc(fruit.winner)}<small>${esc(fruit.status)}</small></button>`).join('')}
+    </section>`;
+  }
+
+  function observeDiplomacy() {
+    const entries=S.diplomacyReport(world);
+    return entries.length ? `<section class="side-section"><h3>部落争端</h3>${entries.map(item=>`<button class="watch-row" ${item.p===null?'disabled':'data-focus="'+item.p+'"'}>${item.names.map(esc).join(' / ')}<small>${item.status} · 紧张度 ${item.tension}</small></button>`).join('')}</section>` : '';
+  }
+
+  function observeRoutes(camp = null) {
+    const active = S.routeReport(world).filter(item => !camp || item.source === camp.id || item.destination === camp.id);
+    const previous = camp?.lastRouteContact;
+    if (!active.length && !previous) return '';
+    const rows = active.map(item=>{
+      const from = S.reportCamp(world,item.source), to = S.reportCamp(world,item.destination);
+      return `<button class="watch-row" ${item.unit?'data-person="'+item.unit+'"':'disabled'}>
+        ${esc(from.name)} → ${esc(to.name)}<small>${esc(item.label)} · ${item.phase}</small></button>`;
+    }).join('');
+    const labels={food:'粮食',wood:'木材',iron:'铁矿石'};
+    const last = previous ? `<p class="quiet">最近往来 · ${esc(S.reportCamp(world,previous.camp)?.name ?? '')} · ${previous.kind} ${previous.amount} 份${labels[previous.resource]}</p>` : '';
+    return `<section class="side-section"><h3>聚落行旅</h3>${rows}${last}</section>`;
   }
 
   function observeUnit(unit) {
     const card=unit.card,camp=S.reportCamp(world,unit.camp),advisor=S.support(world,unit);
+    const work=S.personWork(unit);
+    const partner=S.personAt(world,work.woodPartner ?? work.woodTraining?.mentor);
     const parent=unit.parents?.map(id=>S.personAt(world,id)).filter(Boolean)??[];
     const spouse=S.personAt(world,unit.spouse);
     const condition=card.skills.includes('孤军冒进')?`<p class="condition">${advisor?`参谋在附近 · ${esc(advisor.card.name)}`:'孤军冒进生效 · 回复速度减半'}</p>`:'';
     const title = S.leaderOf(world,camp)?.id === unit.id ? `<span class="leader-badge">${S.tribeOf(world,camp).seat === camp.id ? '部落首领' : '聚落首领'}</span>` : '';
-    return `${backLink()}<div class="portrait-head rank-${S.tiers[card.tier]}"><canvas class="face" aria-hidden="true" data-face="${unit.id}"></canvas><div><h2>${esc(card.name)}${title}</h2><p><b style="color:var(--rank)">${S.tiers[card.tier]}</b> · ${card.sex} · ${S.ageOf(world,unit)} 岁</p></div></div>
+    const history=S.cardHistory(card);
+    return `${backLink()}<div class="portrait-head rank-${S.tiers[card.tier]}"><canvas class="face" aria-hidden="true" data-face="${unit.id}"></canvas><div><h2>${esc(card.name)}${title}</h2><p><b style="color:var(--rank)">${S.cardRank(card)}</b> · ${card.sex} · ${S.ageOf(world,unit)} 岁</p></div></div>
     <div class="action-line">${esc(S.describe(unit))} · ${camp?esc(campLabel(camp)):'未定居'}${unit.hungry>=3?' · 饥饿':''}</div>
+    <section class="side-section"><div class="person-track"><h3>行踪</h3>${unit.alive?`<button class="locate" data-action="follow" aria-pressed="${following}">${following?'停止跟随':'跟随人物'}</button>`:''}</div>
+      ${work.wood?`<ol class="work-stages" aria-label="伐木流程">${['去林地','砍伐','运木','入仓'].map((label,i)=>`<li${i===work.wood.phase?' aria-current="step"':''}>${label}</li>`).join('')}</ol>`:''}
+      ${work.wood?.cargo?`<p class="quiet">携带木材 ${number(work.wood.cargo)} 份</p>`:''}
+      ${partner?`<p class="quiet">${unit.task?.helper?'带学':unit.task?.woodMentor?'木材来自':unit.task?.mentor?'跟随熟手':'伐木学自'}
+        <button class="locate" data-person="${partner.id}">${esc(partner.card.name)}</button>
+      </p>`:''}
+      ${unit.alive&&work.woodTraining?`<p class="quiet">${work.woodTraining.complete?'已独立采木并入仓':'已跟学过一次，待独立采木'}</p>`:''}
+      ${work.pausedWood?`<p class="quiet">伐木暂停 · 等余粮恢复</p>`:''}
+      ${work.reason?`<p class="quiet">${esc(work.reason)}</p>`:''}
+      ${work.specialty?`<p class="quiet">常做的工作 · ${esc(work.specialty)}</p>`:''}
+      ${work.destination!==null?`<button class="locate" data-focus="${work.destination}">定位目的地</button>`:''}
+    </section>
+    ${work.notes.length?`<section class="side-section"><h3>近期工作</h3>${work.notes.map(note=>`<button class="watch-row work-note" data-focus="${note.p}"><time>${dateFor(note.tick)}</time>${esc(note.message)}</button>`).join('')}</section>`:''}
     <section class="side-section"><dl class="statlist"><div><dt>生命</dt><dd>${number(Math.max(0,unit.hp),0)} / ${unit.maxHp}</dd></div><div><dt>声望</dt><dd>${number(unit.renown)}</dd></div>${S.stats.map((label,i)=>`<div><dt>${label}</dt><dd>${number(unit.attrs[i])} <small>/ ${card.caps[i]}</small></dd></div>`).join('')}</dl></section>
     <section class="side-section"><h3>能力天赋</h3>${card.skills.length?`<div class="chips">${card.skills.map(skill=>`<span class="ability" title="${esc(S.talentText[skill]??skill)}">${esc(skill)}</span>`).join('')}</div>`:'<p class="quiet">无</p>'}${condition}<h3 style="margin-top:9px">性格</h3><div class="chips">${card.temper.map(trait=>`<span>${esc(trait)}</span>`).join('')}</div></section>
+    ${history?`<section class="side-section"><h3>史料与改编</h3><p class="quiet">${esc(history.history)} 属性与技能为游戏设定。<a href="${esc(history.source)}" target="_blank" rel="noopener noreferrer">查阅来源</a></p></section>`:''}
     <section class="side-section"><h3>${parent.length?'自然出生':'玩家投放'}</h3>${parent.map(person=>`<button class="locate" data-person="${person.id}">${esc(person.card.name)}</button>`).join(' ')}${spouse?`<p class="quiet" style="margin-top:5px">伴侣 <button class="locate" data-person="${spouse.id}">${esc(spouse.card.name)}</button></p>`:''}</section>`;
+  }
+
+  function goalList(goals) {
+    return `<ul class="goals">${goals.map(goal=>`<li class="${goal.passed?'done':''}"><i aria-hidden="true">${goal.passed?'✓':'○'}</i>${esc(goal.label)}</li>`).join('')}</ul>`;
   }
 
   function observeCamp(camp) {
     const people=S.members(world,camp),beds=S.beds(world,camp), leader=S.leaderOf(world,camp);
     const tribe=S.tribeOf(world,camp);
     const goals=S.upgradeChecks(world,camp,people);
-    const insight=S.industryHint(world,camp);
+    const worldGoals=S.campWorldChecks(world,camp,people.length);
+    const frontier=S.frontierReport(world,camp);
+    const survey=S.surveyReport(world,camp);
+    const insight=S.settlementHint(world,camp)||S.industryHint(world,camp);
     const limits=S.buildingLimits[tribe.level];
     const project=camp.project;
     const status=camp.low?'居民正在优先补粮':project?`正在建${S.structures[project.type].name} · ${Math.round(project.progress / S.structures[project.type].work * 100)}%`:!camp.formed?'居民正在寻找并运回资源':beds<=people.length?'床位已满':'居民照常采集与耕作';
     return `${backLink()}<h2 class="overview-title">${esc(campLabel(camp))}${camp.formed?`<span class="leader-badge">部落 ${tribe.level} 级</span>`:''}</h2>${leader?`<button class="locate leader-link" data-person="${leader.id}">首领 · ${esc(leader.card.name)}</button>`:''}<div class="action-line">${status}</div>
     <div class="hud-figure"><article><strong>${people.length}</strong><span>居民</span></article><article><strong>${beds}</strong><span>床位</span></article><article><strong>${number(camp.store.food)}</strong><span>余粮</span></article></div>
     <section class="side-section"><h3>上一日的粮食账</h3><dl class="camp-ledger"><dt>实际带回</dt><dd>+${number(camp.last.gain)}</dd><dt>日常消耗</dt><dd>${number(camp.last.usual)}</dd><dt>在外额外消耗</dt><dd>${number(camp.last.extra)}</dd><dt>木料库存</dt><dd>${number(camp.store.wood)}</dd><dt>连续安居</dt><dd>${camp.stableDays} 日</dd></dl></section>
-    ${goals.length?`<section class="side-section"><h3>升到部落 ${tribe.level+1} 级</h3><ul class="goals">${goals.map(goal=>`<li class="${goal.passed?'done':''}"><i aria-hidden="true">${goal.passed?'✓':'○'}</i>${esc(goal.label)}</li>`).join('')}</ul></section>`:''}
+    ${goals.length?`<section class="side-section"><h3>升到部落 ${tribe.level+1} 级</h3>${goalList(goals)}</section>`:''}
+    ${worldGoals.length?`<section class="side-section"><h3>计入世界 ${world.level+1} 级的条件</h3>${goalList(worldGoals)}</section>`:''}
+    ${frontier?`<section class="side-section"><h3>边地自治</h3>${frontier.days===null?'':`<p class="action-line">筹备还需 ${frontier.days} 日</p>`}${goalList(frontier.goals)}</section>`:''}
+    ${survey?`<section class="side-section"><h3>拓荒踏勘</h3><p class="quiet">${esc(survey.label)}</p>
+      ${survey.unit?`<button class="locate" data-person="${survey.unit}">定位踏勘者</button>`:''}
+      ${survey.p!=null?`<button class="locate" data-focus="${survey.p}">查看候选地</button>`:''}
+    </section>`:''}
+    ${observeRoutes(camp)}
     <section class="side-section"><h3>建筑与物资</h3><dl class="camp-ledger">${Object.entries(limits).map(([type, max])=>{
       const count=camp.buildings.filter(building=>building.type===type).length;
       return `<dt>${S.structures[type].name}</dt><dd>${count>max?`${count} · 建造上限 ${max}`:`${count} / ${max}`}</dd>`;
@@ -455,6 +807,7 @@
   }
 
   function renderHeader() {
+    S.observeTime(world,gameNow());
     const goals=S.milestonesFor(world);
     const passed=goals.filter(goal=>goal.passed).length;
     $('date').textContent=dateFor(world.tick);
@@ -486,7 +839,8 @@
     $('map-hint').textContent=card?`投放 ${card.name} · 点击可通行陆地，Esc 取消`:
       countAlive()?'滚轮缩放 · 点击金旗查看首领':world.cards.length?'选一张人物卡，再点击地图落点。':'抽取人物后，选一张卡落在可通行的陆地。';
     const kind = world.map.resource[hover];
-    const feature = kind === S.RESOURCE.stone && world.map.stock[hover] >= .65 ? '地表石头' :
+    const feature = world.ford?.p === hover ? '河心渡口' : world.tree?.p === hover ? '黄金之树' : S.treeContains(world,hover) ? '黄金果争夺区' :
+      kind === S.RESOURCE.stone && world.map.stock[hover] >= .65 ? '地表石头' :
       kind === S.RESOURCE.iron && world.ironRevealed && world.map.stock[hover] >= .65 ? '铁矿' : terrainLabels[world.map.tiles[hover]];
     $('map-coordinates').textContent=hover<0?`${Math.round(camera.scale/camera.fit*100)}%`:`${feature} · ${S.xOf(hover)},${S.yOf(hover)}`;
   }
@@ -503,13 +857,13 @@
     await updateRecord(record => {
       if (!sameWorld(record) || world.tickets + record.rewards.balance < count) return false;
       const welcome = world.tickets;
-      drawn = S.draw(world, count, record.rewards.balance);
+      drawn = S.draw(world, count, record.rewards.balance,gameNow());
       record.rewards.balance -= Math.max(0, drawn.length - welcome);
       return checkpoint(record);
     });
     if (!drawn.length) { renderTickets(); return; }
-    const best=drawn.reduce((a,b)=>a.tier>=b.tier?a:b);
-    notification(drawn.length===1?`抽到 ${S.tiers[best.tier]} · ${best.name}`:`抽到 ${drawn.length} 张人物卡 · 最高 ${S.tiers[best.tier]}`);
+    const best=drawn.find(card=>card.historical)??drawn.reduce((a,b)=>a.tier>=b.tier?a:b);
+    notification(drawn.length===1?`抽到 ${S.cardRank(best)} · ${best.name}`:`抽到 ${drawn.length} 张人物卡 · 最高 ${S.cardRank(best)}`);
     renderHand();$('hand').scrollLeft=$('hand').scrollWidth;renderHeader();updateHints();
   }
 
@@ -519,14 +873,16 @@
       if (pin) { showUnit(pin.id); return; }
     }
     if(p<0)return;
+    following=false;
     if(selectedCard!==null) {
+      if (S.treeContains(world,p)) { notification('黄金之树正在争夺，请在树圈外投放。'); return; }
       const first=world.units.length===0;
       const cardId = selectedCard;
       let unit, synced = true;
       await updateRecord(record => {
         synced = sameWorld(record);
         if (!synced) return false;
-        unit = S.deploy(world,cardId,p);
+        unit = S.deploy(world,cardId,p,gameNow());
         return Boolean(unit) && checkpoint(record);
       });
       if(!unit){if(synced)notification('请选择可落脚的陆地。');return;}
@@ -535,6 +891,7 @@
       if(first && speed===0)changeSpeed(1);
       notification(`${unit.card.name}已投放。`);renderHand();renderHeader();updateHints();return;
     }
+    if(world.tree?.p===p) { selected=null; setTab('observe'); focus(p); return; }
     const nearCamp=world.camps.find(camp=>S.members(world,camp).length && S.distance(camp.p,p)<1.05);
     const unit=world.units.filter(other=>other.alive && S.distance(other.p,p)<1.34).sort((a,b)=>S.distance(a.p,p)-S.distance(b.p,p)||b.card.tier-a.card.tier)[0];
     if(unit && unit.p===p){showUnit(unit.id);return;}
@@ -551,8 +908,13 @@
   }
 
   function odds() {
-    const values=S.rarityFor(world.level);
-    dialog(`世界 ${world.level} 级 · 人物卡池`, `<table class="odds-table"><thead><tr><th scope="col">稀有度</th><th scope="col">单张概率</th></tr></thead><tbody>${values.map((value,i)=>`<tr class="rank-${S.tiers[i]}"><td><strong>${S.tiers[i]}</strong></td><td>${value?`${value/100}%`:i===3?'世界 3 级解锁':'世界 5 级解锁'}</td></tr>`).join('')}</tbody></table><p class="quiet">世界发展会提高获得稀有角色的机会。自然出生使用同一人物池，概率另受父母稀有度影响。</p>`);
+    S.observeTime(world,gameNow());
+    const odds=S.cardOdds(world);
+    const rows=[
+      ['N',odds.n,''],['R',odds.r,''],['SR',odds.sr,'世界 3 级 · 首次投放满 24 小时（'+odds.srClock+'）'],
+      ['SR+',odds.plus,odds.plusUnlocked?'本世界的 SR+ 名士已全部获得':'世界 4 级 · 首次投放满 48 小时（'+odds.plusClock+'）']
+    ];
+    dialog(`世界 ${world.level} 级 · 人物卡池`,`<table class="odds-table"><thead><tr><th scope="col">稀有度</th><th scope="col">单张概率</th></tr></thead><tbody>${rows.map(([label,weight,note])=>`<tr class="rank-${label==='SR+'?'SR':label}"><td><strong>${label}</strong></td><td>${weight?`${weight/100}%`:esc(note)}</td></tr>`).join('')}</tbody></table><p class="quiet">SR 与 SR+ 的合计是本世界的 SR 概率。SR+ 名士通过抽卡获得。</p>`);
   }
 
   function rewardTime(milliseconds) {
@@ -588,7 +950,7 @@
       let cards = [];
       await updateRecord(record => {
         if (!sameWorld(record)) return false;
-        cards = S.openPack(world);
+        cards = S.openPack(world,gameNow());
         return Boolean(cards.length) && checkpoint(record);
       });
       if (!cards.length) return;
@@ -598,46 +960,136 @@
   }
 
   function refreshWorld() {
-    selected=null;selectedCard=null;hover=-1;
+    selected=null;selectedCard=null;hover=-1;following=false;
     changeSpeed(0);paintTerrain();fit();renderHand();renderHeader();setTab('observe');updateHints();
+    if(starting)menuDetails();
+  }
+
+  function confirmNewWorld(scenario = null) {
+    const intro=scenario==='ford'?'<p class="quiet">西岸多粮，东岸多林矿，两岸共用一个渡口。可以先后投放，也可以两岸同时开荒。</p>':'';
+    dialog(scenario==='ford'?'两岸一渡口':'新建自然世界', intro + '<p class="quiet">新世界有 30 次开荒抽卡机会。当前世界的手牌、居民和进度将被替换，每日签到和在线活动记录属于本机档案。</p><button class="dialog-action primary" id="confirm-world">确认新建</button>');
+    $('confirm-world').addEventListener('click',async()=>{
+      let created = false;
+      await updateRecord(record => {
+        if (!sameWorld(record)) return false;
+        world=scenario==='ford'?S.create(S.DEFAULT_SEED,scenario):S.create(Math.floor(Math.random()*2000000000)+1);
+        created = true;
+        return checkpoint(record);
+      });
+      if (created) {
+        playView=null;
+        refreshWorld();$('dialog').close();
+        if(starting)enterWorld();
+        notification('新世界 · 30 次开荒抽卡机会。');
+      }
+    });
   }
 
   function settings() {
-    dialog('存档与设置', '<p class="quiet">当前世界保存在本机浏览器。单击「保存世界」也可立即写入。</p><button class="dialog-action" id="save-now">保存世界</button><button class="dialog-action" id="new-world">新建自然世界</button>');
+    dialog('存档与设置', '<p class="quiet">当前世界保存在本机浏览器。单击「保存世界」也可立即写入。</p><button class="dialog-action" id="save-now">保存世界</button><button class="dialog-action" id="settings-sound" aria-pressed="true">界面音效 · <span></span></button><button class="dialog-action" id="new-world">新建自然世界</button><button class="dialog-action" id="back-to-start">返回主菜单</button>');
+    renderSound();
     $('save-now').addEventListener('click',async()=>notification(await save()?'世界已保存。':'浏览器存档不可用。'));
-    $('new-world').addEventListener('click',()=>{
-      dialog('新建自然世界', '<p class="quiet">新世界有 30 次开荒抽卡机会。当前世界的手牌、居民和进度将被替换，每日签到和在线活动记录属于本机档案。</p><button class="dialog-action primary" id="confirm-world">确认新建</button>');
-      $('confirm-world').addEventListener('click',async()=>{
-        let created = false;
-        await updateRecord(record => {
-          if (!sameWorld(record)) return false;
-          world=S.create(Math.floor(Math.random()*2000000000)+1);
-          created = true;
-          return checkpoint(record);
-        });
-        if (created) { refreshWorld();$('dialog').close();notification('新世界 · 30 次开荒抽卡机会。'); }
-      });
-    });
+    $('settings-sound').addEventListener('click',toggleSound);
+    $('new-world').addEventListener('click',()=>confirmNewWorld());
+    $('back-to-start').addEventListener('click',returnToMenu);
   }
 
   function frame(now) {
     const elapsed=lastFrame?Math.min(72,now-lastFrame):0;lastFrame=now;
+    if (starting) {
+      menuCamera(now);
+      drawWorld(reducedMotion.matches?startOpened:now);
+      if ($('start-actions').hidden) {
+        startScreen.setAttribute('aria-busy','false');
+        $('start-loading').hidden=true;
+        $('start-actions').hidden=false;
+        $('start-atlas').hidden=false;
+        $('start-enter').focus({preventScroll:true});
+      }
+      requestAnimationFrame(frame);
+      return;
+    }
     if(speed && world.units.length) {
       const step=TICK_INTERVAL/speed;
       accumulator+=elapsed;
-      let steps=0;while(accumulator>=step && steps<5){S.advance(world);accumulator-=step;steps++;}
+      let steps=0;while(accumulator>=step && steps<5){S.advance(world,1,gameNow());accumulator-=step;steps++;}
     }
-    if(now-lastStatus>490) {renderHeader();if(speed || lastStatus===0)renderSide();lastStatus=now;}
+    if(now-lastStatus>490) {
+      const minute=Math.floor(gameNow()/60_000);
+      renderHeader();
+      if(speed || minute!==lastClockMinute)renderSide();
+      lastClockMinute=minute;lastStatus=now;
+    }
     if(speed && now-lastSave>2800){save();lastSave=now;}
     drawWorld(now);requestAnimationFrame(frame);
   }
 
+  function feedbackButton(target) {
+    const button=target.closest?.('#start-screen button, #dialog button, #settings, .draw-buttons button');
+    return button && !button.disabled && !button.hidden ? button : null;
+  }
+
+  $('start-enter').addEventListener('click',enterWorld);
+  $('start-new').addEventListener('click',()=>confirmNewWorld());
+  $('start-ford').addEventListener('click',()=>confirmNewWorld('ford'));
+  $('start-sound').addEventListener('click',toggleSound);
+  $('start-views').addEventListener('click',event=>{
+    const button=event.target.closest('[data-scenery]');
+    if(button)chooseScenery(Number(button.dataset.scenery));
+  });
+  document.addEventListener('pointerover',event=>{
+    const button=feedbackButton(event.target);
+    if(event.isTrusted && event.pointerType==='mouse' && button && !button.contains(event.relatedTarget)) playFeedback('tick');
+  });
+  document.addEventListener('focusin',event=>{
+    if(event.isTrusted && feedbackButton(event.target)?.matches(':focus-visible')) playFeedback('tick');
+  });
+  document.addEventListener('click',event=>{
+    const button=feedbackButton(event.target);
+    if(event.isTrusted && button && !['start-sound','settings-sound'].includes(button.id)) playFeedback('confirm',true);
+  },true);
+  document.addEventListener('keydown',event=>{
+    if(!starting || $('start-actions').hidden || $('dialog').open) return;
+    const current = document.activeElement;
+    if(['Enter',' '].includes(event.key) && current?.matches('#start-screen button:not([hidden])')) {
+      event.preventDefault();
+      current.dataset.pressed='';
+      return;
+    }
+    const scenery=current?.closest('#start-views');
+    const vertical=['ArrowUp','ArrowDown'].includes(event.key);
+    const horizontal=['ArrowLeft','ArrowRight'].includes(event.key);
+    if(!vertical && !horizontal)return;
+    const useViews=scenery || horizontal;
+    const group=useViews?$('start-views'):$('start-actions');
+    const buttons=Array.from(group.querySelectorAll('button:not([hidden])'));
+    const index=buttons.indexOf(current), change=['ArrowDown','ArrowRight'].includes(event.key)?1:-1;
+    event.preventDefault();
+    if(event.isTrusted)playFeedback('tick',true);
+    const next=index<0?(change>0?0:buttons.length-1):(index+change+buttons.length)%buttons.length;
+    buttons[next].focus({preventScroll:true});
+  });
+  startScreen.addEventListener('keyup',event=>{
+    const button=event.target;
+    if(!['Enter',' '].includes(event.key) || !button.matches('button[data-pressed]'))return;
+    event.preventDefault();
+    delete button.dataset.pressed;
+    if(event.isTrusted && button.id!=='start-sound')playFeedback('confirm',true);
+    button.click();
+  });
+  startScreen.addEventListener('focusout',event=>{delete event.target.dataset.pressed;});
+
   $('side-content').addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
-    if(button.dataset.action==='world'){selected=null;setTab('observe');}
+    if(button.dataset.action==='world'){selected=null;following=false;setTab('observe');}
+    if(button.dataset.action==='follow'){
+      const unit=selected?.kind==='unit' ? S.personAt(world,selected.id) : null;
+      if(unit?.alive){following=!following;if(following)focus(unit.p);renderSide();}
+    }
+    if(button.dataset.focus!==undefined){following=false;focus(Number(button.dataset.focus));renderSide();}
     if(button.dataset.person)showUnit(button.dataset.person,true);
     if(button.dataset.camp)showCamp(button.dataset.camp,true);
-    if(button.dataset.event!==undefined){const item=world.events[Number(button.dataset.event)];if(item?.at!==null){focus(item.at);if(item.unit)showUnit(item.unit);}}
+    if(button.dataset.event!==undefined){const item=world.events[Number(button.dataset.event)];if(item?.at!==null){following=false;focus(item.at);if(item.unit)showUnit(item.unit);}}
   });
   $('tab-observe').addEventListener('click',()=>setTab('observe'));
   $('tab-events').addEventListener('click',()=>setTab('events'));
@@ -651,7 +1103,7 @@
   document.querySelectorAll('[data-speed]').forEach(button=>button.addEventListener('click',()=>changeSpeed(Number(button.dataset.speed))));
   $('zoom-in').addEventListener('click',()=>{zoomAt(1.35);updateHints();});
   $('zoom-out').addEventListener('click',()=>{zoomAt(1/1.35);updateHints();});
-  $('zoom-fit').addEventListener('click',()=>{fit();updateHints();});
+  $('zoom-fit').addEventListener('click',()=>{following=false;fit();updateHints();renderSide();});
   $('terrain').addEventListener('click',event=>{showBounds=!showBounds;event.currentTarget.setAttribute('aria-pressed',String(showBounds));});
   document.addEventListener('visibilitychange',()=>{
     if (document.hidden) { sampleOnline(true);save(); }
@@ -662,7 +1114,7 @@
   map.addEventListener('pointerdown',event=>{if(event.button!==0)return;const pos=local(event);pointer={...pos,centerX:camera.x,centerY:camera.y,active:false};map.setPointerCapture(event.pointerId);});
   map.addEventListener('pointermove',event=>{
     const pos=local(event);
-    if(pointer){if(!pointer.active&&Math.hypot(pos.x-pointer.x,pos.y-pointer.y)>5){pointer.active=true;map.classList.add('dragging');}
+    if(pointer){if(!pointer.active&&Math.hypot(pos.x-pointer.x,pos.y-pointer.y)>5){pointer.active=true;if(following){following=false;renderSide();}map.classList.add('dragging');}
       if(pointer.active){camera.x=Math.max(-12,Math.min(WIDTH+12,pointer.centerX-(pos.x-pointer.x)/camera.scale));camera.y=Math.max(-12,Math.min(HEIGHT+12,pointer.centerY-(pos.y-pointer.y)/camera.scale));}}
     hover=tileAt(pos.x,pos.y);updateHints();
   });
@@ -675,7 +1127,7 @@
     if(event.key==='Enter'){event.preventDefault();mapAction(hover);}
   });
 
-  paintTerrain();resize();fit();new ResizeObserver(resize).observe(map);
+  paintTerrain();resize();fit();menuDetails();renderSound();new ResizeObserver(resize).observe(map);
   changeSpeed(0);renderHand();renderHeader();setTab('observe');updateHints();sampleOnline();
   setInterval(sampleOnline,1000);requestAnimationFrame(frame);
 })();

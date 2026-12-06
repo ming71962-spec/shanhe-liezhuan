@@ -6,18 +6,19 @@
   <meta name="description" content="抽取人物，在一片自然山河中观察聚落与世代的生长。">
   <title>山河列传</title>
   <link rel="stylesheet" href="style.css">
+  <script src="historical-cards.js" defer></script>
   <script src="world.js" defer></script>
   <script src="rewards.js" defer></script>
   <script src="game.js" defer></script>
 </head>
-<body>
-  <header class="top">
+<body class="on-start">
+  <header class="top" inert>
     <div class="brand"><span class="seal" aria-hidden="true">山</span><div><h1>山河列传</h1><span>文明沙盒</span></div></div>
     <div class="world-level"><div class="level-heading"><span id="era">荒野</span><strong id="level">世界 1 级</strong></div><div class="progress"><i id="progress-bar"></i></div><p id="level-next">建立可持续生活的聚落</p></div>
     <div class="time-controls"><time id="date">第 1 年 · 第 1 日</time><div class="speed-group" aria-label="时间速度"><button data-speed="0" aria-label="暂停">Ⅱ</button><button data-speed="1">1×</button><button data-speed="3">3×</button><button data-speed="6">6×</button></div><button id="settings" class="icon-button" aria-label="存档与设置">⚙</button></div>
   </header>
 
-  <main class="layout">
+  <main class="layout" inert>
     <section id="map-panel" class="map-panel" aria-label="世界地图">
       <canvas id="map" tabindex="0" aria-label="世界地图。拖动平移，滚轮缩放，点击查看或投放。键盘方向键移动选点，回车确认。"></canvas>
       <div class="map-caption"><span class="compass" aria-hidden="true">✦</span><div><strong id="map-name">青岚诸陆</strong><span id="map-stat">0 人 · 0 聚落</span></div></div>
@@ -40,6 +41,34 @@
     </section>
   </main>
 
+  <section id="start-screen" class="start-screen" aria-labelledby="start-title" aria-busy="true">
+    <div class="start-landscape" aria-hidden="true"></div>
+    <div class="start-border" aria-hidden="true"></div>
+    <div class="start-session" id="start-session" hidden>
+      <span id="start-session-level"></span><time id="start-session-date"></time>
+    </div>
+    <div class="start-content">
+      <p class="start-genre"><span aria-hidden="true">山</span> 文明沙盒</p>
+      <h1 id="start-title"><span>山河</span>列传</h1>
+      <p class="start-tagline">投下人物，看山河自成聚落。</p>
+      <p id="start-loading" class="start-loading" role="status">正在展开山河</p>
+      <nav id="start-actions" class="start-actions" aria-label="主菜单" hidden>
+        <button type="button" id="start-enter" class="start-entry" data-intent="primary">进入山河</button>
+        <button type="button" id="start-new" class="start-entry" hidden>新建世界</button>
+        <button type="button" id="start-ford" class="start-entry">两岸一渡口</button>
+        <button type="button" id="start-sound" class="start-sound" aria-pressed="true">界面音效<span></span></button>
+      </nav>
+      <noscript><p class="start-loading">请启用 JavaScript 进入游戏。</p></noscript>
+    </div>
+    <div class="start-atlas" id="start-atlas" hidden>
+      <div class="start-place">
+        <span id="start-region"></span>
+        <strong id="start-place-name"></strong>
+        <span id="start-status"></span>
+      </div>
+      <nav class="start-views" id="start-views" aria-label="预览取景"></nav>
+    </div>
+  </section>
   <div id="toast" role="status" hidden></div>
   <dialog id="dialog"><form method="dialog" class="dialog-header"><h2 id="dialog-title"></h2><button value="close" class="icon-button" aria-label="关闭">×</button></form><div id="dialog-body"></div></dialog>
 </body>
