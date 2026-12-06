@@ -202,6 +202,35 @@ test('相邻势力先公开共同采集点的争夺计划，再交战并停战',
   for (const type of ['备战','开战','停战']) assert.ok(world.events.some(event => event.type === type && event.at === site),type);
 });
 
+test('自然开局有可定位的林地争议，另一处投放保持和平', () => {
+  for (const [second, disputed] of [[[34,51],true], [[76,43],false]]) {
+    const world = S.create(20261206);
+    const hand = S.draw(world,30,0,START).filter(card => card.tier === 0);
+    for (const [x,y] of [[34,35],second]) {
+      for (const sex of ['女','男','女','男','女','男','女','男']) {
+        const n = hand.findIndex(card => card.sex === sex);
+        assert.notEqual(n,-1);
+        assert.ok(S.deploy(world,hand.splice(n,1)[0].id,S.index(x,y),START));
+      }
+    }
+    advance(world,6 * S.DAY);
+    const first = world.camps[0];
+    if (disputed) S.leaderOf(world,first).card.temper.push('谨慎');
+    advance(world,2 * S.DAY);
+    const event = world.events.find(item => item.type === '争议');
+    assert.equal(Boolean(event),disputed);
+    assert.equal(world.events.some(item => item.type === '开战'),false);
+    if (event) {
+      assert.ok(world.level < 3);
+      assert.ok(world.units.some(unit => unit.id === event.unit));
+      assert.ok(S.diplomacyReport(world).some(item => item.p === event.at && item.status === '林地争议'));
+      const secondCamp = world.camps[1];
+      assert.ok(Object.keys(first.workingGround).every(site => !Object.hasOwn(secondCamp.workingGround,site)));
+      assert.equal(Object.values(world.relations)[0].yielding,first.tribe);
+    }
+  }
+});
+
 function routeWorld(shared) {
   const world = lateWorld(false,{ locations: [[34,35],[35,60]], minimal: false });
   const [source,destination] = world.camps;
@@ -234,18 +263,22 @@ test('同部落木材装货、在途和送达只各修改一次库存，读档�
   let { world, source, destination } = routeWorld(true);
   source.store.wood = 30;
   destination.store.wood = 0;
-  waitForRoute(world,() => world.expeditions.some(trip => trip.kind === 'supply'));
+  const step = () => {
+    for (const unit of world.units) if (unit.alive && !unit.trip && !unit.guard) stand(unit,unit.p);
+    advance(world);
+  };
+  waitForRoute(world,() => world.expeditions.some(trip => trip.kind === 'supply'),step);
   assert.equal(source.store.wood,30);
   assert.equal(destination.store.wood,0);
-  waitForRoute(world,() => world.expeditions.some(trip => trip.loaded));
+  waitForRoute(world,() => world.expeditions.some(trip => trip.loaded),step);
   assert.equal(source.store.wood,25);
   assert.equal(destination.store.wood,0);
   world = S.restore(S.serialize(world),world.calendar.seenAt);
   destination = world.camps[1];
-  waitForRoute(world,() => world.milestones.deliveries === 1);
+  waitForRoute(world,() => world.milestones.deliveries === 1,step);
   assert.equal(destination.store.wood,5);
   assert.equal(world.camps[0].store.wood,25);
-  waitForRoute(world,() => world.expeditions.length === 0);
+  waitForRoute(world,() => world.expeditions.length === 0,step);
   assert.equal(world.milestones.deliveries,1);
 });
 

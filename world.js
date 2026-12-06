@@ -18,6 +18,8 @@
   const campNames = ['青溪', '松岫', '南芷', '临沅', '石浦', '白苇', '乔原', '温泽', '雁汀', '东岚', '青屿', '柳岸'];
   const RESOURCE = { food: 1, wood: 2, stone: 3, iron: 4 };
   const WORK_RANGE = 30, IRON_RANGE = 36, PROSPECT_STOCK = 7;
+  const BORDER_WORK_DAYS = 8, BORDER_WORK_RANGE = 10;
+  const borderResources = { [RESOURCE.wood]: '林地', [RESOURCE.stone]: '采石地', [RESOURCE.iron]: '矿带' };
   const SURVEY_RANGE = 31, SURVEY_RETRY = 12;
   const TREE_RANGE = 6, CLAIM_DAYS = 50, FRUIT_REST = 24;
   const stockKeys = ['', 'food', 'wood', 'stone', 'iron'];
@@ -189,10 +191,11 @@
     return [10_000 - r - sr,r,sr,0,0];
   }
 
-  function availableHistorical(world, level) {
+  function availableHistorical(world, level, catalog = cardCatalog()) {
     if (world.level < 4 || level < 4 || !timeReady(world,'plus')) return [];
     const acquired = [...world.cards,...world.units.map(unit => unit.card)];
-    return historicalCards.filter(card => !acquired.some(item => item.historical === card.key || item.name === card.name));
+    return catalog.filter(card => card.rank === 'SR+' &&
+      !acquired.some(item => item.historical === card.key || item.name === card.name));
   }
 
   function cardOdds(world) {
@@ -203,22 +206,20 @@
       plusClock: realTimeText(world,realDeadline(world,'plus')), plusUnlocked };
   }
 
-  function cardRank(card) { return card.historical ? 'SR+' : tiers[card.tier]; }
-  function cardHistory(card) { return historicalCards.find(item => item.key === card.historical); }
+  function cardRank(card) { return card.historical || card.rank === 'SR+' ? 'SR+' : tiers[card.tier]; }
+  function cardHistory(card) {
+    if (card.historical && card.history && card.source) return card;
+    return historicalCards.find(item => item.key === card.historical);
+  }
   function rollTier(world, weights) {
     let roll = random(world) * weights.reduce((sum, weight) => sum + weight, 0);
     for (let i = 0; i < weights.length; i++) { roll -= weights[i]; if (roll < 0) return i; }
     return 0;
   }
 
-  function makeCard(world, tier, historical = null) {
+  function makeCard(world, tier) {
     const id = world.nextCard++;
     const sex = random(world) < 0.5 ? '女' : '男';
-    if (historical) {
-      return { id, name: historical.name, tier, sex: historical.sex, base: historical.base.slice(),
-        caps: historical.caps.slice(), skills: historical.skills.slice(), temper: historical.temper.slice(), historical: historical.key,
-        portrait: Math.floor(random(world) * 700) };
-    }
     const ordered = stats.map((_, i) => ({ index: i, roll: random(world) })).sort((a,b) => a.roll - b.roll);
     const roll = random(world);
     const gifted = tier === 0 ? roll < 0.0001 ? 6 : roll < 0.008 ? 3 : roll < 0.12 ? 2 : roll < 0.84 ? 1 : 0 :
@@ -238,15 +239,59 @@
     return { id, name, tier, sex, base, caps, skills, temper, portrait: Math.floor(random(world) * 700) };
   }
 
+  function validCardTemplate(card) {
+    return typeof card?.key === 'string' && card.key.length > 0 &&
+      Number.isInteger(card.tier) && card.tier >= 0 && card.tier <= 4 &&
+      (card.rank === undefined || (card.rank === 'SR+' && card.tier === 2)) &&
+      typeof card.name === 'string' && card.name.trim().length > 0 && ['女','男'].includes(card.sex) &&
+      [card.base,card.caps].every(values => Array.isArray(values) && values.length === stats.length &&
+        values.every(value => Number.isFinite(value) && value > 0)) &&
+      card.base.every((value,i) => value <= card.caps[i]) &&
+      [card.skills,card.temper].every(values => Array.isArray(values) && values.every(value => typeof value === 'string'));
+  }
+
+  function materializeCard(world, template) {
+    const { key,name,tier,sex,base,caps,skills,temper,portrait,rank,history,source } = template;
+    const card = { id: world.nextCard++, key, name, tier, sex, base: [...base], caps: [...caps],
+      skills: [...skills], temper: [...temper], portrait: Number.isInteger(portrait) ? portrait : 0 };
+    if (rank === 'SR+') Object.assign(card,{ historical: key, history, source });
+    return card;
+  }
+
+  function createDefaultCardCatalog() {
+    const roster = { seed: 48321, randomCounter: 0, nextCard: 1 };
+    const common = [[4,4],[3,12],[2,30],[1,48],[0,96]].flatMap(([tier,count]) => Array.from({ length: count },() => {
+      const card = makeCard(roster,tier);
+      return { ...card, key: 'prototype-' + card.id };
+    }));
+    return [...common,...historicalCards.map(card => ({ ...card, tier: 2, rank: 'SR+' }))];
+  }
+
+  let cachedProvider, cachedCatalog;
+  function cardCatalog() {
+    const provider = root.ShanheCardProvider?.listCards ?? createDefaultCardCatalog;
+    if (cachedProvider === provider) return cachedCatalog;
+    const cards = provider();
+    if (!Array.isArray(cards) || cards.some(card => !validCardTemplate(card)) ||
+        new Set(cards.map(card => card.key)).size !== cards.length) throw new Error('总卡池含有无效人物或重复的人物编号。');
+    if ([0,1,2].some(tier => !cards.some(card => card.tier === tier && card.rank !== 'SR+'))) {
+      throw new Error('总卡池至少需要一张普通 N、R、SR 人物卡。');
+    }
+    cachedCatalog = structuredClone(cards);
+    cachedProvider = provider;
+    return cachedCatalog;
+  }
+
   function receiveCards(world, amount, level) {
     const result = [];
     const rates = rarityFor(world,level);
+    const catalog = cardCatalog();
+    const ordinary = tiers.map((_,tier) => catalog.filter(card => card.tier === tier && card.rank !== 'SR+'));
     for (let i = 0; i < amount; i++) {
       const tier = rollTier(world,rates);
-      const candidates = tier === 2 ? availableHistorical(world,level) : [];
-      const historical = candidates.length && random(world) < PLUS_SHARE
-        ? candidates[Math.floor(random(world) * candidates.length)] : null;
-      const card = makeCard(world,tier,historical);
+      const special = tier === 2 ? availableHistorical(world,level,catalog) : [];
+      const candidates = special.length && random(world) < PLUS_SHARE ? special : ordinary[tier];
+      const card = materializeCard(world,candidates[Math.floor(random(world) * candidates.length)]);
       world.drawCount++;
       world.cards.push(card);
       result.push(card);
@@ -440,6 +485,8 @@
 
   function gatherSpot(world, unit, camp, kind) {
     const search = routes(world.map, unit.p, WORK_RANGE);
+    const contested = Object.values(world.relations).filter(pair => pair.yielding === camp.tribe &&
+      pair.disputed && pair.resource === kind && !pair.warUntil);
     let best = Infinity, choice = -1, field = false;
     for (const place of kind === 1 ? camp.buildings.filter(building => building.type === 'field' && building.crop >= 1) : []) {
       if (search.steps[place.p] < 0) continue;
@@ -452,7 +499,9 @@
       if (world.map.resource[p] !== kind || world.map.stock[p] < 1 || distance(camp.p,p) > 20) continue;
       if (kind === RESOURCE.wood && fordWoodDenied(world,camp,p)) continue;
       const claims = world.units.filter(other => other.alive && other.id !== unit.id && other.task?.target === p && other.task.type === 'gather').length;
-      const score = search.steps[p] + distance(p, camp.p) * 0.72 + claims * 5 + hash(p + unit.id * 571 + dayOf(world) * 73) * 2;
+      const avoiding = contested.some(pair => distance(pair.target,p) <= BORDER_WORK_RANGE);
+      const score = search.steps[p] + distance(p, camp.p) * 0.72 + claims * 5 + Number(avoiding) * 10 +
+        hash(p + unit.id * 571 + dayOf(world) * 73) * 2;
       if (score < best) { choice = p; field = false; best = score; }
     }
     if (choice < 0) return false;
@@ -744,7 +793,7 @@
         if (crop) { crop.crop -= purchased; camp.harvests++; world.milestones.cropHarvests++; }
         else {
           world.map.stock[unit.p] -= taken;
-          if (world.level >= 3 && task.kind !== RESOURCE.food) (camp.workingGround ??= {})[unit.p] = dayOf(world);
+          if (borderResources[task.kind]) (camp.workingGround ??= {})[unit.p] = { day: dayOf(world), kind: task.kind, unit: unit.id };
         }
         practice(unit,crop ? 'field' : stockKeys[task.kind]);
         unit.skilledWork++;
@@ -1597,10 +1646,34 @@
     }
   }
 
+  function sharedWork(world, left, right) {
+    const rightSites = [...right];
+    for (const [site, work] of left) {
+      if (right.get(site)?.kind === work.kind && right.has(site)) return { site, kind: work.kind, unit: work.unit };
+      const nearby = rightSites.filter(([p, other]) => other.kind === work.kind && work.kind && distance(site,p) <= BORDER_WORK_RANGE);
+      if (!nearby.length) continue;
+      const walks = routes(world.map,site,BORDER_WORK_RANGE).steps;
+      const nearest = nearby.find(([p]) => walks[p] >= 0);
+      if (nearest) return { site, kind: work.kind, unit: work.unit };
+    }
+    return null;
+  }
+
   function diplomacyDay(world) {
-    const seats = activeSeats(world).filter(seat => seat.tribe.level >= 3);
+    const seats = activeSeats(world);
     const day = dayOf(world);
     const active = new Set(seats.map(seat => seat.id));
+    const workByTribe = new Map(seats.map(seat => [seat.id,new Map()]));
+    for (const camp of world.camps) {
+      const work = workByTribe.get(camp.tribe);
+      if (!camp.workingGround || !work || !members(world,camp).length) continue;
+      for (const [key, record] of Object.entries(camp.workingGround)) {
+        const site = Number(key);
+        const entry = typeof record === 'number' ? { day: record, kind: world.map.resource[site] } : record;
+        if (entry.day < day - BORDER_WORK_DAYS) delete camp.workingGround[key];
+        else if (!work.has(site) || work.get(site).day < entry.day) work.set(site,entry);
+      }
+    }
     for (const [key,pair] of Object.entries(world.relations)) {
       if (pair.tribes.every(id => active.has(id))) continue;
       if (pair.warUntil) log(world,'停战','一方失去据点，边境争夺结束。',pair.target);
@@ -1615,12 +1688,12 @@
       const a = seats[i], b = seats[j], key = a.id + ':' + b.id;
       if (world.ford && oppositeBanks(a.camp,b.camp)) continue;
       if (distance(a.camp.p,b.camp.p) > 40) continue;
-      const aUsed = a.camp.workingGround ?? {}, bUsed = b.camp.workingGround ?? {};
-      const shared = Object.keys(aUsed).find(p => aUsed[p] >= day - 8 && (bUsed[p] ?? -Infinity) >= day - 8);
       let pair = world.relations[key];
       if (!pair) {
-        const reachable = routes(world.map,a.camp.p,40,b.camp.p).steps[b.camp.p] >= 0;
         pair = world.relations[key] = { tribes: [a.id,b.id], tension: 0, highDays: 0, peaceful: 0 };
+      }
+      if (!Object.hasOwn(pair,'unreachable')) {
+        const reachable = routes(world.map,a.camp.p,40,b.camp.p).steps[b.camp.p] >= 0;
         pair.unreachable = !reachable && [a.camp.id,b.camp.id];
       }
       if (pair.unreachable) {
@@ -1643,21 +1716,41 @@
         continue;
       }
       if (pair.truceUntil > day || a.tribe.alliance && a.tribe.alliance === b.tribe.alliance) continue;
+      const shared = sharedWork(world,workByTribe.get(a.id),workByTribe.get(b.id));
       const shortage = a.camp.low || b.camp.low;
-      pair.tension = clamp(pair.tension + (shared === undefined ? -2 : 4 + Number(shortage) * 2),0,100);
+      pair.tension = clamp(pair.tension + (shared ? 4 + Number(shortage) * 2 : -2),0,100);
+      if (shared && pair.tension >= 18 && !pair.planUntil && !pair.disputed) {
+        pair.target = shared.site;
+        pair.resource = shared.kind;
+        pair.disputed = true;
+        const worker = personAt(world,shared.unit);
+        const cautious = [a,b].find(seat => {
+          const leader = leaderOf(world,seat.camp);
+          return leader && temper(leader,'谨慎');
+        });
+        if (cautious && shared.kind !== RESOURCE.iron) pair.yielding = cautious.id;
+        const subject = worker ? worker.card.name : a.camp.name + '的居民';
+        const response = pair.yielding ? '，' + cautious.camp.name + '会优先另寻采集点。' : '。';
+        log(world,'争议',subject + '出工的' + (borderResources[shared.kind] ?? '采集地') + '附近，' + b.camp.name + '的居民也在采集' + response,shared.site,worker?.id);
+      }
+      if (pair.tension === 0) {
+        pair.disputed = false;
+        pair.yielding = null;
+      }
       pair.highDays = pair.tension >= 60 ? pair.highDays + 1 : 0;
-      pair.peaceful = pair.tension < 15 && shared === undefined ? pair.peaceful + 1 : 0;
+      const established = world.level >= 3 && a.tribe.level >= 3 && b.tribe.level >= 3;
+      pair.peaceful = established && pair.tension < 15 && !shared ? pair.peaceful + 1 : 0;
       const cooperative = [a,b].map(seat => leaderOf(world,seat.camp)).some(leader =>
         leader && (temper(leader,'忠诚') || temper(leader,'谨慎') || temper(leader,'随和')));
       if (pair.peaceful >= 36 && cooperative && !a.tribe.alliance && !b.tribe.alliance) {
         a.tribe.alliance = b.tribe.alliance = Math.min(a.id,b.id);
         log(world,'结盟',a.camp.name + '与' + b.camp.name + '缔结盟约。',a.camp.p);
       }
-      if (pair.planUntil && (shared === undefined || pair.tension < 55)) {
+      if (pair.planUntil && (!shared || pair.tension < 55)) {
         pair.planUntil = null;
         log(world,'备战',a.camp.name + '与' + b.camp.name + '的争夺计划因资源争议消退而取消。',pair.target);
       }
-      const ready = [a,b].every(seat => seat.tribe.level >= 4 &&
+      const ready = established && [a,b].every(seat => seat.tribe.level >= 4 &&
         seat.people.filter(unit => ageOf(world,unit) >= 18).length >= 4 &&
         seat.camp.store.food >= seat.people.reduce((n,unit) => n + baseline(world,unit),0) * 2 + 8);
       if (pair.planUntil && pair.planUntil <= day) {
@@ -1665,12 +1758,12 @@
         pair.highDays = 0;
         if (ready) {
           pair.warUntil = day + 10;
-          log(world,'开战',a.camp.name + '与' + b.camp.name + '为共同采集点交战。',pair.target);
+          log(world,'开战',a.camp.name + '与' + b.camp.name + '为边界采集权交战。',pair.target);
         } else log(world,'备战',a.camp.name + '与' + b.camp.name + '因补给不足取消交战。',pair.target);
-      } else if (!pair.planUntil && pair.highDays >= 10 && ready && shared !== undefined) {
-        pair.target = Number(shared);
+      } else if (!pair.planUntil && pair.highDays >= 10 && ready && shared) {
+        pair.target = shared.site;
         pair.planUntil = day + 5;
-        log(world,'备战',a.camp.name + '与' + b.camp.name + '争用同一个采集点，开始备战。',pair.target);
+        log(world,'备战',a.camp.name + '与' + b.camp.name + '为边界采集权开始备战。',pair.target);
       }
     }
   }
@@ -1743,9 +1836,9 @@
 
   function diplomacyReport(world) {
     const day = dayOf(world);
-    return Object.values(world.relations).filter(pair => pair.tension >= 30 || pair.planUntil || pair.warUntil || pair.truceUntil > day)
+    return Object.values(world.relations).filter(pair => pair.tension >= 18 || pair.planUntil || pair.warUntil || pair.truceUntil > day)
       .map(pair => ({ names: pair.tribes.map(id => tribeName(world,id)), p: pair.target ?? null, tension: pair.tension,
-        status: pair.warUntil ? '交战' : pair.planUntil ? '备战 · 剩 ' + (pair.planUntil - day) + ' 日' : pair.truceUntil > day ? '停战' : '资源争议' }));
+        status: pair.warUntil ? '交战' : pair.planUntil ? '备战 · 剩 ' + (pair.planUntil - day) + ' 日' : pair.truceUntil > day ? '停战' : (borderResources[pair.resource] ?? '资源') + '争议' }));
   }
 
   function fordReport(world) {
@@ -2204,10 +2297,8 @@
         updateTrips(world);
         finishDay(world);
         if (world.ford) fordDay(world);
-        if (world.level >= 3) {
-          diplomacyDay(world);
-          supplyDay(world);
-        }
+        diplomacyDay(world);
+        if (world.level >= 3) supplyDay(world);
         frontierDay(world);
       }
       const atTreeGate = world.level === 5;
@@ -2329,5 +2420,6 @@
   root.Shanhe = { WIDTH, HEIGHT, DAY, YEAR, DEFAULT_SEED, T, RESOURCE, tiers, stats, talentText, structures, buildingLimits, index, xOf, yOf, dayOf,
     ageOf, distance, hash, isWalkable, create, draw, deploy, advance, members, reportCamp, personAt, beds, houseCapacity,
     support, describe, rarityFor, birthRarity, milestonesFor, campWorldChecks, serialize, restore, foodRange, tribeOf, leaderOf, upgradeChecks, industryHint, settlementHint, openPack,
-    treeReport, treeContains, diplomacyReport, routeReport, frontierReport, surveyReport, personWork, fordReport, fordLandings, cardOdds, cardRank, cardHistory, observeTime, REAL_HOUR };
+    treeReport, treeContains, diplomacyReport, routeReport, frontierReport, surveyReport, personWork, fordReport, fordLandings, cardOdds, cardRank, cardHistory, observeTime, REAL_HOUR,
+    validCardTemplate, createDefaultCardCatalog, cardCatalog };
 })(globalThis);

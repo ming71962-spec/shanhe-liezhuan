@@ -197,12 +197,16 @@ test('熟手砍下的同一批木材交给生手，完成入仓后生手才开�
   const camp = S.reportCamp(world,campId);
   assert.equal(helper.cargo,amount);
   advanceUntil(world, () => S.personWork(helper).wood?.phase === 3, 25);
+  for (const unit of S.members(world,camp)) if (unit.id !== id) {
+    unit.task = { type: 'rest', target: unit.p, path: [], cursor: 0, progress: -100 };
+  }
   const before = camp.store.wood;
+  const deliveries = S.personWork(helper).notes.filter(note => note.message.includes('已入仓')).length;
   advance(world);
   assert.equal(camp.store.wood,before + amount);
   assert.deepEqual(helper.woodTraining,{ mentor: mentorId, complete: false });
   assert.equal(helper.cargo,0);
-  assert.equal(S.personWork(helper).notes.filter(note => note.message.includes('已入仓')).length,1);
+  assert.equal(S.personWork(helper).notes.filter(note => note.message.includes('已入仓')).length,deliveries + 1);
 
   advanceUntil(world, () => helper.task?.soloWood, 45);
   assert.equal(helper.woodTraining.complete,false);

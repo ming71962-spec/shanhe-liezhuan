@@ -122,7 +122,7 @@
 
   function menuDetails() {
     const occupied = world.units.length > 0 || world.cards.length > 0 || world.tick > 0;
-    $('start-enter').textContent = occupied ? '继续世界' : '进入山河';
+    $('start-enter').textContent = occupied ? '继续生涯' : '生涯 · 进入山河';
     $('start-new').hidden = !occupied;
     $('start-session').hidden = !occupied;
     $('start-session-level').textContent = '世界 ' + world.level + ' 级';
@@ -907,6 +907,65 @@
     if(!modal.open)modal.showModal();
   }
 
+  const pve = globalThis.ShanhePve;
+  let pveMatch = null, pveTimer = null;
+
+  function openPve() {
+    try {
+      pveMatch ??= pve.create(S.cardCatalog());
+      showPve();
+      if (pveMatch.teams && !pveMatch.result) runPve();
+    } catch (error) {
+      dialog('演武 · PVE', '<p role="alert">' + esc(error.message) + '</p>');
+    }
+  }
+
+  function showPve() {
+    const { offer, player, computer, teams, round, latest, result } = pveMatch;
+    let body;
+    if (offer.length) {
+      const cards = offer.map((card,i) => `<button type="button" class="pve-pick rank-${pve.tiers[card.tier]}" data-pve-pick="${i}">
+        <strong>${esc(card.name)}</strong><small>${card.rank === 'SR+' ? 'SR+ · ' : ''}${esc(card.temper.slice(0,2).join(' · '))}</small>
+        <span>力量 ${card.base[0]} · 体质 ${card.base[1]}</span><span>敏捷 ${card.base[2]} · 统御 ${card.base[5]}</span></button>`).join('');
+      const lineup = (name,cards) => `<details><summary>${name} · ${cards.length} 人</summary><p class="quiet">${cards.map(card=>esc(card.name)).join('、') || '尚未选人'}</p></details>`;
+      body = `<p class="quiet">双方各 1 UR、4 SSR、10 SR。演武期间无繁殖。</p>
+        <p>第 ${player.length + 1} / ${pve.size} 轮 · ${pve.tiers[offer[0].tier]} · 选一张，另一张归电脑</p>
+        <div class="pve-columns">${cards}</div>${lineup('我方',player)}${lineup('电脑',computer)}`;
+    } else if (!teams) {
+      const names = cards => cards.map(card=>esc(card.name)).join('、');
+      body = `<p>我方 · 15 人</p><p class="quiet">${names(player)}</p><p>电脑 · 15 人</p><p class="quiet">${names(computer)}</p>
+        <button class="dialog-action primary" id="pve-battle" type="button">开始交战</button>`;
+    } else {
+      const lines = teams.map((team,i) => `<section><h3>${i ? '电脑' : '我方'} · ${team.filter(unit=>unit.hp>0).length} 人</h3><ul class="pve-roster">${team.map(unit=>
+        `<li class="${unit.hp ? '' : 'pve-out'}"><span>${esc(unit.card.name)}</span><progress value="${unit.hp}" max="${unit.maxHp}" aria-label="${esc(unit.card.name)}的体力"></progress></li>`).join('')}</ul></section>`).join('');
+      const status = {player:'我方获胜',computer:'电脑获胜',draw:'双方同时退场 · 平局'}[result] ?? ('第 ' + round + ' 回合');
+      body = `<p role="status">${status}${latest.length ? ' · ' + latest.map(esc).join('、') + '退场' : ''}</p>
+        <div class="pve-columns">${lines}</div>${result ? '<button class="dialog-action primary" id="pve-again" type="button">再开一局</button>' : ''}`;
+    }
+    dialog('演武 · PVE',body);
+    $('dialog-body').querySelectorAll('[data-pve-pick]').forEach(button => button.addEventListener('click',() => {
+      const card = offer[Number(button.dataset.pvePick)];
+      if (pve.choose(pveMatch,card.key)) {
+        showPve();
+        $('dialog-body').querySelector('button')?.focus();
+      }
+    }));
+    $('pve-battle')?.addEventListener('click',() => {
+      if (pve.begin(pveMatch)) { showPve(); runPve(); }
+    });
+    $('pve-again')?.addEventListener('click',() => { pveMatch = null; openPve(); });
+  }
+
+  function runPve() {
+    clearTimeout(pveTimer);
+    if (pveMatch.result) return;
+    pveTimer = setTimeout(() => {
+      if (!$('dialog').open || !pve.fightRound(pveMatch)) return;
+      showPve();
+      runPve();
+    },550);
+  }
+
   function odds() {
     S.observeTime(world,gameNow());
     const odds=S.cardOdds(world);
@@ -1030,6 +1089,8 @@
   }
 
   $('start-enter').addEventListener('click',enterWorld);
+  $('start-pve').addEventListener('click',openPve);
+  $('dialog').addEventListener('close',() => clearTimeout(pveTimer));
   $('start-new').addEventListener('click',()=>confirmNewWorld());
   $('start-ford').addEventListener('click',()=>confirmNewWorld('ford'));
   $('start-sound').addEventListener('click',toggleSound);

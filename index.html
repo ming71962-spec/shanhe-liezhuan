@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="style.css">
   <script src="historical-cards.js" defer></script>
   <script src="world.js" defer></script>
+  <script src="card-provider.js" defer></script>
+  <script src="pve.js" defer></script>
   <script src="rewards.js" defer></script>
   <script src="game.js" defer></script>
 </head>
@@ -53,7 +55,8 @@
       <p class="start-tagline">投下人物，看山河自成聚落。</p>
       <p id="start-loading" class="start-loading" role="status">正在展开山河</p>
       <nav id="start-actions" class="start-actions" aria-label="主菜单" hidden>
-        <button type="button" id="start-enter" class="start-entry" data-intent="primary">进入山河</button>
+        <button type="button" id="start-enter" class="start-entry" data-intent="primary">生涯 · 进入山河</button>
+        <button type="button" id="start-pve" class="start-entry">演武 · PVE</button>
         <button type="button" id="start-new" class="start-entry" hidden>新建世界</button>
         <button type="button" id="start-ford" class="start-entry">两岸一渡口</button>
         <button type="button" id="start-sound" class="start-sound" aria-pressed="true">界面音效<span></span></button>

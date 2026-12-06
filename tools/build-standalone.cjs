@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname,'..');
 const read = name => fs.readFileSync(path.join(root,name),'utf8').replace(/\r\n/g,'\n');
-const scripts = ['historical-cards.js','world.js','rewards.js','game.js'];
+const scripts = ['historical-cards.js','world.js','card-provider.js','pve.js','rewards.js','game.js'];
 const foreground = 'assets/start-riverbank.png';
 const dataUrl = 'data:image/png;base64,' + fs.readFileSync(path.join(root,foreground)).toString('base64');
 const css = read('style.css').replace('url("' + foreground + '")','url("' + dataUrl + '")');

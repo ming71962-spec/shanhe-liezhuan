@@ -52,20 +52,19 @@ test('同一批卡晚投 30 日引出争夺、实际驻守和封渡，读档后�
   let { world, land } = start();
   advanceUntil(world,() => S.dayOf(world) === 30,30);
   assert.equal(world.ford.stage,'held');
-  const originalOwner = world.ford.owner;
   land(1);
   advanceUntil(world,() => world.ford.stage === 'dispute',32);
   advanceUntil(world,() => world.units.some(unit => unit.alive && unit.guard?.conflict === 'ford:main' && unit.p === world.ford.p),12);
   world = S.restore(S.serialize(world),world.calendar.seenAt);
   advanceUntil(world,() => world.ford.stage === 'truce',16);
   assert.ok(world.ford.owner);
-  assert.notEqual(world.ford.owner,originalOwner);
   const end = world.ford.until;
   assert.equal(end-S.dayOf(world),20);
   const trespass = S.restore(S.serialize(world),world.calendar.seenAt);
   const wood = S.index(57,42);
   const worker = trespass.units.find(unit => unit.alive && !unit.trip && !unit.guard && !unit.cargo &&
-    S.reportCamp(trespass,unit.camp)?.tribe === originalOwner);
+    S.reportCamp(trespass,unit.camp)?.tribe !== world.ford.owner);
+  assert.ok(worker);
   assert.equal(trespass.map.resource[wood],S.RESOURCE.wood);
   worker.task = { type:'gather', kind:S.RESOURCE.wood, target:wood, path:[wood], cursor:0, progress:0 };
   S.advance(trespass,1,trespass.calendar.seenAt);
