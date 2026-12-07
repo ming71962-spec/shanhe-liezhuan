@@ -187,3 +187,5 @@ body.on-start{overflow:hidden;background:#101c19}
 .pve-roster li{display:grid;grid-template-columns:1fr minmax(24px,42%);gap:.35rem;align-items:center;min-height:1.35rem}
 .pve-roster progress{width:100%;height:.5rem;accent-color:#b6c384}
 .pve-out{opacity:.48;text-decoration:line-through}
+.person-orders{display:flex;gap:.45rem;flex-wrap:wrap;margin:.38rem 0}
+.person-orders [aria-pressed="true"]{color:#ffdab4;border-color:#c08a66;background:#4a382b}

@@ -31,9 +31,11 @@
   let world = load(cached.world);
   let visibleSince = document.hidden ? null : performance.now();
   let speed = 0, selectedCard = null, selected = null, tab = 'observe', showBounds = true;
+  let attackPicker = null;
   let following = false;
   let terrain, hover = -1, pointer = null, lastStatus = 0, lastSave = 0, toastTimer;
   let leaderPins = [];
+  let lastQuarrelSound = null;
   let viewport = { width: 0, height: 0, ratio: 1 }, camera = { x: WIDTH / 2, y: HEIGHT / 2, scale: 1, fit: 1 };
   let accumulator = 0, lastFrame = 0, lastClockMinute = -1;
   let starting = true, startOpened = performance.now(), playView = null;
@@ -80,19 +82,22 @@
       const at = audio.currentTime, pitch = 2 ** ((Math.random()-.5)*.13);
       const tap = audio.createBufferSource(), filter = audio.createBiquadFilter(), touch = audio.createGain();
       const tick = kind === 'tick';
+      const impact = kind === 'impact';
+      const swish = kind === 'swish';
+      const block = kind === 'block';
       tap.buffer=noise;
       tap.playbackRate.value=pitch;
-      filter.type='bandpass';filter.frequency.value=(tick?2850:1050)*pitch;filter.Q.value=.85;
-      touch.gain.setValueAtTime(tick?.29:.35,at);
+      filter.type='bandpass';filter.frequency.value=(tick?2850:impact?1620:swish?720:block?2270:1050)*pitch;filter.Q.value=.85;
+      touch.gain.setValueAtTime(tick?.29:impact?.48:swish?.19:.35,at);
       touch.gain.exponentialRampToValueAtTime(.001,at+.027);
       tap.connect(filter).connect(touch).connect(master);
       tap.start(at);tap.stop(at+.034);
       const body = audio.createOscillator(), envelope = audio.createGain();
       body.type=tick?'sine':'triangle';
-      body.frequency.setValueAtTime((tick?980:244)*pitch,at);
-      body.frequency.exponentialRampToValueAtTime((tick?650:137)*pitch,at+(tick?.024:.12));
+      body.frequency.setValueAtTime((tick?980:impact?185:swish?135:block?392:244)*pitch,at);
+      body.frequency.exponentialRampToValueAtTime((tick?650:impact?82:swish?72:block?238:137)*pitch,at+(tick?.024:.12));
       envelope.gain.setValueAtTime(.001,at);
-      envelope.gain.exponentialRampToValueAtTime(tick?.11:.36,at+.008);
+      envelope.gain.exponentialRampToValueAtTime(tick?.11:swish?.085:.36,at+.008);
       envelope.gain.exponentialRampToValueAtTime(.001,at+(tick?.041:.165));
       body.connect(envelope).connect(master);
       body.start(at);body.stop(at+(tick?.045:.17));
@@ -397,43 +402,61 @@
 
   function shapeBuilding(ctx, building, color) {
     const x = S.xOf(building.p) * P, y = S.yOf(building.p) * P;
-    if (building.type === 'quarry') {
-      pixel(ctx,x-1,y-1,10,10,'#555b51'); pixel(ctx,x,y,8,8,'#9d9c83');
-      pixel(ctx,x+2,y+1,6,2,'#c4bd9b'); pixel(ctx,x+1,y+4,6,2,'#6a7164'); pixel(ctx,x+3,y+6,5,2,'#c4bd9b');
-      return;
-    }
-    if (building.type === 'workshop') {
-      pixel(ctx,x-2,y+2,12,7,'#786149'); pixel(ctx,x-2,y,12,3,'#a47855');
-      pixel(ctx,x,y-2,9,2,'#d69b67'); pixel(ctx,x+4,y+4,5,2,'#414943'); pixel(ctx,x+6,y+6,2,2,'#ccc0a0');
-      return;
-    }
-    if (building.type === 'forge' || building.type === 'granary') {
-      const forge = building.type === 'forge';
-      pixel(ctx,x-1,y+1,10,8,forge?'#666153':'#b99262');
-      pixel(ctx,x-2,y-1,12,3,forge?'#504a40':'#7c5540');
-      pixel(ctx,x+3,y+4,3,3,forge?'#f4a85e':'#ead294');
-      if(forge)pixel(ctx,x+6,y-3,2,4,'#aba49a');
-      return;
-    }
+    const mark = (left,top,width,height,ink) => pixel(ctx,x+left,y+top,width,height,ink);
     if (building.type === 'field') {
-      pixel(ctx,x-2,y-1,12,10,'#504a31'); pixel(ctx,x-1,y,10,8,'#786443');
-      for (let line = 0; line < 3; line++) {
-        pixel(ctx,x,y+line*3,8,1,building.crop >= 3 ? '#d5ab55' : '#a7965c');
-        if (building.crop >= 2) pixel(ctx,x+1+line,y+line*3+1,4,1,'#9c9b54');
+      mark(.25,.55,7.5,7.15,'#514333'); mark(.9,1.1,6.2,5.9,'#836344');
+      for (let row = 0; row < 3; row++) {
+        const top=1.55+row*1.7;
+        mark(1.25,top,5.5,.55,'#5b4a34');
+        for (let column = 0; column < 4; column++) {
+          if (building.crop < 1.3 && (row+column)%3!==0) continue;
+          mark(1.55+column*1.33,top-.42,.75,.82,building.crop>=3?'#d0ac62':'#9d9b57');
+        }
       }
+      mark(.55,6.8,6.9,.5,'#ba9061');
       return;
     }
-    pixel(ctx,x-2,y+6,13,4,'#384130');
+    mark(.95,5.7,6.95,1.75,'#303e30');
+    mark(.45,7.15,6.7,.65,'#71614a');
+    if (building.type === 'quarry') {
+      mark(.5,2.6,6.5,4.3,'#595e51'); mark(.9,2.2,5.9,3.5,'#93927d');
+      mark(2,2,3,1,'#c2baa1'); mark(1.5,4.1,4.5,.7,'#686b5d'); mark(3.2,5.25,2.8,1,'#b0aa92');
+      return;
+    }
     if (building.type === 'tent') {
-      pixel(ctx,x-1,y+4,10,5,'#aa9163'); pixel(ctx,x+1,y+2,7,6,'#ddba7d');
-      pixel(ctx,x+2,y,5,3,'#e1c996'); pixel(ctx,x+3,y-1,3,3,'#e7d2a2');
-      pixel(ctx,x+4,y+4,3,5,'#68543c'); pixel(ctx,x+3,y+3,1,5,'#f0d3a0');
+      mark(.8,5.3,6.2,1.6,'#a88555'); mark(1.65,3.5,4.9,2.2,'#cca771');
+      mark(2.65,2,3.2,1.75,'#dbc08d'); mark(3.3,1.1,1.3,1.5,'#efdaa8');
+      mark(3.8,4.4,1.6,2.5,'#5f513e');mark(3.15,4, .65,2.8,'#ebd09c');
       return;
     }
-    pixel(ctx,x-1,y+2,10,7,'#b08c5b'); pixel(ctx,x+1,y+3,6,6,'#d3ad75');
-    pixel(ctx,x-2,y,13,3,'#624636'); pixel(ctx,x,y-2,9,3,'#ac7450');
-    pixel(ctx,x+2,y-3,6,3,'#c88b5b'); pixel(ctx,x+4,y+5,3,4,'#634a33');
-    pixel(ctx,x+7,y+3,2,2,color);
+    const [wall,roof,light] = ({
+      house:['#c69d69','#925841','#cd8760'],
+      workshop:['#ad8b63','#6e563d','#b68759'],
+      forge:['#8f8c77','#545e54','#8b9384'],
+      granary:['#be9a65','#806342','#bc9864']
+    })[building.type] ?? ['#c69d69','#925841','#cd8760'];
+    mark(1,3.55,5.8,3.4,'#71604a'); mark(1.25,3.65,4.3,3.15,wall);
+    mark(.45,3.1,7.05,1,'#4c3c32'); mark(.85,2.35,6.65,1.1,roof);
+    mark(1.55,1.65,5.45,.85,roof); mark(2.3,.95,3.6,.95,light);
+    mark(1.8,3,4.2,.35,light); mark(3.25,4.8,1.4,2.05,'#574336');
+    mark(1.85,4.55,.85,.85,building.type==='forge'?'#f4ad62':'#f2d094');
+    mark(5.85,4.6,.65,.75,color);
+    if(building.type==='forge')mark(5.45,.35,.9,2.3,'#757368');
+  }
+
+  function drawResident(ctx,x,y,color,{ moving=false, phase=0, facing=1, child=false, flash=false } = {}) {
+    const sway=moving ? phase%2 ? -1 : 1 : 0;
+    const lift=moving && phase%4===1 ? .65 : 0;
+    pixel(ctx,x+1,y+6.8,6,1.5,'#303d31');
+    pixel(ctx,x+2.3+sway*.55,y+6.35,1.25,1.55,'#493d31');
+    pixel(ctx,x+4.4-sway*.55,y+6.35,1.25,1.55,'#3d342c');
+    const headY=y+(child?2:1)-lift;
+    pixel(ctx,x+2.05,headY+2.15,4,child?2.75:3.65,flash?'#f6dcb1':color);
+    pixel(ctx,x+2.3,headY,3.35,2.6,flash?'#ffe8bd':'#ecc396');
+    pixel(ctx,x+2.3,headY,3.35,.9,'#513b2f');
+    pixel(ctx,x+(facing>0?4.8:2.6),headY+1.1,.55,.55,'#3f3029');
+    pixel(ctx,x+(facing>0?5.3:1.4),headY+3.35+sway*.36,1.1,1.15,'#c59473');
+    pixel(ctx,x+2.25,headY+4.3,3.15,.55,'#5b4937');
   }
 
   function circle(ctx,x,y,r,color,stroke = false) {
@@ -529,17 +552,25 @@
       pixel(ctx,x-3,y+2,6,2,'#4a4732'); pixel(ctx,x-2,y,4,3,'#b17447');
       pixel(ctx,x-1,y-2,2,3,Math.floor(now/150)%3 ? '#e8b558' : '#f5d178');
       if (camera.scale > 8) { ctx.globalAlpha=.35;pixel(ctx,x,y-6-Math.floor(now/240)%3,2,2,'#e0dcb1');ctx.globalAlpha=1; }
-      labels.push({x:x/P, y:y/P-1, text:campLabel(camp), color, active:selected?.kind==='camp' && selected.id===camp.id, seats:residents.length, level:camp.formed?S.tribeOf(world,camp).level:null});
+      const top = Math.min(S.yOf(camp.p),...camp.buildings.map(building=>S.yOf(building.p)),
+        camp.project ? S.yOf(camp.project.p) : Infinity);
+      labels.push({x:x/P, y:top-1, text:campLabel(camp), color, active:selected?.kind==='camp' && selected.id===camp.id, seats:residents.length, level:camp.formed?S.tribeOf(world,camp).level:null});
     }
     const lastX = (xOffset + WIDTH*camera.scale), lastY = (yOffset + HEIGHT*camera.scale);
-    const route = watched?.alive ? watched.task : null;
-    if (route && route.cursor < route.path.length) {
+    const route = watched?.alive && !watched.attackTarget ? watched.task : null;
+    if (!watched?.quarrel && route && route.cursor < route.path.length) {
       const mid = p => [S.xOf(p)*P+P/2,S.yOf(p)*P+P/2];
       ctx.beginPath(); ctx.moveTo(...mid(watched.p));
       for (let i=route.cursor;i<route.path.length;i++) ctx.lineTo(...mid(route.path[i]));
       ctx.setLineDash([3,2]); ctx.lineWidth=1.25; ctx.strokeStyle='#f5d889'; ctx.stroke(); ctx.setLineDash([]);
       const [endX,endY]=mid(route.target);
       circle(ctx,endX,endY,3,'#ffe7ab',true);
+    }
+    const quarrels = new Map((world.quarrels ?? []).flatMap(fight=>fight.people.map(id=>[id,fight])));
+    if (!starting && speed && lastQuarrelSound !== world.tick) {
+      const swings=world.units.filter(unit=>unit.fightSwing?.tick===world.tick).map(unit=>unit.fightSwing.kind);
+      const effect=swings.includes('hit')?'impact':swings.includes('block')?'block':swings.length?'swish':null;
+      if(effect){playFeedback(effect);lastQuarrelSound=world.tick;}
     }
     for(const unit of world.units) {
       if (!unit.alive) continue;
@@ -548,24 +579,72 @@
       const camp = S.reportCamp(world,unit.camp), color = camp ? tribeColor(camp.tribe) : '#f2e2b1';
       if (world.map.tiles[unit.p]===S.T.sea) {
         pixel(ctx,x,y+6,8,2,'#624334');pixel(ctx,x+1,y+8,6,1,'#c59766');
-      } else pixel(ctx,x+1,y+6,6,2,'#354431');
+      }
       const child = S.ageOf(world,unit)<10;
-      pixel(ctx,x+2,y+3+(child?1:0),4,4-(child?1:0),color);
-      pixel(ctx,x+3,y+1+(child?1:0),2,3,'#efc69c');
-      pixel(ctx,x+2,y+1+(child?1:0),3,1,'#46362d');
+      const rival = S.personAt(world,unit.quarrel ?? unit.attackTarget);
+      const fight = quarrels.get(unit.id);
+      const action=fight?.actions?.[unit.id];
+      const swing=unit.fightSwing?.tick===world.tick ? unit.fightSwing : null;
+      const reaction=unit.fightReaction?.tick===world.tick ? unit.fightReaction : null;
+      const preparing=action?.strikeAt>world.tick;
+      const focusTile=swing?.aim ?? (preparing ? action.aim : rival?.p) ?? unit.task?.path[unit.task.cursor] ?? unit.previous;
+      const faceX=S.xOf(unit.p)-S.xOf(unit.previous) || S.xOf(focusTile)-S.xOf(unit.p);
+      const horizontal = Math.sign(S.xOf(focusTile)-S.xOf(unit.p));
+      const vertical = Math.sign(S.yOf(focusTile)-S.yOf(unit.p));
+      const pressed = rival && unit.p===rival.p ? unit.id<rival.id ? -1 : 1 : 0;
+      const impact = reaction?.kind==='hit' && alpha<.57;
+      const block = reaction?.kind==='block' && alpha<.72;
+      const evade = reaction?.kind==='dodge' && alpha<.75;
+      const posed = reducedMotion.matches ? 0 : 1;
+      const pose = posed*(impact ? -(1-alpha)*1.55 : preparing ? -.45-alpha*.7 : swing ? (1-alpha)*1.45 : 0);
+      drawResident(ctx,x+pressed*1.2+horizontal*pose,y+vertical*pose,color,{
+        child, facing:(horizontal||faceX)<0?-1:1, phase:world.tick*2+Math.floor(alpha*4), flash:impact,
+        moving:Boolean(speed) && unit.previous!==unit.p && !reducedMotion.matches });
+      if (preparing || (swing && alpha<.8)) {
+        const extension = preparing ? -1.5-alpha*.7*posed : 1.5+Math.sin(alpha*Math.PI)*2.8*posed;
+        const baseX=x+3.5+pressed*1.2, baseY=y+4;
+        const dx=horizontal || (vertical ? 0 : pressed<0 ? 1 : faceX<0 ? -1 : 1);
+        ctx.beginPath();
+        ctx.moveTo(baseX,baseY);
+        ctx.lineTo(baseX+dx*extension,baseY+vertical*extension-(preparing?1.25:0));
+        ctx.strokeStyle=preparing?'#d2a473':'#efc498';
+        ctx.lineWidth=1.22;
+        ctx.stroke();
+      }
+      if (impact || block) {
+        const dx=Math.sign(S.xOf(reaction.from)-S.xOf(unit.p)), dy=Math.sign(S.yOf(reaction.from)-S.yOf(unit.p));
+        const glint=block?'#e6dda1':'#ffbb86';
+        pixel(ctx,x+3+dx*3,y+3+dy*3,2,1,glint);
+        pixel(ctx,x+4+dx*4,y+1+dy*3,1,1,glint);
+        if(block)pixel(ctx,x+2+dx*2,y+2+dy*2,1,3,'#f5eac3');
+      }
+      if (evade) {
+        const dustX=S.xOf(unit.previous)*P, dustY=S.yOf(unit.previous)*P;
+        pixel(ctx,dustX+2,dustY+6,.95,.95,'#ae9f73');
+        pixel(ctx,dustX+5,dustY+7,1.2,.75,'#c2af7d');
+      }
+      if ((fight || reaction || unit.task?.type==='withdraw') && unit.hp<unit.maxHp) {
+        pixel(ctx,x+1,y-1.55,6,1,'#2f352c');
+        pixel(ctx,x+1,y-1.55,Math.max(.5,6*unit.hp/unit.maxHp),1,'#d39a71');
+      }
       if (unit.cargo || unit.task?.materials) {
         const bundles = ['#a87749','#ead46e','#a87749','#bbb9a6','#df8f6c'];
         pixel(ctx,x+6,y+4,2,3,bundles[unit.cargoKind]);
       }
-      if (unit.task?.type === 'gather' && unit.task.kind === S.RESOURCE.wood &&
-          unit.task.cursor === unit.task.path.length && (unit === watched || camera.scale >= 13)) {
-        const swing = speed && !reducedMotion.matches && Math.floor(now/150)%2;
-        pixel(ctx,x+6,y+(swing?4:2),1,3,'#a97a50');
-        pixel(ctx,x+7,y+(swing?5:2),2,2,'#e7ddbb');
+      const working = ['gather','build','craft','forge'].includes(unit.task?.type) && unit.task.cursor===unit.task.path.length;
+      if (!fight && working && (unit === watched || camera.scale >= 13)) {
+        const raised = speed && !reducedMotion.matches && Math.floor(now/150+unit.id)%3 < 2;
+        const side = faceX<0 ? -1 : 1, tool=x+4+side*2;
+        pixel(ctx,tool,y+(raised?1:4),1,3,'#a97a50');
+        pixel(ctx,tool+(side<0?-1:0),y+(raised?1:5),2,1,unit.task.kind===S.RESOURCE.food?'#d6bd6f':'#e7ddbb');
+        if (!raised) pixel(ctx,tool+side*2,y+6,1,1,'#d0a56c');
       }
       if (['scout','reportSurvey'].includes(unit.task?.type)) pixel(ctx,x+6,y+2,2,3,'#f4d68f');
       if (unit.hungry >= 3) pixel(ctx,x+5,y-1,2,2,'#f29d79');
       const active = selected?.kind==='unit' && selected.id===unit.id;
+      if (watched?.attackTarget===unit.id || (attackPicker!==null && attackPicker!==unit.id && hover===unit.p)) {
+        ctx.lineWidth=1; circle(ctx,x+4,y+4,5,'#ffb173',true);
+      }
       if (unit.card.tier >= 2 || active) highlights.push({x:x/P+.5,y:y/P+.5,tier:unit.card.tier,active});
       if (camp?.leader === unit.id) leaderPins.push({ x: xOffset+(x/P+.5)*camera.scale+4, y: yOffset+(y/P+.5)*camera.scale-Math.max(14,camera.scale*.64), id:unit.id, color });
     }
@@ -630,7 +709,7 @@
       const rank=S.tiers[card.tier];
       const label=S.cardRank(card);
       const item=element(`<button class="card rank-${rank}${card.id===selectedCard?' selected':''}" type="button" aria-label="${esc(card.name)}，${label}，${card.sex}，选择投放" aria-pressed="${card.id===selectedCard}"><canvas class="face" aria-hidden="true"></canvas><div><span class="rank">${label}</span><strong>${esc(card.name)}</strong><small>${card.sex} · 18 岁</small></div><div class="card-skill">${esc(card.skills[0] ?? `擅长 ${S.stats[card.base.indexOf(Math.max(...card.base))]}`)}</div></button>`);
-      item.addEventListener('click',()=>{following=false;selectedCard=selectedCard===card.id?null:card.id;renderHand();renderSide();updateHints();});
+      item.addEventListener('click',()=>{following=false;attackPicker=null;selectedCard=selectedCard===card.id?null:card.id;renderHand();renderSide();updateHints();});
       hand.append(item);face(item.querySelector('canvas'),card);
     }
     hand.scrollLeft=scroll;
@@ -722,10 +801,26 @@
     const condition=card.skills.includes('孤军冒进')?`<p class="condition">${advisor?`参谋在附近 · ${esc(advisor.card.name)}`:'孤军冒进生效 · 回复速度减半'}</p>`:'';
     const title = S.leaderOf(world,camp)?.id === unit.id ? `<span class="leader-badge">${S.tribeOf(world,camp).seat === camp.id ? '部落首领' : '聚落首领'}</span>` : '';
     const history=S.cardHistory(card);
+    const rival=S.personAt(world,unit.quarrel ?? unit.attackTarget);
+    const fight=unit.quarrel ? world.quarrels.find(item=>item.people.includes(unit.id)) : null;
+    const action=fight?.actions?.[unit.id];
+    const reaction=unit.fightReaction?.tick===world.tick ? unit.fightReaction.kind : null;
+    const swing=unit.fightSwing?.tick===world.tick ? unit.fightSwing.kind : null;
+    const fightText={dodge:'后撤躲开',block:'架住攻势',hit:'被击中'}[reaction] ??
+      {miss:'挥击落空',block:'出手被架住',hit:'击中对手'}[swing] ??
+      (action?.strikeAt>world.tick?'准备出手':action?.readyAt>world.tick?'收势中':fight?'接近对手':null);
+    const awaiting=unit.attackTarget && (unit.trip || unit.guard || rival?.trip || rival?.guard);
+    const orderText=fightText ?? (awaiting?'等行程或驻守结束':'正在接近目标');
+    const recent = fight?.last;
+    const lastStrike = recent ? {miss:'挥击落空',block:'这一击被架住',hit:'击中对手'}[recent.kind] : null;
     return `${backLink()}<div class="portrait-head rank-${S.tiers[card.tier]}"><canvas class="face" aria-hidden="true" data-face="${unit.id}"></canvas><div><h2>${esc(card.name)}${title}</h2><p><b style="color:var(--rank)">${S.cardRank(card)}</b> · ${card.sex} · ${S.ageOf(world,unit)} 岁</p></div></div>
     <div class="action-line">${esc(S.describe(unit))} · ${camp?esc(campLabel(camp)):'未定居'}${unit.hungry>=3?' · 饥饿':''}</div>
     <section class="side-section"><div class="person-track"><h3>行踪</h3>${unit.alive?`<button class="locate" data-action="follow" aria-pressed="${following}">${following?'停止跟随':'跟随人物'}</button>`:''}</div>
-      ${work.wood?`<ol class="work-stages" aria-label="伐木流程">${['去林地','砍伐','运木','入仓'].map((label,i)=>`<li${i===work.wood.phase?' aria-current="step"':''}>${label}</li>`).join('')}</ol>`:''}
+      ${unit.alive?`<div class="person-orders"><button class="locate" data-action="attack" aria-pressed="${attackPicker===unit.id}">${attackPicker===unit.id?'取消选目标':'下令攻击'}</button>
+        ${unit.attackTarget?'<button class="locate" data-action="stop-attack">撤回指令</button>':''}</div>`:''}
+      ${rival?`<p class="quiet">${orderText} · <button class="locate" data-person="${rival.id}">${esc(rival.card.name)}</button></p>`:''}
+      ${lastStrike?`<p class="quiet">上一击 · ${esc(S.personAt(world,recent.from)?.card.name ?? '')} · ${lastStrike}</p>`:''}
+      ${!rival&&work.wood?`<ol class="work-stages" aria-label="伐木流程">${['去林地','砍伐','运木','入仓'].map((label,i)=>`<li${i===work.wood.phase?' aria-current="step"':''}>${label}</li>`).join('')}</ol>`:''}
       ${work.wood?.cargo?`<p class="quiet">携带木材 ${number(work.wood.cargo)} 份</p>`:''}
       ${partner?`<p class="quiet">${unit.task?.helper?'带学':unit.task?.woodMentor?'木材来自':unit.task?.mentor?'跟随熟手':'伐木学自'}
         <button class="locate" data-person="${partner.id}">${esc(partner.card.name)}</button>
@@ -734,7 +829,7 @@
       ${work.pausedWood?`<p class="quiet">伐木暂停 · 等余粮恢复</p>`:''}
       ${work.reason?`<p class="quiet">${esc(work.reason)}</p>`:''}
       ${work.specialty?`<p class="quiet">常做的工作 · ${esc(work.specialty)}</p>`:''}
-      ${work.destination!==null?`<button class="locate" data-focus="${work.destination}">定位目的地</button>`:''}
+      ${!rival&&work.destination!==null?`<button class="locate" data-focus="${work.destination}">定位目的地</button>`:''}
     </section>
     ${work.notes.length?`<section class="side-section"><h3>近期工作</h3>${work.notes.map(note=>`<button class="watch-row work-note" data-focus="${note.p}"><time>${dateFor(note.tick)}</time>${esc(note.message)}</button>`).join('')}</section>`:''}
     <section class="side-section"><dl class="statlist"><div><dt>生命</dt><dd>${number(Math.max(0,unit.hp),0)} / ${unit.maxHp}</dd></div><div><dt>声望</dt><dd>${number(unit.renown)}</dd></div>${S.stats.map((label,i)=>`<div><dt>${label}</dt><dd>${number(unit.attrs[i])} <small>/ ${card.caps[i]}</small></dd></div>`).join('')}</dl></section>
@@ -835,8 +930,10 @@
 
   function updateHints() {
     const card=world.cards.find(item=>item.id===selectedCard);
-    map.classList.toggle('placing',Boolean(card));
-    $('map-hint').textContent=card?`投放 ${card.name} · 点击可通行陆地，Esc 取消`:
+    const attacker=attackPicker===null ? null : S.personAt(world,attackPicker);
+    map.classList.toggle('placing',Boolean(card)||Boolean(attacker));
+    $('map-hint').textContent=attacker?`${attacker.card.name} · 点击另一名人物下令攻击，Esc 取消`:
+      card?`投放 ${card.name} · 点击可通行陆地，Esc 取消`:
       countAlive()?'滚轮缩放 · 点击金旗查看首领':world.cards.length?'选一张人物卡，再点击地图落点。':'抽取人物后，选一张卡落在可通行的陆地。';
     const kind = world.map.resource[hover];
     const feature = world.ford?.p === hover ? '河心渡口' : world.tree?.p === hover ? '黄金之树' : S.treeContains(world,hover) ? '黄金果争夺区' :
@@ -846,10 +943,52 @@
   }
 
   function cancel(render = true) {
-    if(selectedCard===null)return;
+    const wasAttacking=attackPicker!==null;
+    if(selectedCard===null && !wasAttacking)return;
+    attackPicker=null;
     selectedCard=null;
     renderHand();updateHints();
+    if(wasAttacking && render)renderSide();
     if(render)map.focus({preventScroll:true});
+  }
+
+  async function sendAttack(targetId) {
+    const attackerId=attackPicker;
+    if(attackerId===null)return;
+    const attackWorld=world;
+    let message, issued=false;
+    await updateRecord(record=>{
+      if(world!==attackWorld || !sameWorld(record))return false;
+      message=S.commandAttack(world,attackerId,targetId);
+      issued=message===null;
+      return issued && checkpoint(record);
+    });
+    if(!issued){ if(message)notification(message);return; }
+    attackPicker=null;
+    if(speed===0)changeSpeed(1);
+    const target=S.personAt(world,targetId);
+    notification('已下令攻击' + target.card.name + '。');
+    updateHints();renderSide();
+  }
+
+  function chooseAttackTarget(p, point) {
+    const pin=point && leaderPins.find(marker=>marker.id!==attackPicker && Math.abs(point.x-marker.x)<=8 && Math.abs(point.y-marker.y)<=8);
+    if(pin){sendAttack(pin.id);return;}
+    const alpha=speed===0 ? 1 : Math.min(1,accumulator/(TICK_INTERVAL/speed));
+    const candidates=world.units.filter(unit=>{
+      if(!unit.alive || unit.id===attackPicker)return false;
+      if(!point)return unit.p===p;
+      const visibleX=Math.floor(S.xOf(unit.previous)*(1-alpha)+S.xOf(unit.p)*alpha+.5);
+      const visibleY=Math.floor(S.yOf(unit.previous)*(1-alpha)+S.yOf(unit.p)*alpha+.5);
+      return S.index(visibleX,visibleY)===p;
+    });
+    if(!candidates.length){notification('请点击另一名在世人物。');return;}
+    if(candidates.length===1){sendAttack(candidates[0].id);return;}
+    dialog('选择攻击目标',candidates.map(unit=>`<button type="button" class="dialog-action" data-attack-target="${unit.id}">${esc(unit.card.name)} · ${S.ageOf(world,unit)} 岁 · ${unit.id}号</button>`).join(''));
+    $('dialog-body').querySelectorAll('[data-attack-target]').forEach(button=>button.addEventListener('click',()=>{
+      $('dialog').close();
+      sendAttack(Number(button.dataset.attackTarget));
+    }));
   }
 
   async function drawCards(count) {
@@ -868,6 +1007,7 @@
   }
 
   async function mapAction(p, point = null) {
+    if(attackPicker!==null){if(p>=0)chooseAttackTarget(p,point);return;}
     if (point && selectedCard === null) {
       const pin = leaderPins.find(marker => Math.abs(point.x-marker.x) <= 8 && Math.abs(point.y-marker.y) <= 8);
       if (pin) { showUnit(pin.id); return; }
@@ -1019,7 +1159,8 @@
   }
 
   function refreshWorld() {
-    selected=null;selectedCard=null;hover=-1;following=false;
+    selected=null;selectedCard=null;attackPicker=null;hover=-1;following=false;
+    lastQuarrelSound=null;
     changeSpeed(0);paintTerrain();fit();renderHand();renderHeader();setTab('observe');updateHints();
     if(starting)menuDetails();
   }
@@ -1142,13 +1283,30 @@
 
   $('side-content').addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
-    if(button.dataset.action==='world'){selected=null;following=false;setTab('observe');}
+    if(button.dataset.action==='world'){cancel(false);selected=null;following=false;setTab('observe');}
+    if(button.dataset.action==='attack'){
+      const unit=selected?.kind==='unit' ? S.personAt(world,selected.id) : null;
+      if(!unit?.alive)return;
+      if(attackPicker===unit.id){cancel();return;}
+      cancel(false);
+      following=false;
+      attackPicker=unit.id;
+      updateHints();renderSide();
+    }
+    if(button.dataset.action==='stop-attack' && selected?.kind==='unit'){
+      const id=selected.id;
+      cancel(false);
+      updateRecord(record=>sameWorld(record) && S.stopAttack(world,id) && checkpoint(record)).then(()=>renderSide());
+    }
     if(button.dataset.action==='follow'){
       const unit=selected?.kind==='unit' ? S.personAt(world,selected.id) : null;
       if(unit?.alive){following=!following;if(following)focus(unit.p);renderSide();}
     }
     if(button.dataset.focus!==undefined){following=false;focus(Number(button.dataset.focus));renderSide();}
-    if(button.dataset.person)showUnit(button.dataset.person,true);
+    if(button.dataset.person){
+      if(attackPicker!==null)sendAttack(Number(button.dataset.person));
+      else showUnit(button.dataset.person,true);
+    }
     if(button.dataset.camp)showCamp(button.dataset.camp,true);
     if(button.dataset.event!==undefined){const item=world.events[Number(button.dataset.event)];if(item?.at!==null){following=false;focus(item.at);if(item.unit)showUnit(item.unit);}}
   });

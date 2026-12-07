@@ -231,6 +231,111 @@ test('自然开局有可定位的林地争议，另一处投放保持和平', ()
   }
 });
 
+test('自然开局的采集争议引出普通人交手，存读档继续到受伤撤离', () => {
+  let world = S.create(20261206);
+  const hand = S.draw(world,30,0,START).filter(card=>card.tier===0);
+  for (const y of [35,51]) for (const sex of ['女','男','女','男','女','男','女','男']) {
+    const n = hand.findIndex(card=>card.sex===sex);
+    assert.notEqual(n,-1);
+    assert.ok(S.deploy(world,hand.splice(n,1)[0].id,S.index(34,y),START));
+  }
+  const winding = () => Object.values(world.quarrels[0]?.actions ?? {}).some(action=>action.strikeAt===world.tick+1);
+  for (let i=0;i<20*S.DAY && !winding();i++) advance(world);
+  const fight = world.quarrels[0];
+  assert.ok(winding());
+  assert.equal(fight.exchanges,0);
+  const prior = fight.people.map(id=>S.personAt(world,id).hp);
+  world = S.restore(S.serialize(world),world.calendar.seenAt);
+  const people = fight.people.map(id=>S.personAt(world,id));
+  for (let i=0;i<30 && !people.some((unit,j)=>unit.hp<prior[j]);i++) advance(world);
+  assert.ok(people.some((unit,j)=>unit.hp<prior[j]));
+  advance(world,31);
+  assert.ok(world.events.some(item=>item.type==='退让' && fight.people.includes(item.unit)));
+  assert.ok(fight.people.every(id=>S.personAt(world,id).alive));
+  assert.ok(!world.events.some(item=>item.type==='开战'));
+});
+
+test('谨慎人物能退开一步让挥击落空，随后仍能发生真实命中', () => {
+  const world=S.create();
+  const origin=S.index(34,35);
+  const targetTile=S.index(35,35);
+  assert.ok(S.isWalkable(world.map,S.index(36,35)));
+  const [a,b]=S.draw(world,2,0,START).map((card,i)=>S.deploy(world,card.id,i?targetTile:origin,START));
+  for(const unit of [a,b]) {
+    unit.attrs[2]=8;
+    unit.card.temper=[];
+    unit.task={type:'rest',target:unit.p,path:[],cursor:0,progress:-100};
+  }
+  b.card.temper=['谨慎'];
+  assert.equal(S.commandAttack(world,a.id,b.id),null);
+  for(let i=0;i<8 && a.fightSwing?.kind!=='miss';i++)advance(world);
+  assert.equal(a.fightSwing.kind,'miss');
+  assert.equal(b.fightReaction.kind,'dodge');
+  assert.equal(S.distance(a.p,b.p),2);
+  assert.equal(b.hp,b.maxHp);
+  let hit = false;
+  for (let i=0;i<25&&!hit;i++) {
+    advance(world);
+    hit = [a,b].some(unit=>unit.fightSwing?.tick===world.tick && unit.fightSwing.kind==='hit');
+  }
+  assert.ok(hit);
+  assert.ok(S.distance(a.p,b.p)<=1);
+});
+
+test('身后无路的居民会就地招架，伤害小于正面命中', () => {
+  const world=S.create();
+  const [a,b]=S.draw(world,2,0,START).map((card,i)=>S.deploy(world,card.id,S.index(34+i,35),START));
+  for (const unit of [a,b]) {
+    unit.attrs[2]=8;
+    unit.card.temper=[];
+    unit.task={type:'rest',target:unit.p,path:[],cursor:0,progress:-100};
+  }
+  b.card.temper=['谨慎'];
+  for (const [x,y] of [[36,35],[35,34],[35,36]]) world.map.tiles[S.index(x,y)]=S.T.rock;
+  assert.equal(S.commandAttack(world,a.id,b.id),null);
+  for (let i=0;i<8&&!a.fightSwing;i++) advance(world);
+  assert.equal(a.fightSwing.kind,'block');
+  assert.equal(b.fightReaction.kind,'block');
+  assert.equal(S.distance(a.p,b.p),1);
+  const guarded = b.maxHp-b.hp;
+  let hit = false;
+  for (let i=0;i<20&&!hit;i++) {
+    const before = b.hp;
+    advance(world);
+    hit = a.fightSwing?.tick===world.tick && a.fightSwing.kind==='hit';
+    if (hit) assert.ok(before-b.hp>guarded);
+  }
+  assert.ok(hit);
+});
+
+test('手动攻击可点任意年龄的同聚落人物，实际追到并交手，取消后恢复原任务', () => {
+  let world = S.create();
+  const [a,b] = S.draw(world,2,0,START).map((card,i)=>S.deploy(world,card.id,S.index(34+i*3,35),START));
+  assert.ok(a && b);
+  const workTile = S.index(34,35);
+  a.task = {type:'rest',target:workTile,path:[],cursor:0,progress:-100};
+  b.task = {type:'rest',target:b.p,path:[],cursor:0,progress:-100};
+  a.startAge=8;
+  b.camp=a.camp;
+  assert.match(S.commandAttack(world,a.id,a.id),/另一名/);
+  assert.equal(S.commandAttack(world,a.id,b.id),null);
+  const start=a.p;
+  advance(world);
+  assert.notEqual(a.p,start);
+  assert.equal(b.hp,b.maxHp);
+  world=S.restore(S.serialize(world),world.calendar.seenAt);
+  const attacker=S.personAt(world,a.id), target=S.personAt(world,b.id);
+  for(let i=0;i<20 && target.hp===target.maxHp;i++)advance(world);
+  assert.ok(target.hp<target.maxHp);
+  assert.ok(S.distance(attacker.p,target.p)<=1);
+  assert.equal(S.stopAttack(world,a.id),true);
+  assert.equal(attacker.attackTarget,null);
+  assert.equal(target.quarrel,null);
+  assert.equal(attacker.task.target,workTile);
+  assert.ok(attacker.task.path.length>0);
+  assert.equal(S.stopAttack(world,a.id),false);
+});
+
 function routeWorld(shared) {
   const world = lateWorld(false,{ locations: [[34,35],[35,60]], minimal: false });
   const [source,destination] = world.camps;

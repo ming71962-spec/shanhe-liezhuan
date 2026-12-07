@@ -142,7 +142,7 @@
     const ford = scenario === 'ford' ? { p: FORD, owner: null, stage: 'neutral', trades: 0 } : null;
     return { seed, tick: 0, randomCounter: 0, nextUnit: 1, nextCamp: 1, nextCard: 1, level: 1, qualifiedDays: 0, tickets: 30, drawCount: 0,
       units: [], cards: [], camps: [], tribes: {}, pairs: [], events: [], expeditions: [], nextTrip: 1, ironRevealed: false, packs: [],
-      tree: null, fruits: [], relations: {}, ford,
+      tree: null, fruits: [], relations: {}, quarrels: [], ford,
       calendar: { seenAt: 0, startedAt: null, world3At: null, firstFruitAt: null, lastWorldAt: null },
       milestones: { births: 0, deaths: 0, cropHarvests: 0, camps: 0, house: false, field: false, trips: 0 }, map: makeMap(seed,Boolean(ford)) };
   }
@@ -1979,6 +1979,226 @@
     }
   }
 
+  const contactRange = 10;
+  const contact = (a,b) => a === b || neighbors(a).includes(b);
+
+  function disputedGround(world, pair) {
+    const [a,b] = pair?.tribes ?? [];
+    const clan = world.tribes[a], neighbor = world.tribes[b];
+    return pair?.disputed && !pair.warUntil && !pair.planUntil && !(pair.truceUntil > dayOf(world)) &&
+      clan && neighbor && !(clan.alliance && clan.alliance === neighbor.alliance);
+  }
+
+  function beginQuarrel(world, first, second, relation = null) {
+    const fight = { people:[first.id,second.id], origins:[first.p,second.p], relation, exchanges:0, started:world.tick };
+    first.quarrel = second.id;
+    second.quarrel = first.id;
+    world.quarrels.push(fight);
+  }
+
+  function resumeTaskAfterFight(world, unit, from) {
+    if (unit?.alive && Number.isInteger(unit.task?.target) && from != null && from !== unit.p) {
+      const task = unit.task;
+      const path = pathFrom(routes(world.map,unit.p,Infinity,task.target),unit.p,task.target);
+      if (path) Object.assign(task,{path,cursor:0});
+    }
+  }
+
+  function resumeAfterAttack(world, unit, from = null) {
+    if (!unit) return;
+    unit.attackTarget = null;
+    resumeTaskAfterFight(world,unit,unit.attackFrom ?? from);
+    unit.attackFrom = null;
+  }
+
+  function stopAttack(world, attackerId) {
+    const attacker = personAt(world,attackerId);
+    if (!attacker?.attackTarget) return false;
+    const fight = world.quarrels.find(item=>item.relation===null && item.people[0]===attackerId);
+    if (fight) {
+      endQuarrel(world,fight,fight.people.map(id=>personAt(world,id)));
+      world.quarrels = world.quarrels.filter(item=>item!==fight);
+    } else resumeAfterAttack(world,attacker);
+    return true;
+  }
+
+  function commandAttack(world, attackerId, targetId) {
+    const attacker = personAt(world,attackerId), target = personAt(world,targetId);
+    if (!attacker?.alive || !target?.alive || attacker===target) return '请选择另一名在世人物。';
+    if (!attacker.trip && !target.trip && !attacker.guard && !target.guard &&
+        routes(world.map,attacker.p,Infinity,target.p).steps[target.p]<0) return '两人之间没有可步行的路线。';
+    if (attacker.attackTarget===targetId) return null;
+    stopAttack(world,attackerId);
+    attacker.attackTarget = targetId;
+    log(world,'攻击指令',attacker.card.name + '奉命攻击' + target.card.name + '。',attacker.p,attacker.id);
+    return null;
+  }
+
+  function advanceAttackOrders(world) {
+    const pursuing = new Set();
+    for (const attacker of world.units) {
+      if (!attacker.attackTarget || attacker.quarrel) continue;
+      const target = personAt(world,attacker.attackTarget);
+      if (!attacker.alive || !target?.alive) { resumeAfterAttack(world,attacker); continue; }
+      if (attacker.trip || target.trip || attacker.guard || target.guard || target.quarrel) continue;
+      if (contact(attacker.p,target.p)) {
+        beginQuarrel(world,attacker,target);
+        continue;
+      }
+      const search = routes(world.map,attacker.p,Infinity,target.p);
+      const path = pathFrom(search,attacker.p,target.p);
+      if (!path?.length) {
+        resumeAfterAttack(world,attacker);
+        log(world,'攻击取消',attacker.card.name + '无法再接近' + target.card.name + '。',attacker.p,attacker.id);
+        continue;
+      }
+      attacker.attackFrom ??= attacker.p;
+      attacker.p = path[0];
+      pursuing.add(attacker.id);
+    }
+    return pursuing;
+  }
+
+  function endQuarrel(world, fight, people, loser = null) {
+    fight.finished = true;
+    if (fight.relation===null) {
+      const [attacker,target] = people;
+      for (const unit of people.filter(Boolean)) unit.quarrel = null;
+      resumeAfterAttack(world,attacker,fight.origins?.[0]);
+      resumeTaskAfterFight(world,target,fight.origins?.[1]);
+      if (fight.exchanges && attacker && target) {
+        const result = loser ? loser.card.name + '先停手。' : '双方分开。';
+        log(world,'交手结束',attacker.card.name + '与' + target.card.name + '交手结束，' + result,attacker.p,attacker.id);
+      }
+      return;
+    }
+    const pair = world.relations[fight.relation];
+    if (pair) pair.nextQuarrel = dayOf(world)+6;
+    for (const unit of people.filter(Boolean)) {
+      unit.quarrel = null;
+      if (unit.task?.type==='gather' && !unit.guard && !unit.trip) unit.task = null;
+      if (!unit.alive || unit !== loser) continue;
+      const camp = campAt(world,unit.camp);
+      if (camp) order(world,unit,'withdraw',camp.p);
+      log(world,'退让',unit.card.name + '受伤离开采集地，返回聚落。',unit.p,unit.id);
+    }
+  }
+
+  function fightExchange(world, fight, first, second) {
+    const people = [first,second], tick = world.tick;
+    fight.origins ??= people.map(unit=>unit.p);
+    if (!fight.actions) {
+      const initiative = unit => unit.attrs[2] + (temper(unit,'勇敢') ? 2 : 0);
+      const leads = initiative(first)+1 >= initiative(second) ? first : second;
+      fight.actions = Object.fromEntries(people.map(unit=>[unit.id,
+        { readyAt:tick+Number(unit!==leads), defendAt:0, strikeAt:null, aim:null }]));
+    }
+    const actions = people.map(unit=>fight.actions[unit.id]);
+    const swings = actions.map(action=>action.strikeAt === tick);
+    const braced = new Set();
+    for (const [i,defender] of people.entries()) {
+      const striker=people[1-i], action=actions[i];
+      if (!swings[1-i] || action.strikeAt !== null || action.defendAt > tick ||
+          !contact(defender.p,striker.p)) continue;
+      const cautious = temper(defender,'谨慎');
+      const quick = defender.attrs[2] >= striker.attrs[2]+2;
+      const retreat = cautious || quick ? neighbors(defender.p).find(p=>isWalkable(world.map,p) && !contact(p,striker.p)) : null;
+      action.defendAt=tick+6;
+      action.readyAt=Math.max(action.readyAt,tick+1);
+      if (retreat != null) {
+        defender.p=retreat;
+        defender.fightReaction={ tick, kind:'dodge', from:striker.p };
+      } else {
+        braced.add(defender.id);
+        defender.fightReaction={ tick, kind:'block', from:striker.p };
+      }
+    }
+    for (const [i,attacker] of people.entries()) {
+      if (!swings[i]) continue;
+      const defender=people[1-i], action=actions[i];
+      const reaches=contact(attacker.p,defender.p);
+      const kind=!reaches ? 'miss' : braced.has(defender.id) ? 'block' : 'hit';
+      attacker.fightSwing={ tick, kind, aim:action.aim };
+      action.strikeAt=null;
+      action.readyAt=tick+(attacker.attrs[2]>=9 ? 2 : 3);
+      fight.exchanges++;
+      fight.last={ from:attacker.id, to:defender.id, kind };
+      if (!reaches) continue;
+      const impact = clamp(4+(attacker.attrs[0]-defender.attrs[1])*.6,2,10);
+      defender.hp=Math.max(1,defender.hp-(kind==='block' ? impact*.28 : impact));
+      if (kind==='hit') {
+        defender.quarrelHit=tick;
+        defender.fightReaction={ tick, kind, from:attacker.p };
+        if (defender.attrs[1]+2 < attacker.attrs[0] && !swings[1-i]) {
+          actions[1-i].strikeAt=null;
+          actions[1-i].readyAt=Math.max(actions[1-i].readyAt,tick+1);
+        }
+      }
+    }
+    if (swings.some(Boolean)) return;
+    if (!contact(first.p,second.p)) {
+      const i=actions.findIndex(action=>action.readyAt<=tick && action.strikeAt===null);
+      if (i === -1) return;
+      const mover=people[i], target=people[1-i];
+      const path=pathFrom(routes(world.map,mover.p,contactRange,target.p),mover.p,target.p);
+      if (path?.length) mover.p=path[0];
+      return;
+    }
+    for (const [i,attacker] of people.entries()) {
+      const action=actions[i];
+      if (action.strikeAt !== null || tick<action.readyAt) continue;
+      action.strikeAt=tick+1;
+      action.aim=people[1-i].p;
+    }
+  }
+
+  function advanceQuarrels(world) {
+    for (const fight of world.quarrels) {
+      const people = fight.people.map(id=>personAt(world,id));
+      const [first,second] = people;
+      const pair = world.relations[fight.relation];
+      const manual = fight.relation===null;
+      if (!people.every(unit=>unit?.alive && !unit.guard && !unit.trip) ||
+          (manual ? first.attackTarget!==second.id : !disputedGround(world,pair) ||
+            pair.tribes.some(id=>!people.some(unit=>unitTribe(world,unit)===id)))) {
+        endQuarrel(world,fight,people);
+        continue;
+      }
+      fightExchange(world,fight,first,second);
+      if (fight.exchanges >= 7 || people.some(unit=>unit.hp < unit.maxHp*.7) || world.tick-fight.started>=31) {
+        const loser = first.hp/first.maxHp === second.hp/second.maxHp ? null :
+          first.hp/first.maxHp < second.hp/second.maxHp ? first : second;
+        endQuarrel(world,fight,people,loser);
+      }
+    }
+    world.quarrels = world.quarrels.filter(fight=>!fight.finished);
+  }
+
+  function findQuarrels(world) {
+    for (const [relation,pair] of Object.entries(world.relations)) {
+      if (!disputedGround(world,pair) || pair.nextQuarrel > dayOf(world) ||
+          world.quarrels.some(fight=>fight.relation===relation) ||
+          ![RESOURCE.wood,RESOURCE.stone].includes(pair.resource)) continue;
+      const workers = pair.tribes.map(id=>world.units.filter(unit=>unit.alive && unitTribe(world,unit)===id &&
+        ageOf(world,unit)>=18 && !unit.quarrel && !unit.attackTarget && !unit.cargo && !unit.trip && !unit.guard && unit.hp>=unit.maxHp*.8 &&
+        unit.task?.type==='gather' && unit.task.kind===pair.resource && !unit.task.helper &&
+        distance(unit.task.target,pair.target)<=BORDER_WORK_RANGE && distance(unit.p,pair.target)<=BORDER_WORK_RANGE));
+      let found = null;
+      for (const first of workers[0]) {
+        const nearby = workers[1].filter(unit=>distance(first.p,unit.p)<=contactRange &&
+          (first.p===first.task.target || unit.p===unit.task.target));
+        if (!nearby.length) continue;
+        const search = routes(world.map,first.p,contactRange);
+        const second = nearby.find(unit=>search.steps[unit.p]>=0);
+        if (second) { found = [first,second]; break; }
+      }
+      if (!found) continue;
+      const [first,second] = found;
+      beginQuarrel(world,first,second,relation);
+      log(world,'冲突',first.card.name + '和' + second.card.name + '在有争议的' + borderResources[pair.resource] + '发生冲突。',first.p,first.id);
+    }
+  }
+
   function awardFruit(world, tree, winner) {
     const members = Object.keys(tree.sides).map(Number).filter(id => sideOf(tree,id) === winner);
     if (winner.startsWith('t') && !members.length) members.push(Number(winner.slice(1)));
@@ -2286,9 +2506,11 @@
     observeTime(world,now);
     for (let step = 0; step < steps; step++) {
       world.tick++;
+      for (const unit of world.units) if (unit.alive) unit.previous = unit.p;
+      advanceQuarrels(world);
+      const pursuing = advanceAttackOrders(world);
       for (const unit of world.units) if (unit.alive) {
-        unit.previous = unit.p;
-        taskTick(world, unit);
+        if (!unit.quarrel && !pursuing.has(unit.id)) taskTick(world,unit);
         const camp = campAt(world, unit.camp);
         if (camp && distance(camp.p, unit.p) > foodRange(camp, members(world, camp))) unit.outsideTicks++;
       }
@@ -2304,6 +2526,7 @@
       const atTreeGate = world.level === 5;
       treeTick(world,newDay);
       fruitsTick(world,newDay);
+      findQuarrels(world);
       if (newDay && !atTreeGate) {
         const goals = milestonesFor(world);
         const duration = qualificationDays[world.level - 1];
@@ -2343,6 +2566,7 @@
     world.tree ??= null;
     world.fruits ??= [];
     world.relations ??= {};
+    world.quarrels ??= [];
     const savedClock = world.calendar;
     const validStamp = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
     world.calendar = {
@@ -2385,6 +2609,9 @@
     forge:'锻造铁件', forgeHaul:'运铁件回仓', guard:'争夺黄金之树', fruit:'运送黄金果' };
   function describe(unit) {
     if (!unit.alive) return '已逝';
+    if (unit.quarrel) return unit.attackTarget ? '执行攻击指令' : '正在交手';
+    if (unit.attackTarget) return '正在接近攻击目标';
+    if (unit.task?.type==='withdraw') return '受伤退回聚落';
     if (unit.guard?.returning) return '守卫回营';
     if (unit.guard?.conflict === FORD_GUARD) return '前往渡口驻守';
     if (unit.guard?.conflict) return '参与边境争夺';
@@ -2421,5 +2648,5 @@
     ageOf, distance, hash, isWalkable, create, draw, deploy, advance, members, reportCamp, personAt, beds, houseCapacity,
     support, describe, rarityFor, birthRarity, milestonesFor, campWorldChecks, serialize, restore, foodRange, tribeOf, leaderOf, upgradeChecks, industryHint, settlementHint, openPack,
     treeReport, treeContains, diplomacyReport, routeReport, frontierReport, surveyReport, personWork, fordReport, fordLandings, cardOdds, cardRank, cardHistory, observeTime, REAL_HOUR,
-    validCardTemplate, createDefaultCardCatalog, cardCatalog };
+    validCardTemplate, createDefaultCardCatalog, cardCatalog, commandAttack, stopAttack };
 })(globalThis);
