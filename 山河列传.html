@@ -190,11 +190,44 @@ body.on-start{overflow:hidden;background:#101c19}
 .pve-pick{display:grid;gap:.38rem;padding:.85rem .65rem;text-align:left;background:linear-gradient(#324134,#1b291f);box-shadow:inset 0 1px #ffffff24,0 3px #101a14;border-color:var(--rank);border-radius:4px}
 .pve-pick strong{font-size:1.12rem;color:var(--rank)}
 .pve-pick small{color:var(--muted);min-height:1.3em}
-.pve-pick span,.pve-roster{font-size:.77rem}
-.pve-roster{margin:0;padding:0;list-style:none}
-.pve-roster li{display:grid;grid-template-columns:1fr minmax(24px,42%);gap:.35rem;align-items:center;min-height:1.35rem}
-.pve-roster progress{width:100%;height:.5rem;accent-color:#b6c384}
-.pve-out{opacity:.48;text-decoration:line-through}
+.pve-pick span{font-size:.77rem}
+.pve-pick .arena-draft-ability{padding:.4rem 0;border-top:1px solid #d7c39145;color:#e6daac;line-height:1.4}
+.arena-map-brief{margin-bottom:.75rem;padding:.65rem .75rem;border:1px solid #8a8061;background:#29392e}
+.arena-map-brief h3{color:#eddaab;font:700 1.05rem "Songti SC","SimSun",serif}
+.arena-map-brief p{margin-top:.22rem;color:#e1dfc3;font-size:.82rem;line-height:1.5}
+.arena-map-brief ul{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 0;padding:0;list-style:none}
+.arena-map-brief li{padding:.15rem .4rem;border:1px solid #64735c;color:#c8d7bd;font-size:.74rem}
+.arena-map-reroll{margin-top:.65rem;font-size:.78rem;padding:.33rem .55rem}
+.arena-dialog{width:min(96vw,1030px);max-height:94dvh;background:#1c2922;border-color:#95835a}
+.arena-dialog #dialog-body{max-height:calc(94dvh - 60px);padding:0 14px 12px}
+.arena-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.38rem .9rem;padding:.48rem 0}
+.arena-score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;padding:0 0 .56rem}
+.arena-side{min-width:0;color:#a6eade;padding:.35rem .55rem;background:#28382f;border-inline-start:2px solid #65d9cb;font-size:.82rem}
+.arena-side-1{text-align:right;color:#ffb39b;border-inline-start:0;border-inline-end:2px solid #fc906d}
+.arena-side strong{font-variant-numeric:tabular-nums}
+.arena-side small{line-height:1.4;color:#e8dfc0;overflow-wrap:anywhere}
+.arena-faction,.arena-counts{display:flex;align-items:baseline;flex-wrap:wrap;gap:.12rem .65rem}
+.arena-side-1 .arena-faction,.arena-side-1 .arena-counts{justify-content:flex-end}
+.arena-faction{margin-bottom:.18rem}
+.arena-counts{margin:.14rem 0;color:#f0e8cd}
+.arena-stock{white-space:normal;font-variant-numeric:tabular-nums}
+.arena-side progress{display:block;height:4px;width:100%;margin:.17rem 0 .25rem;accent-color:#65d9cb}
+.arena-side-1 progress{accent-color:#fc906d}
+.arena-ur-mark{color:#f1cb75}
+.arena-center{display:flex;align-items:baseline;flex-wrap:wrap;gap:.2rem .5rem;color:#ebd6a2;font-size:.85rem}
+.arena-center strong{font-size:1rem}
+#arena-clock{color:#c2c6a6;font-variant-numeric:tabular-nums}
+#arena-canvas{display:block;width:min(100%,max(390px,calc((94dvh - 230px) * 1.44)));height:auto;margin:auto;border:1px solid #92815d;image-rendering:pixelated;background:#596748}
+.arena-controls,.arena-speed{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem}
+.arena-speed{margin-inline-end:.25rem}
+.arena-controls button{min-height:32px;padding:.2rem .62rem;font-size:.83rem}
+.arena-speed button[aria-pressed="true"]{border-color:#dfc27f;background:#394d39;color:#fff1cb}
+.arena-legend{display:flex;flex-wrap:wrap;gap:.15rem .7rem;margin-top:.35rem;color:#d4d7b7;font-size:.74rem}
+.arena-legend span{color:#ead3a0}
+.arena-report{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.65rem;margin-top:.55rem;padding-top:.55rem;border-top:1px solid #4a5840;font-size:.78rem}
+.arena-report h3{margin:0;color:#dfcaa0;font-size:inherit}
+.arena-report ol{display:flex;flex-wrap:wrap;gap:.24rem .85rem;margin:0;padding:0;list-style:none;color:#d5d9bb}
+@media(max-width:520px){.arena-dialog #dialog-body{padding-inline:8px}.arena-side{padding-inline:.3rem}.arena-faction,.arena-counts{gap:.12rem .35rem}.arena-score{gap:.35rem}.arena-report{gap:.4rem}.arena-controls button{padding-inline:.45rem}}
 .person-orders{display:flex;gap:.45rem;flex-wrap:wrap;margin:.38rem 0}
 .person-orders [aria-pressed="true"]{color:#ffdab4;border-color:#c08a66;background:#4a382b}
 
@@ -293,11 +326,58 @@ body.on-start{overflow:hidden;background:#101c19}
 (function (root) {
   'use strict';
 
+  const ABILITIES = {
+    brace: { name: '阵脚稳固', symbol: '卫', archetype: 'sentinel', weightFactor: 1.12,
+      description: '站稳阵脚，击退抗性提高。' },
+    sweep: { name: '霸王横扫', symbol: '锋', archetype: 'vanguard', trigger: 'war', cooldown: 8, radius: 3.8,
+      description: '近身周期性横扫，对集群造成重伤并击退。' },
+    summon: { name: '集结精锐', symbol: '旗', archetype: 'commander', trigger: 'assembly', cooldown: 18, lifetime:31, count: 8, teamLimit: 16,
+      description: '每次召集 6–8 名 R 级精锐，场上每名统帅最多 8 人、全队最多 16 人。' },
+    cannon: { name: '重型远射炮塔', symbol: '炮', archetype: 'engineer', blueprint: 'cannon',
+      description: '消耗木石在前沿建炮塔，远射炮弹造成范围伤害。' },
+    frost: { name: '减速结界塔', symbol: '阵', archetype: 'engineer', blueprint: 'frost',
+      description: '消耗木石在另一条要道结阵，范围内敌军移速和攻速降低 40%。' }
+  };
+
+  const DEFENSES = {
+    cannon: { name: ABILITIES.cannon.name, hp: 560, radius: 1.12, armor: .23, cost: { wood: 23, stone: 22 }, work: 25, range: 12.5, cooldown: 3.2, blast: 3.25 },
+    frost: { name: ABILITIES.frost.name, hp: 455, radius: 1.02, armor: .20, cost: { wood: 16, stone: 15 }, work: 21, aura: { range: 7.3, factor: .6 } }
+  };
+
+  const roster = {
+    'prototype-5': 'cannon', 'prototype-8': 'cannon',
+    'prototype-7': 'frost', 'prototype-16': 'frost',
+    'prototype-6': 'summon', 'prototype-9': 'summon', 'prototype-10': 'summon',
+    'prototype-12': 'summon', 'prototype-15': 'summon',
+    'prototype-11': 'sweep', 'prototype-13': 'sweep', 'prototype-14': 'sweep'
+  };
+
+  function arenaCard(card) {
+    const abilities = Array.isArray(card.abilities) ? [...new Set(card.abilities.filter(id => Object.hasOwn(ABILITIES,id)))] : [];
+    if (card.tier === 2 && !abilities.length) abilities.push('brace');
+    if (card.tier >= 3 && !abilities.length) {
+      const fallback = card.base[5] >= 9 ? 'summon' : card.skills.includes('巧作') ?
+        (card.base[3] >= 9 ? 'cannon' : 'frost') : 'sweep';
+      abilities.push(card.tier === 4 ? 'sweep' : roster[card.key] ?? fallback);
+    }
+    return { ...card, archetype: card.archetype ?? ABILITIES[abilities[0]]?.archetype ?? 'regular', abilities };
+  }
+
+  root.ShanheAbilities = root.ShanheArenaAbilities = { ABILITIES, DEFENSES, arenaCard };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.ShanheAbilities;
+})(globalThis);
+
+</script>
+<script>
+(function (root) {
+  'use strict';
+
   const WIDTH = 124, HEIGHT = 86, DAY = 8, YEAR = 12, DEFAULT_SEED = 71283;
   const REAL_HOUR = 3_600_000;
   const REAL_DAY = 24 * REAL_HOUR;
   const historicalCards = root.ShanheHistoricalCards ??
     (typeof require === 'function' ? require('./historical-cards.js') : []);
+  const sharedAbilities = root.ShanheAbilities ?? (typeof require === 'function' ? require('./arena-abilities.js') : null);
   const T = { sea: 0, ford: 1, grass: 2, forest: 3, rock: 4, sand: 5, meadow: 6 };
   const tiers = ['N', 'R', 'SR', 'SSR', 'UR'];
   const stats = ['力量', '体质', '敏捷', '智力', '采集', '统御'];
@@ -320,13 +400,24 @@ body.on-start{overflow:hidden;background:#101c19}
     field: { name: '田地', cost: 3, work: 3.4, beds: 0 }, quarry: { name: '采石场', cost: 7, work: 4.8, beds: 0 },
     workshop: { name: '石器工坊', cost: 8, work: 5.2, beds: 0 },
     forge: { name: '锻炉', cost: 9, work: 6, beds: 0 },
-    granary: { name: '粮仓', cost: 8, work: 5, beds: 0 }
+    granary: { name: '粮仓', cost: 8, work: 5, beds: 0 },
+    barracks: { name: '兵营', cost: 12, stone: 5, work: 10, beds: 3, hp: 340, armor: .18 },
+    palisade: { name: '木墙', cost: 10, stone: 2, work: 8, beds: 0, hp: 290, armor: .20 },
+    capital: { name: '石制主城', cost: 20, stone: 14, work: 16, beds: 6, hp: 1200, armor: .32 },
+    ...Object.fromEntries(Object.entries(sharedAbilities?.DEFENSES ?? {}).map(([type,defense]) => [type,
+      { ...defense,cost:defense.cost.wood,stone:defense.cost.stone,beds:0 }]))
   };
   const buildingLimits = [null, { tent: 1, house: 2, field: 2 }, { tent: 1, house: 4, field: 4, quarry: 1, workshop: 1 }, { tent: 1, house: 6, field: 5, quarry: 1, workshop: 1 }];
   const upgradeCost = [null, { food: 6, wood: 10 }, { food: 10, wood: 12, stone: 6, iron: 3 }];
   for (let level = 3; level <= 6; level++) {
     buildingLimits[level] = { ...buildingLimits[3], house: level + 3, field: level + 2, forge: 1, granary: 1 };
   }
+  for (let level = 2; level <= 6; level++) Object.assign(buildingLimits[level],{ barracks:1,palisade:2,capital:Number(level >= 3),cannon:1,frost:1 });
+  const BLOODLINES = {
+    conquest: { name:'霸王血脉', text:'近战伤害提高 9%，击退提高 20%。' },
+    craft: { name:'巧匠传人', text:'采集和建造工作效率提高 15%。' },
+    command: { name:'将门之后', text:'生命上限提高 8%，选入常备军的权重提高。' }
+  };
   const stages = [
     { population: 4, sites: 1, days: 5, developed: 0, births: 0 },
     { population: 9, sites: 1, days: 45, developed: 1, births: 2 },
@@ -430,13 +521,13 @@ body.on-start{overflow:hidden;background:#101c19}
     return { tiles, resource, capacity, stock, coast, deposits };
   }
 
-  function create(seed = DEFAULT_SEED, scenario = null) {
+  function create(seed = DEFAULT_SEED, scenario = null, terrain = null) {
     const ford = scenario === 'ford' ? { p: FORD, owner: null, stage: 'neutral', trades: 0 } : null;
     return { seed, tick: 0, randomCounter: 0, nextUnit: 1, nextCamp: 1, nextCard: 1, level: 1, qualifiedDays: 0, tickets: 30, drawCount: 0,
       units: [], cards: [], camps: [], tribes: {}, pairs: [], events: [], expeditions: [], nextTrip: 1, ironRevealed: false, packs: [],
-      tree: null, fruits: [], relations: {}, quarrels: [], ford,
+      tree: null, fruits: [], relations: {}, quarrels: [], raids: [], recruits: [], warClock: 0, ford,
       calendar: { seenAt: 0, startedAt: null, world3At: null, firstFruitAt: null, lastWorldAt: null },
-      milestones: { births: 0, deaths: 0, cropHarvests: 0, camps: 0, house: false, field: false, trips: 0 }, map: makeMap(seed,Boolean(ford)) };
+      milestones: { births: 0, deaths: 0, cropHarvests: 0, camps: 0, house: false, field: false, trips: 0 }, map: terrain ?? makeMap(seed,Boolean(ford)) };
   }
 
   function log(world, type, message, at = null, unit = null) {
@@ -480,7 +571,10 @@ body.on-start{overflow:hidden;background:#101c19}
     const r = commonWeights[clamp(level,1,12) - 1];
     const sr = world.level >= 3 && level >= 3 && timeReady(world,'world3')
       ? (level === 3 ? 35 : level === 4 ? 55 : level === 5 ? 80 : 100) : 0;
-    return [10_000 - r - sr,r,sr,0,0];
+    const ssr = world.level >= 5 && level >= 5 && timeReady(world,'world5') ? Math.min(45,8 + (level - 5) * 6) : 0;
+    const ur = world.level >= 7 && level >= 7 && world.calendar.world3At != null &&
+      world.calendar.seenAt >= world.calendar.world3At + REAL_DAY * 2 ? Math.min(17,2 + (level - 7) * 3) : 0;
+    return [10_000 - r - sr - ssr - ur,r,sr,ssr,ur];
   }
 
   function availableHistorical(world, level, catalog = cardCatalog()) {
@@ -491,10 +585,13 @@ body.on-start{overflow:hidden;background:#101c19}
   }
 
   function cardOdds(world) {
-    const [n,r,sr] = rarityFor(world);
+    const catalog = cardCatalog();
+    let [n,r,sr,ssr,ur] = rarityFor(world);
+    if (!catalog.some(card => card.tier === 3)) { n += ssr; ssr = 0; }
+    if (!catalog.some(card => card.tier === 4)) { n += ur; ur = 0; }
     const plusUnlocked = world.level >= 4 && timeReady(world,'plus');
-    const plus = availableHistorical(world,world.level).length ? sr * PLUS_SHARE : 0;
-    return { n, r, sr: sr - plus, plus, srClock: realTimeText(world,realDeadline(world,'world3')),
+    const plus = availableHistorical(world,world.level,catalog).length ? sr * PLUS_SHARE : 0;
+    return { n, r, sr: sr - plus, ssr, ur, plus, srClock: realTimeText(world,realDeadline(world,'world3')),
       plusClock: realTimeText(world,realDeadline(world,'plus')), plusUnlocked };
   }
 
@@ -547,7 +644,7 @@ body.on-start{overflow:hidden;background:#101c19}
     const card = { id: world.nextCard++, key, name, tier, sex, base: [...base], caps: [...caps],
       skills: [...skills], temper: [...temper], portrait: Number.isInteger(portrait) ? portrait : 0 };
     if (rank === 'SR+') Object.assign(card,{ historical: key, history, source });
-    return card;
+    return tier >= 2 ? (root.ShanheAbilities?.arenaCard({ ...card, abilities: template.abilities, archetype: template.archetype }) ?? card) : card;
   }
 
   function createDefaultCardCatalog() {
@@ -579,6 +676,7 @@ body.on-start{overflow:hidden;background:#101c19}
     const rates = rarityFor(world,level);
     const catalog = cardCatalog();
     const ordinary = tiers.map((_,tier) => catalog.filter(card => card.tier === tier && card.rank !== 'SR+'));
+    for (const tier of [3,4]) if (!ordinary[tier].length) { rates[0] += rates[tier]; rates[tier] = 0; }
     for (let i = 0; i < amount; i++) {
       const tier = rollTier(world,rates);
       const special = tier === 2 ? availableHistorical(world,level,catalog) : [];
@@ -620,8 +718,20 @@ body.on-start{overflow:hidden;background:#101c19}
     world.calendar.startedAt ??= world.calendar.seenAt;
     const [card] = world.cards.splice(hand, 1);
     const unit = makeUnit(world, card, p);
+    makeFounder(unit);
     log(world, '投放', `${card.name}来到山河。`, p, unit.id);
     return unit;
+  }
+
+  function makeFounder(unit, migrating = false) {
+    if (unit.parents || unit.card.tier < 2 || unit.legend) return;
+    const card = root.ShanheAbilities?.arenaCard(unit.card) ?? unit.card;
+    unit.card = card;
+    const tier = card.tier;
+    unit.legend = ['','','开国先祖','传奇豪杰','不世名将'][tier];
+    unit.ageLimit += [0,0,25,43,62][tier];
+    if (migrating) return;
+    unit.hp = unit.maxHp = Math.round(unit.maxHp * [1,1,1.11,1.24,1.47][tier]);
   }
 
   function neighbors(p) {
@@ -674,7 +784,16 @@ body.on-start{overflow:hidden;background:#101c19}
   }
 
   function campAt(world, id) { return world.camps.find(camp => camp.id === id); }
-  function personAt(world, id) { return world.units.find(unit => unit.id === id); }
+  const peopleIndex = new WeakMap();
+  function personAt(world, id) {
+    if (id == null) return undefined;
+    let cache = peopleIndex.get(world);
+    if (!cache || cache.list !== world.units || cache.size !== world.units.length) {
+      cache = { list:world.units, size:world.units.length, ids:new Map(world.units.map(unit => [unit.id,unit])) };
+      peopleIndex.set(world,cache);
+    }
+    return cache.ids.get(id);
+  }
   function members(world, camp) { return world.units.filter(unit => unit.alive && unit.camp === camp.id); }
   function tribeOf(world, camp) { return camp ? world.tribes[camp.tribe] : null; }
   function tribePopulation(world, id) {
@@ -736,7 +855,7 @@ body.on-start{overflow:hidden;background:#101c19}
   }
 
   function houseCapacity(world, camp, building) {
-    if (building.type !== 'house') return structures[building.type].beds;
+    if (building.type !== 'house') return structures[building.type]?.beds ?? 0;
     const top = world.units.filter(unit => unit.alive && campAt(world, unit.camp)?.tribe === camp.tribe && has(unit, '营造法度')).length;
     const local = world.units.some(unit => unit.alive && unit.home === building.p && has(unit, '巧居'));
     const improved = world.units.some(unit => unit.alive && unit.camp === camp.id &&
@@ -748,7 +867,7 @@ body.on-start{overflow:hidden;background:#101c19}
   function beds(world, camp) { return camp.buildings.reduce((sum, building) => sum + houseCapacity(world, camp, building), 0); }
 
   function assignHomes(world, camp, people) {
-    const homes = camp.buildings.filter(building => structures[building.type].beds);
+    const homes = camp.buildings.filter(building => structures[building.type]?.beds);
     for (const unit of people) if (!homes.some(home => home.p === unit.home)) unit.home = null;
     for (const home of homes) {
       const limit = houseCapacity(world, camp, home);
@@ -775,10 +894,29 @@ body.on-start{overflow:hidden;background:#101c19}
     return world.ford?.owner && world.ford.owner !== camp?.tribe && distance(world.ford.p,p) <= 5;
   }
 
-  function gatherSpot(world, unit, camp, kind) {
-    const search = routes(world.map, unit.p, WORK_RANGE);
+  const gatheringRoutes = new WeakMap();
+  function gatherRoutes(world, p, canWalk) {
+    if (canWalk !== isWalkable) return routes(world.map,p,WORK_RANGE,null,canWalk);
+    let cache = gatheringRoutes.get(world);
+    if (!cache || cache.tick !== world.tick) {
+      cache = { tick:world.tick, searches:new Map() };
+      gatheringRoutes.set(world,cache);
+    }
+    if (cache.searches.has(p)) return cache.searches.get(p);
+    const search = routes(world.map,p,WORK_RANGE);
+    if (cache.searches.size < 48) cache.searches.set(p,search);
+    return search;
+  }
+
+  function gatherSpot(world, unit, camp, kind, canWalk = isWalkable) {
+    const search = gatherRoutes(world,unit.p,canWalk);
     const contested = Object.values(world.relations).filter(pair => pair.yielding === camp.tribe &&
       pair.disputed && pair.resource === kind && !pair.warUntil);
+    const claimed = new Map();
+    for (const other of world.units) if (other.alive && other !== unit && other.task?.type === 'gather') {
+      const p = other.task.target;
+      claimed.set(p,(claimed.get(p) ?? 0) + 1);
+    }
     let best = Infinity, choice = -1, field = false;
     for (const place of kind === 1 ? camp.buildings.filter(building => building.type === 'field' && building.crop >= 1) : []) {
       if (search.steps[place.p] < 0) continue;
@@ -790,7 +928,7 @@ body.on-start{overflow:hidden;background:#101c19}
       const p = search.queue[i];
       if (world.map.resource[p] !== kind || world.map.stock[p] < 1 || distance(camp.p,p) > 20) continue;
       if (kind === RESOURCE.wood && fordWoodDenied(world,camp,p)) continue;
-      const claims = world.units.filter(other => other.alive && other.id !== unit.id && other.task?.target === p && other.task.type === 'gather').length;
+      const claims = claimed.get(p) ?? 0;
       const avoiding = contested.some(pair => distance(pair.target,p) <= BORDER_WORK_RANGE);
       const score = search.steps[p] + distance(p, camp.p) * 0.72 + claims * 5 + Number(avoiding) * 10 +
         hash(p + unit.id * 571 + dayOf(world) * 73) * 2;
@@ -838,10 +976,80 @@ body.on-start{overflow:hidden;background:#101c19}
         }
       }
       if (!type && fields < Math.min(limits.field, Math.ceil(people.length / 5))) type = 'field';
+      if (!type && tribe.level >= 2 && people.length >= 6 && camp.store.food >= need * 1.85) {
+        type = defensePlan(world,camp,people).find(plan => camp.store.wood >= structures[plan.type].cost &&
+          camp.store.stone >= structures[plan.type].stone)?.type ?? null;
+      }
     }
-    if (!type || camp.store.wood < structures[type].cost) return;
+    if (!type || camp.store.wood < structures[type].cost || camp.store.stone < (structures[type].stone ?? 0)) return;
     const p = buildingPlot(world, camp, type);
-    if (p >= 0) camp.project = { p, type, progress: 0, materials: false, worker: null };
+    if (p >= 0) {
+      const owner = people.find(unit => unit.alive && unit.legend && unit.card.abilities?.includes(type));
+      camp.project = { p, type, progress: 0, materials: false, worker: null, ...(owner ? { architect:owner.id } : {}) };
+    }
+  }
+
+  function defensePlan(world,camp,people) {
+    const level = tribeOf(world,camp)?.level ?? 1;
+    if (level < 2) return [];
+    const entries = [];
+    if (level >= 3) for (const unit of people) if (unit.legend) {
+      for (const id of unit.card.abilities ?? []) {
+        const type = root.ShanheAbilities?.ABILITIES[id]?.blueprint;
+        if (type && !entries.some(entry => entry.type === type)) entries.push({ type });
+      }
+    }
+    entries.push({ type:'barracks' },{ type:'palisade' });
+    if (level >= 3) entries.splice(2,0,{ type:'capital' });
+    return entries.filter(({ type }) => buildingCount(camp,type) < (type === 'palisade' ? 1 : buildingLimits[level][type]));
+  }
+
+  function workNeeds(world,camp,people = members(world,camp)) {
+    const need = people.reduce((n,unit) => n + baseline(world,unit),0);
+    const capacity = beds(world,camp);
+    const plan = defensePlan(world,camp,people)[0];
+    const site = structures[camp.project?.type ?? plan?.type];
+    const target = { food:Math.ceil(need * 2.2), wood:Math.max(18,(site?.cost ?? 0) + 6),
+      stone:Math.max(tribeOf(world,camp)?.level >= 2 ? 14 : 3,site?.stone ?? 0), beds:people.length + 2 };
+    return { target, food:Math.max(0,target.food - camp.store.food), wood:Math.max(0,target.wood - camp.store.wood),
+      stone:Math.max(0,target.stone - camp.store.stone), beds:Math.max(0,target.beds - capacity),
+      freeBeds:Math.max(0,capacity - people.length) };
+  }
+
+  function staffCamp(world,camp,people) {
+    if (!camp.formed) return;
+    camp.needs = workNeeds(world,camp,people);
+    const mature = people.filter(unit => ageOf(world,unit) >= 18 && !unit.legend);
+    const limit = people.length >= 10 && tribeOf(world,camp).level >= 2 && camp.store.food >= people.length ?
+      Math.min(8,Math.max(1,Math.floor(mature.length * .22))) : 0;
+    const score = unit => unit.attrs[0] + unit.attrs[5] * .65 + Number(unit.militia) * 2 + Number(unit.lineage?.trait === 'command') * 4;
+    const selected = new Set(mature.filter(unit => !unit.trip && unit.hp > unit.maxHp * .45 && unit.id !== camp.leader)
+      .sort((a,b) => score(b) - score(a) || a.id - b.id).slice(0,limit));
+    for (const unit of people) {
+      const health = buildingCount(camp,'capital') ? Math.round((unit.maxHp - (unit.garrisonHp ?? 0)) * .10) : 0;
+      if (health !== (unit.garrisonHp ?? 0)) {
+        const change = health - (unit.garrisonHp ?? 0);
+        unit.maxHp += change;
+        unit.hp = Math.max(1,Math.min(unit.maxHp,unit.hp + Math.max(0,change)));
+        unit.garrisonHp = health;
+      }
+      const militia = selected.has(unit) || Boolean(unit.guard && unit.militia);
+      if (Boolean(unit.militia) === militia) continue;
+      unit.militia = militia;
+      if (!militia && unit.task?.type === 'patrol') unit.task = null;
+      if (militia && ['rest','wander'].includes(unit.task?.type)) unit.task = null;
+    }
+  }
+
+  function roam(world,unit,camp,type) {
+    const base = camp.p;
+    const search = routes(world.map,base,type === 'patrol' ? 9 : 4);
+    for (let i = 0; i < 5; i++) {
+      const p = search.queue[Math.floor(hash(world.seed + unit.id * 391 + world.tick * 79 + i * 153) * search.size)];
+      if (p === unit.p || search.steps[p] < (type === 'patrol' ? 5 : 1)) continue;
+      if (order(world,unit,type,p)) return true;
+    }
+    return false;
   }
 
   function occupied(world, p) {
@@ -860,7 +1068,7 @@ body.on-start{overflow:hidden;background:#101c19}
     if (level >= 2 && world.ironRevealed && camp.store.tools > 0 && camp.store.iron < 9 && !ironWorker) {
       if (reachableIron(world,camp).deposits.length && order(world,unit,'equip',camp.p)) return true;
     }
-    return !hasStoneWorker && camp.store.stone < (level >= 2 ? 14 : 3) && gatherSpot(world,unit,camp,RESOURCE.stone);
+    return !hasStoneWorker && camp.store.stone < (camp.needs?.target.stone ?? (level >= 2 ? 14 : 3)) && gatherSpot(world,unit,camp,RESOURCE.stone);
   }
 
   const trades = {
@@ -973,20 +1181,31 @@ body.on-start{overflow:hidden;background:#101c19}
     if (trip && order(world,unit,'travel',trip.returning || trip.phase === 'loading' ? camp.p : trip.target,
       { mission: trip.kind, returning: trip.returning })) return;
     if (unit.cargo > 0 && order(world, unit, 'haul', camp.p)) return;
+    if (!unit.legend && unit.hp < unit.maxHp * .32 && unit.p !== camp.p && camp.store.food > 2 && order(world,unit,'withdraw',camp.p)) return;
     const people = members(world, camp);
     const calories = people.reduce((sum, other) => sum + baseline(world, other), 0);
     const foragers = people.filter(other => other.task?.kind === 1 || other.cargoKind === 1).length;
     const woodcutters = people.filter(other => other.task?.kind === 2 || other.cargoKind === 2).length;
     const project = camp.project;
-    if (project && !project.worker && (camp.store.food > calories * 0.45 || project.type === 'tent') && (project.materials || camp.store.wood >= structures[project.type].cost)) {
+    if (project && !project.worker && (camp.store.food > calories * 0.45 || project.type === 'tent') &&
+        (project.materials || camp.store.wood >= structures[project.type].cost && camp.store.stone >= (structures[project.type].stone ?? 0))) {
       const assigned = project.materials ? order(world, unit, 'build', project.p) : order(world, unit, 'pickup', camp.p);
       if (assigned) { project.worker = unit.id; return; }
     }
+    if (project?.architect && project.materials && (unit.id === project.architect || camp.store.food > calories * 1.4 &&
+        !people.some(other => other.task?.type === 'assistBuild' && other.id !== project.architect)) &&
+        order(world,unit,'assistBuild',project.p)) return;
     const steady = camp.store.food >= calories * 1.25;
     const hasShelter = camp.buildings.some(building => building.type !== 'field');
     const minFoodWorkers = Math.max(1, Math.ceil((people.length - people.filter(other => other.trip || other.guard).length) * (steady ? 0.46 : 0.65)));
     if (unit.pausedWood && (dayOf(world) >= unit.pausedWood.until || camp.store.wood >= 18)) unit.pausedWood = null;
     if ((foragers < minFoodWorkers || unit.hungry > 1) && assignFood(world,unit,camp,steady ? '维持聚落供粮' : '聚落余粮不足，优先补粮')) return;
+    if (camp.store.wood >= 2 && camp.store.stone >= 1 && steady) {
+      const damage = camp.buildings.find(building => structures[building.type]?.hp && building.hp < structures[building.type].hp * .65 &&
+        !people.some(other => other.task?.type === 'repair' && other.task.target === building.p));
+      if (damage && order(world,unit,'repair',damage.p)) return;
+    }
+    if (unit.militia && steady && roam(world,unit,camp,'patrol')) return;
     if (unit.pausedWood && steady && woodcutters < Math.max(1, Math.ceil(people.length * .32)) &&
         gatherSpot(world,unit,camp,RESOURCE.wood)) {
       unit.pausedWood = null;
@@ -994,7 +1213,7 @@ body.on-start{overflow:hidden;background:#101c19}
       noteWork(world,unit,'余粮恢复，恢复伐木。',unit.task.target);
       return;
     }
-    const wantedWood = hasShelter ? 11 : 3;
+    const wantedWood = hasShelter ? Math.max(11,camp.needs?.target.wood - 6 || 0) : 3;
     if (!unit.pausedWood && camp.store.wood < wantedWood && woodcutters < Math.max(1, Math.ceil(people.length * 0.32)) && gatherSpot(world, unit, camp, 2)) return;
     if (steady && camp.formed && assignIndustry(world,unit,camp,people,tribeOf(world,camp).level)) return;
     if (camp.formed && steady) {
@@ -1010,18 +1229,24 @@ body.on-start{overflow:hidden;background:#101c19}
       if (!unit.pausedWood && camp.store.wood < 18 && gatherSpot(world,unit,camp,RESOURCE.wood)) return;
     }
     const target = unit.home ?? camp.p;
+    if (camp.formed && !unit.hungry && unit.hp >= unit.maxHp * .7 && (world.tick + unit.id) % 3 !== 0 && roam(world,unit,camp,'wander')) return;
     if (order(world, unit, 'rest', target)) return;
     unit.task = { type: 'rest', target: unit.p, path: [], cursor: 0, progress: 0 };
   }
 
   function buildDone(world, camp, project, unit) {
-    const built = { p: project.p, type: project.type, crop: project.type === 'field' ? 2 : 0 };
+    const hp = structures[project.type].hp;
+    const built = { p: project.p, type: project.type, crop: project.type === 'field' ? 2 : 0, ...(hp ? { hp } : {}) };
     camp.buildings.push(built);
     camp.project = null;
     if (project.type === 'house') world.milestones.house = true;
     if (project.type === 'field') world.milestones.field = true;
     assignHomes(world, camp, members(world, camp));
     if (camp.buildings.filter(building => building.type === project.type).length <= 2) log(world, '建造', `${camp.name}建成${structures[project.type].name}。`, project.p, unit.id);
+  }
+
+  function buildEffort(world, unit) {
+    return productivity(world, unit) * (has(unit,'百工巧作') ? 1.65 : has(unit,'巧作') ? 1.3 : 1) * (unit.lineage?.trait === 'craft' ? 1.15 : 1);
   }
 
   function taskTick(world, unit) {
@@ -1074,7 +1299,7 @@ body.on-start{overflow:hidden;background:#101c19}
           if (task.kind === RESOURCE.iron) { order(world,unit,'returnTool',camp.p); return; }
           break;
         }
-        const factor = productivity(world, unit) * (has(unit,'耐劳') ? 1.12 : 1) * (temper(unit,'勤勉') ? 1.07 : 1);
+        const factor = productivity(world, unit) * (has(unit,'耐劳') ? 1.12 : 1) * (temper(unit,'勤勉') ? 1.07 : 1) * (unit.lineage?.trait === 'craft' ? 1.15 : 1);
         task.progress += factor;
         if (task.progress < 2.8) return;
         const purchased = Math.min(supply, (crop ? 3.25 : 1.95) + unit.attrs[4] * 0.14);
@@ -1097,7 +1322,7 @@ body.on-start{overflow:hidden;background:#101c19}
         }
         unit.cargo = amount;
         unit.cargoKind = task.kind;
-        order(world,unit,'haul',camp.p,{ soloWood: task.kind === RESOURCE.wood });
+        order(world,unit,'haul',camp.storeAt ?? camp.p,{ soloWood: task.kind === RESOURCE.wood });
         return;
       }
       case 'helpWood':
@@ -1158,17 +1383,19 @@ body.on-start{overflow:hidden;background:#101c19}
       case 'pickup': {
         const build = camp?.project;
         if (!build || build.worker !== unit.id) break;
-        if (camp.store.wood < structures[build.type].cost) { build.worker = null; break; }
-        camp.store.wood -= structures[build.type].cost;
+        const cost = structures[build.type];
+        if (camp.store.wood < cost.cost || camp.store.stone < (cost.stone ?? 0)) { build.worker = null; break; }
+        camp.store.wood -= cost.cost;
+        if (cost.stone) camp.store.stone -= cost.stone;
         order(world, unit, 'build', build.p, { materials: true });
         return;
       }
+      case 'assistBuild':
       case 'build': {
         const build = camp?.project;
-        if (!build || build.worker !== unit.id) break;
+        if (!build || task.type === 'build' && build.worker !== unit.id || task.type === 'assistBuild' && (!build.materials || build.p !== task.target)) break;
         if (task.materials) build.materials = true;
-        const skill = has(unit,'百工巧作') ? 1.65 : has(unit,'巧作') ? 1.3 : 1;
-        build.progress += productivity(world, unit) * skill;
+        build.progress += buildEffort(world, unit);
         if (build.progress < structures[build.type].work) return;
         buildDone(world, camp, build, unit);
         practice(unit,'build');
@@ -1177,6 +1404,24 @@ body.on-start{overflow:hidden;background:#101c19}
       }
       case 'travel': {
         if (unit.trip) return;
+        break;
+      }
+      case 'withdraw': {
+        if (camp && camp.store.food >= .2 && unit.hp < unit.maxHp * .7) {
+          camp.store.food -= .2;
+          unit.hp = Math.min(unit.maxHp,unit.hp + 2.5);
+          return;
+        }
+        break;
+      }
+      case 'repair': {
+        const target = camp?.buildings.find(building => building.p === task.target);
+        const maxHp = structures[target?.type]?.hp;
+        if (!maxHp || !(target.hp < maxHp) || camp.store.wood < .4 || camp.store.stone < .2) break;
+        target.hp = Math.min(maxHp,target.hp + 5 * buildEffort(world,unit));
+        camp.store.wood -= .4;
+        camp.store.stone -= .2;
+        if (target.hp < maxHp) return;
         break;
       }
       case 'scout': {
@@ -1205,6 +1450,7 @@ body.on-start{overflow:hidden;background:#101c19}
 
   function birthRarity(world, a, b) {
     const weight = rarityFor(world);
+    weight[3] = weight[4] = 0;
     const total = a + b;
     weight[2] *= Math.min(0.96, 0.37 + total * 0.065);
     const commons = 10000 - weight.slice(2).reduce((sum, value) => sum + value, 0);
@@ -1215,8 +1461,32 @@ body.on-start{overflow:hidden;background:#101c19}
 
   function sibling(a, b) { return Boolean(a.parents && b.parents && a.parents[0] === b.parents[0] && a.parents[1] === b.parents[1]); }
 
+  function founderTrait(unit) {
+    const abilities = unit.card.abilities ?? [];
+    return abilities.includes('sweep') ? 'conquest' : abilities.some(id => root.ShanheAbilities?.ABILITIES[id]?.blueprint) ? 'craft' :
+      abilities.includes('summon') ? 'command' : unit.attrs[4] >= unit.attrs[0] && unit.attrs[4] >= unit.attrs[5] ? 'craft' :
+        unit.attrs[5] > unit.attrs[0] ? 'command' : 'conquest';
+  }
+
+  function inheritLineage(world,camp,child,parents) {
+    const ancestry = parent => parent.lineage ?? (parent.legend ? { trait:founderTrait(parent), founder:parent.id,
+      name:parent.card.name, generation:0 } : null);
+    const direct = parents.map(ancestry).filter(Boolean);
+    const roll = hash(world.seed + child.id * 17317 + camp.id * 117);
+    let inherited = direct.length && roll < .12 ? direct[Math.floor(roll / .12 * direct.length)] : null;
+    const relation = inherited ? '直系' : '部落传承';
+    if (!inherited && roll >= .12 && roll < .155) {
+      const founders = world.units.filter(unit => unit.camp === camp.id && unit.legend);
+      const founder = founders[Math.floor((roll - .12) / .035 * founders.length)];
+      if (founder) inherited = ancestry(founder);
+    }
+    if (!inherited) return;
+    child.lineage = { ...inherited, generation:inherited.generation + 1, relation };
+    if (inherited.trait === 'command') child.hp = child.maxHp = Math.round(child.maxHp * 1.08);
+  }
+
   function families(world, camp, people, need) {
-    const eligible = people.filter(unit => !unit.trip && !unit.guard && ageOf(world, unit) >= 18);
+    const eligible = people.filter(unit => !unit.trip && !unit.guard && !unit.marching && !unit.inCombat && ageOf(world, unit) >= 18);
     for (const adult of eligible) {
       const spouse = personAt(world, adult.spouse);
       if (spouse?.alive) continue;
@@ -1229,18 +1499,21 @@ body.on-start{overflow:hidden;background:#101c19}
       if (world.pairs.length <= 5) log(world, '家族', `${mother.card.name}和${father.card.name}结为伴侣。`, camp.p, mother.id);
     }
     if (beds(world, camp) <= people.length || camp.store.food < need * 1.25) return;
+    const present = new Map(eligible.map(unit => [unit.id,unit]));
     for (const pair of world.pairs) {
       if (pair.count >= 5 || dayOf(world) - pair.last < YEAR || dayOf(world) - pair.bonded < 2) continue;
-      const mother = eligible.find(unit => unit.id === pair.mother), father = eligible.find(unit => unit.id === pair.father);
+      const mother = present.get(pair.mother), father = present.get(pair.father);
       if (!mother || !father || mother.spouse !== father.id || !mother.home || !father.home) continue;
       if (random(world) > 0.47) continue;
       const card = makeCard(world, rollTier(world, birthRarity(world, mother.card.tier, father.card.tier)));
       const child = makeUnit(world, card, mother.home, [mother.id, father.id], camp.id);
+      inheritLineage(world,camp,child,[mother,father]);
       child.joinedDay = dayOf(world);
       pair.count++; pair.last = dayOf(world);
       world.milestones.births++;
       assignHomes(world, camp, members(world, camp));
-      log(world, '出生', `${card.name}出生在${camp.name}，父母是${mother.card.name}和${father.card.name}。`, child.p, child.id);
+      const lineage = child.lineage ? `传承了${child.lineage.name}的「${BLOODLINES[child.lineage.trait].name}」。` : '';
+      log(world, '出生', `${card.name}出生在${camp.name}，父母是${mother.card.name}和${father.card.name}。${lineage}`, child.p, child.id);
       return;
     }
   }
@@ -1367,11 +1640,13 @@ body.on-start{overflow:hidden;background:#101c19}
         count('连续安居',camp.stableDays,18);
         count('粮仓',buildingCount(camp,'granary'),1);
         count('运回仓库的铁件',camp.store.fittings ?? 0,3);
+        count('仓库粮木石铁合计',stockTotal(camp),Math.ceil(need * 1.5) + 9);
       } else if (tribe.level === 4) {
         count('全族定居人口',population.length,16);
         count('成年居民',adults,8);
         count('维持两日口粮和守卫（连续日）',camp.watchDays ?? 0,24);
         count('近 24 日的物资运输日',recentDeliveries(world,camp),2);
+        count('仓库粮木石铁合计',stockTotal(camp),Math.ceil(need * 2));
         checks.push(realGoal(world,'world5','部落 5 级的现实发展期'));
       } else {
         count('主聚落仓库内的黄金果',Number(Boolean(readyFruit(world,camp))),1);
@@ -1380,6 +1655,7 @@ body.on-start{overflow:hidden;background:#101c19}
       }
       return checks;
     }
+    count('定居人口',people.length,tribe.level === 1 ? 4 : 5);
     if (tribe.level === 1) {
       count('正式木屋',buildingCount(camp,'house'),2);
       count('农田',buildingCount(camp,'field'),2);
@@ -1392,8 +1668,11 @@ body.on-start{overflow:hidden;background:#101c19}
     }
     count(`留足 ${reserve} 份口粮后的余粮`,Math.max(0,camp.store.food - reserve),cost.food);
     count('可用木材',Math.max(0,camp.store.wood - woodCommitted),cost.wood);
+    count('仓库粮木石铁合计',stockTotal(camp),reserve + Object.values(cost).reduce((sum,value) => sum + value,0));
     return checks;
   }
+
+  function stockTotal(camp) { return camp.store.food + camp.store.wood + camp.store.stone + camp.store.iron; }
 
   function hideCoveredDeposits(world) {
     for (const camp of world.camps) {
@@ -1456,6 +1735,12 @@ body.on-start{overflow:hidden;background:#101c19}
     }
     tribe.level++;
     log(world,'部落升级',`${camp.name}部落自行升到 ${tribe.level} 级。`,camp.p,camp.leader);
+    if ((tribe.rewardedLevel ?? tribe.level - 1) < tribe.level) {
+      tribe.rewardedLevel = tribe.level;
+      const reward = 2 * tribe.level;
+      world.tickets += reward;
+      log(world,'里程碑奖励',`${camp.name}升到部落 ${tribe.level} 级，获得 ${reward} 抽。`,camp.p,camp.leader);
+    }
     if (tribe.level === 2 && !world.ironRevealed) {
       hideCoveredDeposits(world);
       world.ironRevealed = true;
@@ -1778,33 +2063,50 @@ body.on-start{overflow:hidden;background:#101c19}
     world.expeditions = remaining;
   }
 
-  function finishDay(world) {
-    for (let p = 0; p < world.map.stock.length; p++) {
-      if (world.map.resource[p] === RESOURCE.food || world.map.resource[p] === RESOURCE.wood) world.map.stock[p] = Math.min(world.map.capacity[p], world.map.stock[p] + (world.map.resource[p] === RESOURCE.food ? 0.65 : 0.42));
+  function renewStocks(world, onRecovered = null) {
+    const { stock, resource, capacity } = world.map;
+    for (let p = 0; p < stock.length; p++) {
+      const kind = resource[p];
+      if (kind !== RESOURCE.food && kind !== RESOURCE.wood) continue;
+      const before = stock[p];
+      stock[p] = Math.min(capacity[p], before + (kind === RESOURCE.food ? 0.65 : 0.42));
+      if (onRecovered && before < .65 && stock[p] >= .65) onRecovered(p);
     }
+  }
+
+  function growFields(world, camp, people) {
+    const irrigation = people.some(unit => !unit.trip && !unit.guard && ageOf(world,unit) >= 18 && has(unit,'渠田传习'));
+    for (const building of camp.buildings) if (building.type === 'field') {
+      building.crop = Math.min(13,building.crop + 4.3 * (irrigation ? 1.25 : 1));
+    }
+  }
+
+  function feedCamp(world, camp, people, portion = 1) {
+    const daily = camp.today;
+    for (const unit of people) {
+      const base = baseline(world, unit) * portion, extra = base * 0.3 * (unit.outsideTicks / DAY);
+      const trip = world.expeditions.find(item => item.id === unit.trip);
+      const consumption = base + extra;
+      const provisions = trip && (!trip.dest || trip.provisioned) ? trip : unit.guard;
+      const available = provisions ? provisions.food : camp.store.food;
+      const eaten = Math.min(available, consumption);
+      if (provisions) provisions.food -= eaten;
+      else camp.store.food -= eaten;
+      daily.usual += Math.min(base, eaten); daily.extra += Math.max(0, eaten - base);
+      unit.hungry = eaten >= consumption * 0.83 ? Math.max(0, unit.hungry - 2) : unit.hungry + 1;
+      unit.outsideTicks = 0;
+    }
+    camp.last = daily; camp.today = { gain: 0, usual: 0, extra: 0 };
+  }
+
+  function finishDay(world) {
+    renewStocks(world);
     for (const camp of world.camps) {
       const people = members(world, camp);
       if (!people.length) continue;
       const need = people.reduce((sum, unit) => sum + baseline(world, unit), 0);
-      const irrigation = people.some(unit => !unit.trip && !unit.guard && ageOf(world,unit) >= 18 && has(unit,'渠田传习'));
-      for (const building of camp.buildings) if (building.type === 'field') {
-        building.crop = Math.min(13,building.crop + 4.3 * (irrigation ? 1.25 : 1));
-      }
-      const daily = camp.today;
-      for (const unit of people) {
-        const base = baseline(world, unit), extra = base * 0.3 * (unit.outsideTicks / DAY);
-        const trip = world.expeditions.find(item => item.id === unit.trip);
-        const consumption = base + extra;
-        const provisions = trip && (!trip.dest || trip.provisioned) ? trip : unit.guard;
-        const available = provisions ? provisions.food : camp.store.food;
-        const eaten = Math.min(available, consumption);
-        if (provisions) provisions.food -= eaten;
-        else camp.store.food -= eaten;
-        daily.usual += Math.min(base, eaten); daily.extra += Math.max(0, eaten - base);
-        unit.hungry = eaten >= consumption * 0.83 ? Math.max(0, unit.hungry - 2) : unit.hungry + 1;
-        unit.outsideTicks = 0;
-      }
-      camp.last = daily; camp.today = { gain: 0, usual: 0, extra: 0 };
+      growFields(world,camp,people);
+      feedCamp(world,camp,people);
       const shortage = camp.store.food < need * 0.38;
       if (shortage && !camp.low && camp.formed && dayOf(world) > 8) log(world, '粮食', `${camp.name}的余粮吃紧，居民优先寻找食物。`, camp.p);
       camp.low = shortage;
@@ -1833,6 +2135,7 @@ body.on-start{overflow:hidden;background:#101c19}
       upgradeTribe(world,camp,residents);
       prospectIron(world,camp,residents);
       updateProject(world, camp, people, need);
+      staffCamp(world,camp,residents);
       departure(world, camp, people, need);
     }
     for (const unit of world.units) {
@@ -1842,11 +2145,20 @@ body.on-start{overflow:hidden;background:#101c19}
       if (unit.hp > 0 && ageOf(world, unit) < unit.ageLimit) continue;
       unit.alive = false;
       const camp = campAt(world, unit.camp);
-      if (camp?.project?.worker === unit.id) { camp.project.worker = null; if (unit.task?.materials && !camp.project.materials) camp.store.wood += structures[camp.project.type].cost; }
+      if (camp?.project?.worker === unit.id) releaseBuilder(camp,unit);
       unit.task = null;
       world.milestones.deaths++;
       log(world, '逝世', `${unit.card.name}${unit.hp <= 0 ? '因长期缺粮去世' : '走完了一生'}。`, unit.p, unit.id);
     }
+  }
+
+  function releaseBuilder(camp,unit) {
+    const build = camp.project;
+    build.worker = null;
+    if (!unit.task?.materials || build.materials) return;
+    const costs = structures[build.type];
+    camp.store.wood += costs.cost;
+    if (costs.stone) camp.store.stone += costs.stone;
   }
 
   function dispatchBorderGuard(world, seat, relation, target) {
@@ -1859,8 +2171,9 @@ body.on-start{overflow:hidden;background:#101c19}
     const candidates = adults.filter(unit => unit.id !== camp.leader && !unit.trip && !unit.guard && !unit.cargo &&
       unit.hp > unit.maxHp * .75 && (relation === FORD_GUARD
         ? canTravel(unit) && unit.task?.kind !== RESOURCE.food && unit.task?.type !== 'craft'
-        : ['', 'rest'].includes(unit.task?.type ?? '')));
-    candidates.sort((a,b) => b.attrs[0] - a.attrs[0] || a.id - b.id);
+        : ['', 'rest','wander','patrol'].includes(unit.task?.type ?? '') || unit.militia &&
+          camp.project?.worker !== unit.id && !['build','pickup','assistBuild','repair','craft','forge','forgeHaul','equip','returnTool'].includes(unit.task?.type)));
+    candidates.sort((a,b) => Number(Boolean(b.militia)) - Number(Boolean(a.militia)) || b.attrs[0] - a.attrs[0] || a.id - b.id);
     const limit = Math.min(3,Math.floor(adults.length / 4));
     const present = adults.filter(unit => unit.guard?.conflict === relation && !unit.guard.returning).length;
     for (const unit of candidates.slice(0,Math.max(0,limit - present))) {
@@ -2002,15 +2315,15 @@ body.on-start{overflow:hidden;background:#101c19}
       }
       if (pair.warUntil) {
         for (const seat of [a,b]) dispatchBorderGuard(world,seat,key,pair.target);
-        const guards = world.units.filter(unit => unit.alive && unit.guard?.conflict === key &&
-          !unit.guard.returning && distance(unit.p,pair.target) <= 2);
-        skirmish(world,guards,unit => unitTribe(world,unit),pair.target);
         continue;
       }
       if (pair.truceUntil > day || a.tribe.alliance && a.tribe.alliance === b.tribe.alliance) continue;
       const shared = sharedWork(world,workByTribe.get(a.id),workByTribe.get(b.id));
       const shortage = a.camp.low || b.camp.low;
-      pair.tension = clamp(pair.tension + (shared ? 4 + Number(shortage) * 2 : -2),0,100);
+      const border = world.level >= 3 && [a,b].every(seat => seat.people.length >= 10 && seat.tribe.level >= 3) &&
+        distance(a.camp.p,b.camp.p) <= 12 + Math.min(18,Math.floor((a.people.length + b.people.length) / 2));
+      const provoked = (pair.provokedUntil ?? 0) > day;
+      pair.tension = clamp(pair.tension + (shared ? 4 + Number(shortage) * 2 : border ? 2 + Number(shortage) : provoked ? 1 : -2),0,100);
       if (shared && pair.tension >= 18 && !pair.planUntil && !pair.disputed) {
         pair.target = shared.site;
         pair.resource = shared.kind;
@@ -2038,11 +2351,11 @@ body.on-start{overflow:hidden;background:#101c19}
         a.tribe.alliance = b.tribe.alliance = Math.min(a.id,b.id);
         log(world,'结盟',a.camp.name + '与' + b.camp.name + '缔结盟约。',a.camp.p);
       }
-      if (pair.planUntil && (!shared || pair.tension < 55)) {
+      if (pair.planUntil && ((!shared && !border && !provoked) || pair.tension < 55)) {
         pair.planUntil = null;
         log(world,'备战',a.camp.name + '与' + b.camp.name + '的争夺计划因资源争议消退而取消。',pair.target);
       }
-      const ready = established && [a,b].every(seat => seat.tribe.level >= 4 &&
+      const ready = provoked || established && [a,b].every(seat => seat.tribe.level >= (shared ? 4 : 3) &&
         seat.people.filter(unit => ageOf(world,unit) >= 18).length >= 4 &&
         seat.camp.store.food >= seat.people.reduce((n,unit) => n + baseline(world,unit),0) * 2 + 8);
       if (pair.planUntil && pair.planUntil <= day) {
@@ -2050,14 +2363,38 @@ body.on-start{overflow:hidden;background:#101c19}
         pair.highDays = 0;
         if (ready) {
           pair.warUntil = day + 10;
-          log(world,'开战',a.camp.name + '与' + b.camp.name + '为边界采集权交战。',pair.target);
+          pair.musterUntil = day + 2;
+          log(world,'开战',a.camp.name + '与' + b.camp.name + '宣战，已下达集结指令。',pair.target);
         } else log(world,'备战',a.camp.name + '与' + b.camp.name + '因补给不足取消交战。',pair.target);
-      } else if (!pair.planUntil && pair.highDays >= 10 && ready && shared) {
-        pair.target = shared.site;
+      } else if (!pair.planUntil && pair.highDays >= 10 && ready && (shared || border)) {
+        pair.target = shared?.site ?? borderTile(world,a.camp,b.camp);
+        if (pair.target == null) continue;
         pair.planUntil = day + 5;
         log(world,'备战',a.camp.name + '与' + b.camp.name + '为边界采集权开始备战。',pair.target);
       }
     }
+  }
+
+  function borderTile(world,first,second) {
+    const path = pathFrom(routes(world.map,first.p,40,second.p),first.p,second.p);
+    return path?.[Math.floor(path.length / 2)] ?? null;
+  }
+
+  function provokeWar(world,firstId,secondId) {
+    const first = campAt(world,firstId), second = campAt(world,secondId);
+    if (!first?.formed || !second?.formed || first.tribe === second.tribe || world.ford && oppositeBanks(first,second)) return '请选择两个可独立宣战的部落。';
+    const target = borderTile(world,first,second);
+    if (target == null || !members(world,first).length || !members(world,second).length) return '两部落之间没有可集结的边防路线。';
+    const tribes = [first.tribe,second.tribe].sort((a,b) => a - b);
+    const key = tribes.join(':');
+    const pair = world.relations[key] ??= { tribes, tension:0, highDays:0, peaceful:0 };
+    if (pair.warUntil || pair.planUntil) return '双方已在备战或交战。';
+    if (pair.truceUntil > dayOf(world)) return '双方仍处于停战期。';
+    const [a,b] = tribes.map(id => world.tribes[id]);
+    if (a.alliance && a.alliance === b.alliance) b.alliance = null;
+    Object.assign(pair,{ tension:78, provokedUntil:dayOf(world) + 18, planUntil:dayOf(world) + 3, target, unreachable:false });
+    log(world,'备战',`${first.name}与${second.name}受世界工具干预，开始集结。`,target);
+    return null;
   }
 
   function frontierChecks(world, camp, capital) {
@@ -2128,9 +2465,13 @@ body.on-start{overflow:hidden;background:#101c19}
 
   function diplomacyReport(world) {
     const day = dayOf(world);
-    return Object.values(world.relations).filter(pair => pair.tension >= 18 || pair.planUntil || pair.warUntil || pair.truceUntil > day)
-      .map(pair => ({ names: pair.tribes.map(id => tribeName(world,id)), p: pair.target ?? null, tension: pair.tension,
-        status: pair.warUntil ? '交战' : pair.planUntil ? '备战 · 剩 ' + (pair.planUntil - day) + ' 日' : pair.truceUntil > day ? '停战' : (borderResources[pair.resource] ?? '资源') + '争议' }));
+    return Object.values(world.relations).filter(pair => !pair.unreachable).map(pair => {
+      const [a,b] = pair.tribes.map(id => world.tribes[id]);
+      const stance = pair.warUntil || pair.tension >= 55 ? '敌对' : a?.alliance && a.alliance === b?.alliance ? '友好' : '中立';
+      return { names:pair.tribes.map(id => tribeName(world,id)), p:pair.target ?? null, tension:pair.tension, stance,
+        status:pair.warUntil ? (pair.musterUntil > day ? '交战 · 集结中' : '交战') : pair.planUntil ? '备战 · 剩 ' + (pair.planUntil - day) + ' 日' :
+          pair.truceUntil > day ? '停战' : pair.disputed ? (borderResources[pair.resource] ?? '资源') + '争议' : stance };
+    });
   }
 
   function fordReport(world) {
@@ -2332,6 +2673,7 @@ body.on-start{overflow:hidden;background:#101c19}
       if (!attacker.attackTarget || attacker.quarrel) continue;
       const target = personAt(world,attacker.attackTarget);
       if (!attacker.alive || !target?.alive) { resumeAfterAttack(world,attacker); continue; }
+      if (root.ShanheWorldConflict?.manualBattle(world,attacker,target)) continue;
       if (attacker.trip || target.trip || attacker.guard || target.guard || target.quarrel) continue;
       if (contact(attacker.p,target.p)) {
         beginQuarrel(world,attacker,target);
@@ -2759,11 +3101,16 @@ body.on-start{overflow:hidden;background:#101c19}
     function requireCount(description, current, target) {
       goals.push({ label: `${description} ${Math.min(current,target)}/${target}`, passed: current >= target });
     }
+    requireCount('全图在世人口',world.units.filter(unit => unit.alive).length,stage.population);
     requireCount('定居人口', residents.length, stage.population);
+    const yearDays = [5,45,66,90,102,114,126,144,162,180,198][level - 1];
+    requireCount(`世界年龄（每年 ${YEAR} 日）`,dayOf(world),yearDays);
+    const minimumTribe = [2,3,3,4,5,6,6,6,6,6,6][level - 1];
+    if (![1,2,4,6].includes(level)) requireCount('存续部落最高等级',activeSeats(world).reduce((highest,seat) => Math.max(highest,seat.tribe.level),0),minimumTribe);
     requireCount(`安居满 ${stage.days} 日的聚落`, stable.length, stage.sites);
     if (stage.developed) requireCount('有木屋且实际收获过农田的稳定聚落', developed.length, stage.developed);
-    if (level === 1) requireCount('达到二级的部落',Object.values(world.tribes).filter(tribe=>tribe.level >= 2).length,1);
-    if (level === 2) requireCount('达到三级的部落',Object.values(world.tribes).filter(tribe=>tribe.level >= 3).length,1);
+    if (level === 1) requireCount('达到二级的部落',activeSeats(world).filter(seat=>seat.tribe.level >= 2).length,1);
+    if (level === 2) requireCount('达到三级的部落',activeSeats(world).filter(seat=>seat.tribe.level >= 3).length,1);
     if (level === 4) requireCount('存续的四级部落',activeSeats(world).filter(seat=>seat.tribe.level >= 4).length,1);
     if (level === 6) requireCount('存续的六级部落',activeSeats(world).filter(seat=>seat.tribe.level >= 6).length,1);
     if (stage.births) requireCount('累计自然出生', world.milestones.births, stage.births);
@@ -2801,10 +3148,20 @@ body.on-start{overflow:hidden;background:#101c19}
       for (const unit of world.units) if (unit.alive) unit.previous = unit.p;
       advanceQuarrels(world);
       const pursuing = advanceAttackOrders(world);
+      for (const unit of world.units) if (unit.inCombat || unit.marching) unit.inCombat = unit.marching = false;
+      const fighters = root.ShanheWorldConflict?.tick(world) ?? new Set();
+      const ranges = new Map(world.camps.map(camp => [camp.id,foodRange(camp,members(world,camp))]));
       for (const unit of world.units) if (unit.alive) {
-        if (!unit.quarrel && !pursuing.has(unit.id)) taskTick(world,unit);
+        if (fighters.has(unit.id)) unit.rejoinTask ??= unit.previous;
+        else if (!unit.quarrel && !pursuing.has(unit.id)) {
+          if (unit.rejoinTask != null) {
+            resumeTaskAfterFight(world,unit,unit.rejoinTask);
+            unit.rejoinTask = null;
+          }
+          taskTick(world,unit);
+        }
         const camp = campAt(world, unit.camp);
-        if (camp && distance(camp.p, unit.p) > foodRange(camp, members(world, camp))) unit.outsideTicks++;
+        if (camp && distance(camp.p, unit.p) > ranges.get(camp.id)) unit.outsideTicks++;
       }
       const newDay = world.tick % DAY === 0;
       if (newDay) {
@@ -2812,6 +3169,7 @@ body.on-start{overflow:hidden;background:#101c19}
         finishDay(world);
         if (world.ford) fordDay(world);
         diplomacyDay(world);
+        root.ShanheWorldConflict?.pressureDay(world);
         if (world.level >= 3) supplyDay(world);
         frontierDay(world);
       }
@@ -2859,6 +3217,10 @@ body.on-start{overflow:hidden;background:#101c19}
     world.fruits ??= [];
     world.relations ??= {};
     world.quarrels ??= [];
+    world.raids ??= [];
+    world.recruits ??= [];
+    world.warClock ??= 0;
+    for (const unit of world.units) makeFounder(unit,true);
     const savedClock = world.calendar;
     const validStamp = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
     world.calendar = {
@@ -2897,11 +3259,13 @@ body.on-start{overflow:hidden;background:#101c19}
   }
 
   const actionNames = { join:'前往营地', pioneer:'寻找落脚地', pickup:'取建造木料', build:'建造', rest:'歇息', travel:'外出拓荒', scout:'踏勘边地', reportSurvey:'回营报信', equip:'领取石器', craft:'制作石器', returnTool:'归还石器',
-    helpWood:'给伐木者搭手',
+    helpWood:'给伐木者搭手', assistBuild:'协助搭建防御工事', patrol:'巡逻领地', wander:'在村边散步', repair:'维修防御工事',
     forge:'锻造铁件', forgeHaul:'运铁件回仓', guard:'争夺黄金之树', fruit:'运送黄金果' };
   function describe(unit) {
     if (!unit.alive) return '已逝';
     if (unit.quarrel) return unit.attackTarget ? '执行攻击指令' : '正在交手';
+    if (unit.inCombat) return '正在交战';
+    if (unit.marching) return '集结推进';
     if (unit.attackTarget) return '正在接近攻击目标';
     if (unit.task?.type==='withdraw') return '受伤退回聚落';
     if (unit.guard?.returning) return '守卫回营';
@@ -2940,7 +3304,14 @@ body.on-start{overflow:hidden;background:#101c19}
     ageOf, distance, hash, isWalkable, create, draw, deploy, advance, members, reportCamp, personAt, beds, houseCapacity,
     support, describe, rarityFor, birthRarity, milestonesFor, campWorldChecks, serialize, restore, foodRange, tribeOf, leaderOf, upgradeChecks, industryHint, settlementHint, openPack,
     treeReport, treeContains, diplomacyReport, routeReport, frontierReport, surveyReport, personWork, fordReport, fordLandings, cardOdds, cardRank, cardHistory, observeTime, REAL_HOUR,
-    validCardTemplate, createDefaultCardCatalog, cardCatalog, commandAttack, stopAttack };
+    validCardTemplate, createDefaultCardCatalog, cardCatalog, commandAttack, stopAttack, workNeeds, provokeWar, BLOODLINES,
+    settlementSim: { routes, order, gatherSpot, buildingPlot, makeCamp, makeUnit, taskTick, buildEffort, renewStocks, growFields, feedCamp, releaseBuilder, log, random, inheritLineage } };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    require('./combat-sim.js');
+    require('./battle-abilities.js');
+    require('./world-conflict.js');
+  }
 })(globalThis);
 
 </script>
@@ -2959,6 +3330,1545 @@ body.on-start{overflow:hidden;background:#101c19}
 (function (root) {
   'use strict';
 
+  const STEP = 1 / 60;
+  const ARENA = Object.freeze({ width: 64, height: 36, riverHalfWidth: 2, fordHalfHeight: 10 });
+  const WEAPONS = Object.freeze({
+    sword: Object.freeze({ damageRange: .8, range: 1.4, targets: 1 }),
+    spear: Object.freeze({ damageRange: .7, range: 2.2, targets: 1 }),
+    hammer: Object.freeze({ damageRange: .1, range: 1.5, targets: 3 }),
+    bow: Object.freeze({ damageRange: .6, range: 9, targets: 1 })
+  });
+  const RANK = { 0: [.62, .66, .94, .72], 1: [.78, .83, 1.02, .88], 2: [1, 1, 1, 1], 3: [1.26, 1.23, 1.14, 1.22], 4: [1.68, 1.53, 1.30, 1.47] };
+  const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+  const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+  const gapTo = (a, b) => Math.max(0, distance(a, b) - (b.radius ?? 0));
+  const direction = (dx, dy, fallback = [1, 0]) => {
+    const length = Math.hypot(dx, dy);
+    return length > 1e-8 ? [dx / length, dy / length] : fallback;
+  };
+
+  function separation(a,b,radius) {
+    const dx = a.x - b.x, dy = a.y - b.y;
+    if (Math.abs(dx) >= radius || Math.abs(dy) >= radius) return null;
+    const gap = Math.hypot(dx,dy);
+    if (gap >= radius) return null;
+    const [x,y] = direction(dx,dy,[0,a.index < b.index ? -1 : 1]);
+    return [x * (radius - gap),y * (radius - gap)];
+  }
+
+  function combatProfile(card) {
+    const [strength, vitality, agility, intellect, gathering, command] = card.base;
+    const hasSkill = (...names) => names.some(name => card.skills.includes(name));
+    const hasTemper = (...names) => names.some(name => card.temper.includes(name));
+    const roles = [
+      ['sword', .65 * strength + .35 * agility + .25 * intellect + .25 * command + 2 + Number(hasTemper('勇敢', '冒险'))],
+      ['spear', .35 * strength + .85 * command + .3 * agility + 2 * Number(hasTemper('忠诚', '沉着'))],
+      ['hammer', .55 * strength + .68 * vitality + .2 * gathering + 1.5 * Number(hasSkill('耐劳', '巧居')) + Number(hasTemper('好战', '坚忍'))],
+      ['bow', .62 * agility + .49 * intellect + .22 * gathering + 1.5 * Number(hasSkill('巧手', '识果')) + Number(hasTemper('谨慎', '独处'))]
+    ];
+    const [preferredWeapon] = roles.reduce((best, role) => role[1] > best[1] ? role : best);
+    const weapon = preferredWeapon === 'bow' && card.abilities?.includes('sweep') ? 'sword' : preferredWeapon;
+    const [health, power, cadence, stamina] = RANK[card.tier] ?? RANK[2];
+    return {
+      weapon,
+      maxHp: Math.round((65 + 7 * vitality) * health),
+      maxDamage: (13 + 1.75 * strength + .4 * command) * power,
+      attackSpeed: (.83 + .034 * agility) * cadence * { sword: 1.09, spear: .97, hammer: .79, bow: .88 }[weapon],
+      maxStamina: (44 + 2 * vitality + 1.4 * agility + .6 * gathering) * stamina,
+      speed: 4.9 + .14 * agility - (weapon === 'hammer' ? .6 : 0),
+      armor: clamp(.04 + .016 * vitality + (weapon === 'hammer' ? .08 : 0), 0, .99),
+      weight: (.8 + .087 * vitality + (weapon === 'hammer' ? .26 : 0)) *
+        (card.abilities?.reduce((factor,id) => factor * (root.ShanheAbilities?.ABILITIES[id]?.weightFactor ?? 1),1) ?? 1),
+      critChance: clamp(.05 + .007 * agility + .003 * intellect, 0, .3),
+      actionChance: clamp(.2 + .007 * agility + .004 * strength, .2, .6),
+      spread: Math.max(.035, .14 - .006 * intellect - .003 * agility)
+    };
+  }
+
+  function calculateDamage(maxDamage, damageRange, armor, critical, roll) {
+    const raw = critical ? maxDamage * 2 : maxDamage * (damageRange + (1 - damageRange) * roll);
+    return Math.max(1, Math.floor(raw * (1 - clamp(armor, 0, .99))));
+  }
+
+  // Earliest arrow contact along a segment, including a shot starting inside the hit circle.
+  function contact(arrow, dx, dy, target) {
+    const x = arrow.x - target.x, y = arrow.y - target.y;
+    const c = x * x + y * y - (target.radius ?? .68) ** 2;
+    if (c <= 0) return 0;
+    const a = dx * dx + dy * dy, b = x * dx + y * dy;
+    const discriminant = b * b - a * c;
+    if (!a || b >= 0 || discriminant < 0) return Infinity;
+    const t = (-b - Math.sqrt(discriminant)) / a;
+    return t <= 1 ? t : Infinity;
+  }
+
+  class RealtimeBattleSim {
+    constructor(rosters, { random = Math.random, arena = ARENA } = {}) {
+      this.random = random;
+      this.arena = arena;
+      this.elapsed = 0;
+      this.events = [];
+      this.projectiles = [];
+      this.teams = rosters.map(() => []);
+      this.units = [];
+      this.alive = rosters.map(() => 0);
+      this.nextUnit = 0;
+      for (const [team, cards] of rosters.entries()) for (const [index, card] of cards.entries()) {
+        const depth = Math.floor(index / 5);
+        const x = 16 - depth * 2.45 - (combatProfile(card).weapon === 'bow' ? 1 : 0);
+        this.addUnit(card, team, team === 0 ? x : arena.width - x, 5 + (index % 5) * 6.5 + (depth - 1) * 1.65);
+      }
+      this.updateResult();
+    }
+
+    addUnit(card, team, x, y) {
+      const profile = combatProfile(card);
+      const index = this.nextUnit++;
+      const unit = {
+        ...profile, id: `${team}:${index}`, card, team, index, x, y,
+        vx: 0, vy: 0, knockX: 0, knockY: 0, moveX: 0, moveY: 0, facing: team ? -1 : 1,
+        hp: profile.maxHp, stamina: profile.maxStamina, attackCooldown: 0,
+        actionCooldown: 0, motion: 0, stun: 0, hitAt: -Infinity, fallenAt: -Infinity, stride: 0
+      };
+      this.teams[team].push(unit);
+      this.units.push(unit);
+      this.alive[team]++;
+      return unit;
+    }
+
+    updateResult() {
+      const [player, computer] = this.alive;
+      this.result = player && computer ? null : player ? 'player' : computer ? 'computer' : 'draw';
+    }
+
+    emit(type, data) {
+      this.events.push({ type, time: this.elapsed, ...data });
+    }
+
+    act(unit, cost) {
+      if (unit.stun || unit.actionCooldown || unit.stamina < cost) return false;
+      const success = this.random() < unit.actionChance;
+      unit.actionCooldown = success ? .7 : .25;
+      if (success) unit.stamina -= cost;
+      return success;
+    }
+
+    nearest(unit, enemies) {
+      let closest = null, best = Infinity;
+      for (const enemy of enemies) {
+        const gap = gapTo(unit, enemy);
+        if (gap < best) [closest, best] = [enemy, gap];
+      }
+      return [closest, best];
+    }
+
+    movement(unit, teams) {
+      const [target, gap] = this.nearest(unit, this.opponentsOf(unit,teams));
+      return { goal: target, target, gap, reach: WEAPONS[unit.weapon].range * .94 };
+    }
+
+    attackTarget(unit, teams) { return this.nearest(unit, this.opponentsOf(unit,teams)); }
+    opponentsOf(unit, teams) { return teams[1 - unit.team]; }
+    hostile(source, target) { return source.team !== target.team; }
+    neighborsOf(unit, living) { return living; }
+    canMove(unit, x, y) { return true; }
+    warActive() { return true; }
+    beginTick() {}
+    endTick(living) {}
+    arrowTargets(living) { return living; }
+    onDeath(unit, source) {}
+
+    terrainPace(unit) {
+      const { width, height, riverHalfWidth, fordHalfHeight } = this.arena;
+      return Math.abs(unit.x - width / 2) < riverHalfWidth && Math.abs(unit.y - height / 2) > fordHalfHeight ? .67 : 1;
+    }
+
+    steer(unit, { goal, target, gap, reach }, living) {
+      let vx = 0, vy = 0;
+      if (!unit.stun && goal) {
+        const [x, y] = direction(goal.x - unit.x, goal.y - unit.y);
+        if (Math.abs(x) > .05) unit.facing = Math.sign(x);
+        const bow = unit.weapon === 'bow';
+        if (target && unit.motion === 0 && !bow && gap > 3 && this.act(unit, 19)) {
+          this.moveAction(unit, 'dash', x, y, 12, .19);
+        } else if (target && unit.motion === 0 && bow && unit.attackCooldown > 0 && gap < 2.8 && this.act(unit, 16)) {
+          this.moveAction(unit, 'backstep', -x, -y, 8.5, .21);
+        }
+        if (distance(unit, goal) > reach + (goal === target ? (target.radius ?? 0) : 0)) [vx, vy] = [x * unit.speed, y * unit.speed];
+        if (unit.motion > 0) [vx, vy] = [unit.moveX, unit.moveY];
+      } else if (!unit.stun && unit.motion > 0) {
+        [vx, vy] = [unit.moveX, unit.moveY];
+      }
+
+      for (const other of this.neighborsOf(unit, living)) {
+        if (other === unit) continue;
+        const force = separation(unit,other,1.12);
+        if (!force) continue;
+        vx += force[0] * 4.5;
+        vy += force[1] * 4.5;
+      }
+      const pace = this.terrainPace(unit) * (unit.speedFactor ?? 1);
+      unit.vx = vx * pace + unit.knockX;
+      unit.vy = vy * pace + unit.knockY;
+    }
+
+    moveAction(unit, type, x, y, speed, time) {
+      Object.assign(unit, { moveX: x * speed, moveY: y * speed, motion: time });
+      this.emit(type, { unit, x: unit.x, y: unit.y });
+    }
+
+    integrate(unit) {
+      let x = clamp(unit.x + unit.vx * STEP, 1, this.arena.width - 1);
+      let y = clamp(unit.y + unit.vy * STEP, 1, this.arena.height - 1);
+      if (!this.canMove(unit,x,y)) {
+        if (this.canMove(unit,x,unit.y)) y = unit.y;
+        else if (this.canMove(unit,unit.x,y)) x = unit.x;
+        else [x,y] = [unit.x,unit.y];
+      }
+      unit.stride += Math.hypot(x - unit.x, y - unit.y) * 1.6;
+      [unit.x, unit.y] = [x, y];
+      unit.knockX *= .87;
+      unit.knockY *= .87;
+    }
+
+    launch(unit, target) {
+      const angle = Math.atan2(target.y - unit.y, target.x - unit.x) + (this.random() * 2 - 1) * unit.spread;
+      const dx = Math.cos(angle), dy = Math.sin(angle);
+      const length = distance(unit, target) + .45;
+      this.projectiles.push({ source: unit, x: unit.x, y: unit.y, dx, dy, traveled: 0, length, speed: 24, reflections: 0, missed: new Set() });
+      unit.knockX -= dx * 2.2;
+      unit.knockY -= dy * 2.2;
+      this.emit('shot', { unit });
+    }
+
+    strike(source, target, dx, dy, arrow = null) {
+      if (!target.hp) return 'spent';
+      // Give each eligible response its own roll, with a shared cost/cooldown on success.
+      if (!target.stun && !target.actionCooldown && !target.motion) {
+        let defense;
+        if (arrow && arrow.reflections < 2 && target.weapon !== 'bow' && target.stamina >= 24 && this.random() < target.actionChance) {
+          defense = 'parry';
+          target.stamina -= 24;
+        } else if (arrow && target.stamina >= 16 && this.random() < target.actionChance) {
+          defense = 'block';
+          target.stamina -= 16;
+        } else if (target.stamina >= 13 && this.random() < target.actionChance) {
+          defense = 'dodge';
+          target.stamina -= 13;
+          const side = this.random() < .5 ? -1 : 1;
+          this.moveAction(target, 'dodge', -dy * side, dx * side, 9, .17);
+        }
+        if (defense) {
+          target.actionCooldown = .65;
+          if (defense !== 'dodge') this.emit(defense, { unit: target, x: target.x, y: target.y });
+          return defense;
+        }
+      }
+
+      const critical = this.random() < source.critChance;
+      const weapon = WEAPONS[arrow ? 'bow' : source.weapon];
+      const damage = calculateDamage(arrow?.power ?? source.maxDamage, weapon.damageRange, target.armor, critical, critical ? 0 : this.random());
+      const force = (arrow ? 5 : (source.weapon === 'hammer' ? 15 : 9) * (source.meleeKnockbackFactor ?? 1)) * (critical ? 1.3 : 1) / target.weight;
+      this.applyDamage(source, target, damage, dx, dy, force, critical);
+      if (target.hp && !arrow && source.weapon === 'hammer' && this.random() < .2) {
+        target.stun = 1.2;
+        target.motion = 0;
+      }
+      return 'hit';
+    }
+
+    applyDamage(source, target, damage, dx, dy, force, critical = false) {
+      if (!target.hp) return;
+      target.hp = Math.max(0, target.hp - damage);
+      target.hitAt = this.elapsed;
+      target.knockX += dx * force;
+      target.knockY += dy * force;
+      this.emit('hit', { unit: target, x: target.x, y: target.y, dx, dy, damage, critical });
+      if (!target.hp) {
+        target.fallenAt = this.elapsed;
+        this.alive[target.team]--;
+        this.onDeath(target, source);
+        this.emit('death', { unit: target, source });
+      }
+    }
+
+    advanceArrows(living) {
+      this.projectiles = this.projectiles.filter(arrow => {
+        const step = Math.min(arrow.speed * STEP, arrow.length - arrow.traveled);
+        const dx = arrow.dx * step, dy = arrow.dy * step;
+        let hit = null, first = Infinity;
+        for (const target of living) {
+          if (!target.hp || !this.hostile(arrow.source,target) || arrow.missed.has(target)) continue;
+          const t = contact(arrow, dx, dy, target);
+          if (t < first) [hit, first] = [target, t];
+        }
+        const fraction = hit ? first : 1;
+        arrow.x += dx * fraction;
+        arrow.y += dy * fraction;
+        arrow.traveled += step * fraction;
+        if (hit) {
+          const outcome = this.strike(arrow.source, hit, arrow.dx, arrow.dy, arrow);
+          if (outcome === 'parry') {
+            const [dx, dy] = direction(arrow.source.x - hit.x, arrow.source.y - hit.y, [-arrow.dx, -arrow.dy]);
+            arrow.power ??= arrow.source.maxDamage;
+            Object.assign(arrow, { source: hit, dx, dy, traveled: 0, length: WEAPONS.bow.range, reflections: arrow.reflections + 1 });
+            arrow.missed.clear();
+            return true;
+          }
+          if (outcome !== 'dodge') {
+            const angle = Math.atan2(arrow.dy, arrow.dx) + (outcome === 'block' ? 1.45 : 0);
+            this.emit('arrowEnd', { x: arrow.x, y: arrow.y, angle, blocked: outcome === 'block' });
+            return false;
+          }
+          // Let the missed shot travel through the dodger's previous position.
+          arrow.missed.add(hit);
+        }
+        if (arrow.traveled + 1e-8 < arrow.length && arrow.x >= 1 && arrow.x <= this.arena.width - 1 && arrow.y >= 1 && arrow.y <= this.arena.height - 1) return true;
+        this.emit('arrowEnd', { x: arrow.x, y: arrow.y, angle: Math.atan2(arrow.dy, arrow.dx) });
+        return false;
+      });
+    }
+
+    step() {
+      this.events = [];
+      if (this.result) return this.events;
+      this.elapsed += STEP;
+      this.beginTick();
+      const teams = this.teams.map(team => team.filter(unit => unit.hp));
+      const living = teams.flat();
+      for (const unit of living) {
+        for (const timer of ['attackCooldown', 'actionCooldown', 'motion', 'stun']) {
+          unit[timer] = Math.max(0, unit[timer] - STEP * (timer === 'attackCooldown' ? unit.speedFactor ?? 1 : 1));
+        }
+        unit.stamina = Math.min(unit.maxStamina, unit.stamina + STEP * (6 + unit.maxStamina * .06));
+        this.steer(unit, this.movement(unit,teams), living);
+      }
+      for (const unit of living) this.integrate(unit);
+      if (!this.warActive()) return this.events;
+
+      // Collect actions before resolving any hits so both sides can strike on the same tick.
+      const melee = [];
+      for (const unit of living) {
+        if (unit.attackCooldown || unit.stun || unit.motion) continue;
+        const [target, gap] = this.attackTarget(unit,teams);
+        const weapon = WEAPONS[unit.weapon];
+        if (!target || gap > weapon.range) {
+          if (unit.windupAt <= this.elapsed) unit.windupAt = null;
+          continue;
+        }
+        if (unit.windupDuration) {
+          if (unit.windupAt == null) {
+            unit.windupAt = this.elapsed + unit.windupDuration;
+            this.emit('windup',{ unit, x:unit.x, y:unit.y });
+            continue;
+          }
+          if (this.elapsed < unit.windupAt) continue;
+          unit.windupAt = null;
+        }
+        unit.attackCooldown = 1 / clamp(unit.attackSpeed, .5, 10);
+        const [dx, dy] = direction(target.x - unit.x, target.y - unit.y, [unit.facing, 0]);
+        if (unit.weapon === 'bow') {
+          this.launch(unit, target);
+          continue;
+        }
+        this.emit('slash', { unit, x: unit.x, y: unit.y, angle: Math.atan2(dy, dx) });
+        const inSweep = weapon.targets > 1 ? this.opponentsOf(unit,teams).filter(enemy => enemy !== target && distance(unit, enemy) <= weapon.range &&
+          (enemy.x - unit.x) * dx + (enemy.y - unit.y) * dy >= -.15) : [];
+        inSweep.sort((a, b) => distance(unit, a) - distance(unit, b));
+        for (const victim of [target, ...inSweep.slice(0, weapon.targets - 1)]) {
+          const [x, y] = direction(victim.x - unit.x, victim.y - unit.y, [dx, dy]);
+          melee.push([unit, victim, x, y]);
+        }
+      }
+      for (const hit of melee) this.strike(...hit);
+      this.advanceArrows(this.arrowTargets(living));
+      this.endTick(living);
+      this.updateResult();
+      if (this.result) {
+        for (const arrow of this.projectiles) this.emit('arrowEnd', { x: arrow.x, y: arrow.y, angle: Math.atan2(arrow.dy, arrow.dx) });
+        this.projectiles = [];
+      }
+      return this.events;
+    }
+  }
+
+  root.ShanheCombat = { RealtimeBattleSim, STEP, WEAPONS, combatProfile, calculateDamage, distance, gapTo, direction, separation };
+})(globalThis);
+
+</script>
+<script>
+(function (root) {
+  'use strict';
+
+  const S = root.Shanhe;
+  const { WIDTH, HEIGHT, T, RESOURCE: R } = S;
+  const midpoint = WIDTH / 2;
+  const centers = [S.index(18,43), S.index(WIDTH - 19,43)];
+  const tile = (x, y) => S.index(x, y);
+  const mirror = (p, team) => team ? tile(WIDTH - 1 - S.xOf(p), S.yOf(p)) : p;
+  const ellipse = (x, y, a, b, rx, ry) => Math.hypot((x - a) / rx, (y - b) / ry);
+  const lane = (y, staging, bastion) => ({ gate: tile(midpoint - 1,y), staging: tile(...staging), bastion: tile(...bastion) });
+
+  function riverValley(x, y, seed) {
+    const edge = 57 + 1.5 * Math.sin((y + seed % 19) / 9);
+    const crossing = [22, 43, 63].some(at => Math.abs(y - at) <= 2);
+    if (x >= edge) return crossing ? T.ford : x < edge + .9 ? T.ford : T.sea;
+    const hill = ellipse(x,y,44,32,9,7) < 1 || ellipse(x,y,48,53,7,6) < 1;
+    if (hill && S.hash(seed + tile(x,y) * 21) > .82) return T.rock;
+    return hill ? T.meadow : S.hash(seed + tile(Math.floor(x / 4),Math.floor(y / 4)) * 97) > .72 ? T.forest : T.grass;
+  }
+
+  function twinIsles(x, y, seed) {
+    if ([26,59].some(at => Math.abs(y - at) <= 2) && x >= 40) return T.ford;
+    const radius = ellipse(x,y,27,43,27,36) + Math.sin((y + seed % 23) / 5) * .06;
+    if (radius > 1.08) return T.sea;
+    if (radius > 1) return x > 42 ? T.sea : T.ford;
+    if (radius > .90) return T.sand;
+    return S.hash(seed + tile(Math.floor(x / 5),Math.floor(y / 4)) * 79) > .56 ? T.forest : T.grass;
+  }
+
+  function rainforest(x, y, seed) {
+    const bend = Math.sin((midpoint - 1 - x) / 7) * 4 + Math.sin((midpoint - 1 - x) / 15) * 2;
+    const clearing = [22,43,64].some((at,i) => Math.abs(y - at - (i === 1 ? -bend : bend)) < 2.15);
+    if (clearing || ellipse(x,y,20,43,10,12) < 1) return T.meadow;
+    const gulch = 35 + 3.4 * Math.sin(y / 7 + (seed % 11) / 7);
+    if (Math.abs(x - gulch) < 1.2 || ellipse(x,y,54,33,5,5) < 1 && y > 31) return T.rock;
+    return S.hash(seed + tile(Math.floor(x / 3),Math.floor(y / 3)) * 77) > .09 ? T.forest : T.grass;
+  }
+
+  function deposits({ x, y, type, roll, id }) {
+    if (type === T.rock || type < T.grass || Math.hypot(x - 18, y - 43) < 5) return 0;
+    const local = Math.hypot(x - 18,y - 43) < 19;
+    const upland = id === 'river' && x > 33 && x < 54;
+    if (type === T.forest && roll < (id === 'rainforest' ? .76 : .52)) return R.wood;
+    if (roll > .96 && (local || upland)) return R.stone;
+    if (roll > .927 && (local || upland)) return R.iron;
+    if (roll > .83 && (local || type === T.meadow)) return R.food;
+    return 0;
+  }
+
+  const ARENA_MAPS = {
+    river: {
+      name: '平原河谷', description: '三条浅河渡口通向开阔高地，正面交锋与侧翼推进可以同时展开。',
+      tags: ['plains', 'river'], terrain: riverValley, resources: deposits, capitals: centers,
+      routes: [lane(22,[40,24],[50,22]), lane(43,[40,43],[50,43]), lane(63,[40,61],[50,63])]
+    },
+    islands: {
+      name: '双岛海域', description: '海水分隔两座大岛，南北两条浅滩承担陆军通行，岛岸适合交叉火力。',
+      tags: ['island', 'water'], terrain: twinIsles, resources: deposits, capitals: centers,
+      routes: [lane(26,[35,28],[41,29]), lane(59,[35,57],[41,56])]
+    },
+    rainforest: {
+      name: '苍翠雨林', description: '密林降低部队视野与移速，岩脊间的三条弯曲空地提供侧翼路线。',
+      tags: ['forest', 'rainforest'], terrain: rainforest, resources: deposits, capitals: centers,
+      routes: [lane(22,[40,25],[48,22]), lane(43,[40,41],[48,43]), lane(64,[40,65],[48,64])]
+    }
+  };
+
+  function generate(id, seed) {
+    const template = ARENA_MAPS[id];
+    const { capitals, routes } = template;
+    const length = WIDTH * HEIGHT;
+    const data = { tiles: new Uint8Array(length), resource: new Uint8Array(length), capacity: new Uint8Array(length),
+      stock: new Float32Array(length), coast: new Float32Array(length), deposits: [] };
+    const sites = { depot: tile(14,47), barracks: tile(23,47) };
+    const cleared = [capitals[0], ...Object.values(sites), ...routes.flatMap(route => [route.staging, route.bastion])];
+    const reserve = [[13,39,R.wood],[13,42,R.wood],[23,36,R.wood],[23,40,R.stone],[22,45,R.stone],
+      [18,37,R.food],[14,44,R.food],[18,48,R.food],[19,36,R.iron]];
+    const reserveAt = new Map(reserve.map(([x,y,kind]) => [tile(x,y),kind]));
+    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < midpoint; x++) {
+      const a = tile(x,y);
+      const inSite = cleared.some(site => S.distance(site,a) < 1.6);
+      let type = template.terrain(x,y,seed);
+      if (inSite && (type !== T.ford || x < 41)) type = T.meadow;
+      const forced = reserveAt.get(a);
+      if (forced) type = forced === R.wood ? T.forest : T.meadow;
+      const roll = S.hash(seed + a * 293);
+      const kind = forced ?? (inSite ? 0 : template.resources({ x,y,type,roll,id }));
+      const stock = kind ? ({ [R.food]: 18, [R.wood]: 23, [R.stone]: 28, [R.iron]: 21 }[kind] + Math.floor(roll * 8)) : 0;
+      for (const p of [a, mirror(a,1)]) {
+        data.tiles[p] = type;
+        data.resource[p] = kind;
+        data.stock[p] = data.capacity[p] = stock;
+        data.coast[p] = type === T.sea ? -.25 : .3;
+        if (kind >= R.stone) data.deposits.push(p);
+      }
+    }
+    return { id, template, seed, width: WIDTH, height: HEIGHT, data, sites, capitals, routes };
+  }
+
+  root.ShanheArenaMaps = { ARENA_MAPS, generate, mirror };
+})(globalThis);
+
+</script>
+<script>
+(function (root) {
+  'use strict';
+
+  const { RealtimeBattleSim, STEP, distance, gapTo, direction, calculateDamage } = root.ShanheCombat;
+  const { ABILITIES, DEFENSES } = root.ShanheAbilities;
+  const eliteCard = { name: '精锐部曲', tier: 1, base: [8,8,8,4,3,8], caps: [13,13,13,10,9,12], skills: [], temper: ['忠诚'] };
+  const actions = {
+    sweep: (battle, unit, living) => battle.trySweep(unit,living),
+    summon: (battle, unit) => battle.trySummon(unit)
+  };
+
+  class AbilityCombatSim extends RealtimeBattleSim {
+    constructor(rosters, options) {
+      super(rosters,options);
+      this.shells = [];
+      this.structures = [];
+    }
+
+    tickAbilities(trigger, living) {
+      for (const unit of living) if (unit.hp && !unit.stun && unit.abilities) {
+        for (const id of unit.abilities) if (ABILITIES[id].trigger === trigger) actions[id](this,unit,living);
+      }
+    }
+
+    summonRoster(unit) { return this.units.filter(other => other.hp && other.team === unit.team && other.role === 'elite'); }
+    canSummon(unit) { return true; }
+    spawnElite(caster, ordinal) {}
+
+    trySummon(unit) {
+      if (this.elapsed < (unit.abilityReady.summon ?? 0) || !this.canSummon(unit)) return;
+      const spec = ABILITIES.summon;
+      const present = this.summonRoster(unit);
+      const existing = present.filter(other => other.caster === unit).length;
+      const count = Math.min(spec.count - existing,spec.teamLimit - present.length);
+      if (count < 6) return;
+      for (let i = 0; i < count; i++) this.spawnElite(unit,i);
+      unit.abilityReady.summon = this.elapsed + spec.cooldown;
+      this.emit('summon',{ unit, x:unit.x,y:unit.y });
+    }
+
+    trySweep(unit, living) {
+      const spec = ABILITIES.sweep;
+      if (this.elapsed < (unit.abilityReady.sweep ?? 0)) return;
+      const enemies = living.filter(target => target.hp && this.hostile(unit,target) && distance(unit,target) <= spec.radius && this.landBetween(unit,target));
+      if (!enemies.length) return;
+      unit.abilityReady.sweep = this.elapsed + spec.cooldown;
+      this.emit('sweep',{ unit, x:unit.x,y:unit.y,radius:spec.radius });
+      for (const target of enemies) {
+        const [dx,dy] = direction(target.x - unit.x,target.y - unit.y);
+        const power = unit.maxDamage * (target.role === 'core' ? 1.28 : 1.95);
+        const damage = calculateDamage(power,1,target.armor,false,0);
+        this.applyDamage(unit,target,damage,dx,dy,25 / target.weight,true);
+        if (target.hp) target.stun = Math.max(target.stun,.32);
+      }
+    }
+
+    auraFactor(unit, auras) {
+      let multiplier = 1;
+      for (const tower of auras) {
+        const { range, factor } = DEFENSES[tower.type].aura;
+        if (this.hostile(tower,unit) && distance(tower,unit) <= range) multiplier = Math.min(multiplier,factor);
+      }
+      return multiplier;
+    }
+
+    advanceArtillery(living) {
+      const spec = DEFENSES.cannon;
+      for (const tower of this.structures) if (tower.hp && tower.type === 'cannon' && this.elapsed >= tower.ready) this.fireCannon(tower,living);
+      this.shells = this.shells.filter(shell => {
+        shell.progress = Math.min(1,shell.progress + STEP / shell.flight);
+        if (shell.progress < 1) return true;
+        this.emit('explosion',{ x:shell.x,y:shell.y,radius:spec.blast });
+        for (const target of living) {
+          const gap = distance(shell,target);
+          if (!target.hp || !this.hostile(shell.source,target) || gap > spec.blast) continue;
+          const [x,y] = direction(target.x - shell.x,target.y - shell.y);
+          this.applyDamage(shell.source,target,Math.max(1,Math.floor((66 - gap * 8) * (1 - target.armor))),x,y,11 / target.weight);
+        }
+        for (const building of this.structures) {
+          if (building.hp && this.hostile(shell.source,building) && gapTo(shell,building) <= spec.blast * .7) this.damageBuilding(shell.source,building,45);
+        }
+        return false;
+      });
+    }
+
+    fireCannon(tower, living) {
+      const spec = DEFENSES.cannon;
+      const options = living.filter(unit => unit.hp && this.hostile(tower,unit) && distance(tower,unit) <= spec.range);
+      if (!options.length) { tower.ready = this.elapsed + .23; return; }
+      const target = options.reduce((best,unit) => distance(tower,unit) < distance(tower,best) ? unit : best);
+      const flight = .34 + distance(tower,target) * .036;
+      const x = Math.max(1,Math.min(this.arena.width - 1,target.x + target.vx * flight * .55));
+      const y = Math.max(1,Math.min(this.arena.height - 1,target.y + target.vy * flight * .55));
+      this.shells.push({ source:tower, x,y,flight,progress:0 });
+      tower.ready = this.elapsed + spec.cooldown;
+      this.emit('cannonFire',{ unit:tower, x:tower.x,y:tower.y });
+    }
+  }
+
+  root.ShanheBattleAbilities = { AbilityCombatSim, DEFENSES, eliteCard };
+})(globalThis);
+
+</script>
+<script>
+(function (root) {
+  'use strict';
+
+  const S = root.Shanhe, W = S.settlementSim;
+  const { STEP, WEAPONS, distance, gapTo, calculateDamage } = root.ShanheCombat;
+  const { AbilityCombatSim, DEFENSES, eliteCard } = root.ShanheBattleAbilities;
+  const PULSES = 12, INTERVAL = STEP * PULSES;
+  const viewByWorld = new WeakMap(), routesByWorld = new WeakMap();
+  const point = p => ({ x:S.xOf(p) + .5,y:S.yOf(p) + .5 });
+  const tileOf = unit => S.index(Math.floor(unit.x),Math.floor(unit.y));
+  const pairKey = (a,b) => a < b ? `${a}:${b}` : `${b}:${a}`;
+  const gridKey = unit => Math.floor(unit.y / 6) * S.WIDTH + Math.floor(unit.x / 6);
+  const crowdKey = unit => Math.floor(unit.y / 2) * S.WIDTH + Math.floor(unit.x / 2);
+  const transient = ['x','y','vx','vy','knockX','knockY','moveX','moveY','motion','stride','facing','stun',
+    'attackCooldown','actionCooldown','windupAt','stamina','hitAt','abilityReady'];
+  const raiderCard = (level,i) => {
+    const step = Math.floor(level / 3);
+    return { name:i === 0 ? '流寇头目' : '流寇', tier:i === 0 ? 2 : 1, base:[5+step,5+step,5+i%3,4,3,6+step], skills:[], temper:['好战'] };
+  };
+
+  function manualBattle(world, source, target) {
+    return Boolean(source?.alive && target?.alive && !source.quarrel && !target.quarrel && !source.trip && !target.trip &&
+      !source.guard && !target.guard && (source.legend || target.legend || (source.camp && target.camp &&
+        S.reportCamp(world,source.camp)?.tribe !== S.reportCamp(world,target.camp)?.tribe)));
+  }
+
+  function marchFlow(world, to) {
+    let flows = routesByWorld.get(world);
+    if (!flows) routesByWorld.set(world,flows = new Map());
+    let flow = flows.get(to);
+    if (!flow) {
+      flow = W.routes(world.map,to).previous;
+      if (flows.size >= 24) flows.delete(flows.keys().next().value);
+      flows.set(to,flow);
+    }
+    return flow;
+  }
+
+  function pressureDay(world) {
+    const day = S.dayOf(world);
+    world.raids = world.raids.filter(raid => {
+      if (raid.ends > day && raid.people.some(person => person.hp > 0)) return true;
+      W.log(world,'威胁',raid.people.some(person => person.hp > 0) ? '流寇撤离了这一带。' : '一支流寇已被击溃。',raid.p);
+      return false;
+    });
+    if (world.level < 4) return;
+    const interval = Math.max(27,66 - 3 * world.level);
+    world.nextRaidDay ??= day + interval;
+    if (day < world.nextRaidDay || world.raids.length >= 2) return;
+    world.nextRaidDay = day + interval;
+    const camps = world.camps.filter(camp => camp.formed && S.members(world,camp).length >= 5)
+      .sort((a,b) => S.tribeOf(world,b).level - S.tribeOf(world,a).level || a.id - b.id);
+    if (!camps.length) return;
+    const target = camps[Math.floor(S.hash(world.seed + day * 219) * Math.min(3,camps.length))];
+    const search = W.routes(world.map,target.p,22);
+    const sites = Array.from(search.queue.subarray(0,search.size)).filter(p => search.steps[p] >= 12 &&
+      world.camps.every(camp => S.distance(camp.p,p) > 8) && world.map.tiles[p] !== S.T.ford);
+    if (!sites.length) return;
+    const p = sites[Math.floor(S.hash(world.seed + day * 327) * sites.length)];
+    const count = Math.min(10,2 + Math.floor(world.level / 1.7));
+    const id = (world.nextRaidId ?? 0) + 1;
+    world.nextRaidId = id;
+    const people = Array.from({ length:count },(_,i) => {
+      const card = raiderCard(world.level,i);
+      const hp = 68 + card.base[1] * (i === 0 ? 9 : 4);
+      return { key:`r:${id}:${i}`, p, card, hp, maxHp:hp };
+    });
+    world.raids.push({ id, p, camp:target.id, ends:day + 16, breakthrough:day + 2, people });
+    W.log(world,'威胁',`发现 ${count} 人的流寇营地，正在向${target.name}侦察。`,p);
+  }
+
+  function engagements(world) {
+    const day = S.dayOf(world), enemies = new Map(), missions = new Map(), manuals = new Map();
+    const byCamp = new Map();
+    for (const unit of world.units) if (unit.alive) {
+      if (!byCamp.has(unit.camp)) byCamp.set(unit.camp,[]);
+      byCamp.get(unit.camp).push(unit);
+    }
+    const camps = new Map(world.camps.map(camp => [camp.id,camp]));
+    const link = (a,b) => {
+      if (!enemies.has(a)) enemies.set(a,new Set());
+      if (!enemies.has(b)) enemies.set(b,new Set());
+      enemies.get(a).add(b);
+      enemies.get(b).add(a);
+    };
+    for (const pair of Object.values(world.relations)) if (pair.warUntil > day) {
+      const [a,b] = pair.tribes;
+      const sides = pair.tribes.map(faction => camps.get(world.tribes[faction]?.seat));
+      if (!sides.every(Boolean)) continue;
+      link(a,b);
+      for (const [i,camp] of sides.entries()) {
+        const hostile = sides[1-i];
+        const soldiers = (byCamp.get(camp.id) ?? []).filter(unit => S.ageOf(world,unit) >= 18 && unit.hp >= unit.maxHp * .38 &&
+          !unit.quarrel && !unit.trip && !unit.attackTarget && !unit.cargo && !unit.guard?.returning &&
+          (!unit.guard || unit.guard.conflict === pairKey(a,b)));
+        const reserve = soldiers.filter(unit => unit.militia || unit.legend || unit.guard?.conflict);
+        const team = reserve.length >= 2 ? reserve : soldiers.slice(0,Math.min(soldiers.length,2));
+        for (const unit of team) if (!missions.has(unit.id)) {
+          const opposition = hostile.buildings.find(building => DEFENSES[building.type] && (building.hp ?? 1) > 0);
+          const goal = day < (pair.musterUntil ?? 0) ? pair.target : opposition?.p ?? hostile.buildings.find(building => building.type === 'capital')?.p ?? hostile.p;
+          missions.set(unit.id,{ goal, camp, assault:true });
+        }
+      }
+    }
+    const raids = world.raids.filter(raid => day >= raid.breakthrough && camps.has(raid.camp));
+    for (const raid of raids) {
+      const camp = camps.get(raid.camp);
+      link(camp.tribe,-raid.id);
+      for (const unit of byCamp.get(camp.id) ?? []) if (!missions.has(unit.id) && (unit.militia || unit.legend) && !unit.trip && !unit.guard && !unit.quarrel && unit.hp >= unit.maxHp * .38) {
+        missions.set(unit.id,{ goal:camp.p,camp,assault:false });
+      }
+    }
+    for (const unit of world.units) if (unit.alive && unit.attackTarget) {
+      const target = S.personAt(world,unit.attackTarget);
+      if (!manualBattle(world,unit,target)) continue;
+      const a = `p:${unit.id}`, b = `p:${target.id}`;
+      if (!manuals.has(a)) manuals.set(a,new Set());
+      if (!manuals.has(b)) manuals.set(b,new Set());
+      manuals.get(a).add(b); manuals.get(b).add(a);
+      missions.set(unit.id,{ goal:target.p,camp:camps.get(unit.camp),assault:true });
+      if (!missions.has(target.id)) missions.set(target.id,{ goal:unit.p,camp:camps.get(target.camp),assault:false });
+    }
+    return { enemies, missions, manuals, camps, raids };
+  }
+
+  class WorldBattle extends AbilityCombatSim {
+    constructor(world,orders) {
+      super([[]],{ arena:{ width:S.WIDTH,height:S.HEIGHT }, random:() => W.random(world) });
+      this.world = world;
+      this.orders = orders;
+      this.elapsed = world.warClock;
+      this.index = new Map();
+      this.auras = [];
+      this.tick = 0;
+      this.result = null;
+    }
+
+    updateResult() { this.result = null; }
+
+    actor(key,person,faction,move,role) {
+      const start = point(person.p);
+      const model = this.world.warState?.actors[key];
+      const card = person.attrs ? { ...person.card, base:person.attrs } : person.card;
+      const unit = this.addUnit(card,0,start.x,start.y);
+      Object.assign(unit,model,{ key, person, faction, move, role, hp:person.hp,maxHp:person.maxHp,
+        beforeX:model?.x ?? start.x,beforeY:model?.y ?? start.y, abilities:person.legend ? card.abilities : [],
+        abilityReady:model?.abilityReady ?? person.abilityReady ?? {}, windupDuration:unit.weapon === 'hammer' ? .25 : .16 });
+      if (tileOf(unit) !== person.p && role !== 'elite') {
+        [unit.x,unit.y] = [start.x,start.y];
+        [unit.beforeX,unit.beforeY] = [start.x,start.y];
+      }
+      const camp = move?.camp;
+      const tier = camp ? S.tribeOf(this.world,camp)?.level ?? 1 : 1;
+      const barracks = camp?.buildings.some(building => building.type === 'barracks');
+      unit.attackSpeed *= 1 + Number(barracks) * .06;
+      unit.maxDamage *= .67 * (1 + (tier - 1) * .025) * (person.lineage?.trait === 'conquest' && unit.weapon !== 'bow' ? 1.09 : 1);
+      if (person.lineage?.trait === 'conquest') unit.meleeKnockbackFactor = 1.2;
+      unit.armor = Math.min(.99,unit.armor + (tier - 1) * .014 + Number(Boolean(camp?.buildings.some(building => building.type === 'palisade'))) * .035);
+      if (person.id && S.ageOf(this.world,person) < 18) { unit.speed *= .8; unit.maxDamage *= .55; }
+      this.index.set(key,unit);
+      return unit;
+    }
+
+    structure(camp,building,type) {
+      const spec = DEFENSES[type] ?? S.structures[type] ?? { hp:420,armor:.13 };
+      const key = `b:${camp.id}:${building?.p ?? camp.p}:${type}`;
+      const at = point(building?.p ?? camp.p);
+      const unit = { ...at, key, team:0, faction:camp.tribe, structure:true, type, camp, building,
+        hp:building?.hp ?? (building ? spec.hp : camp.defenseHp ?? spec.hp), maxHp:spec.hp,
+        radius:spec.radius ?? (type === 'capital' ? 1.5 : 1), armor:spec.armor,
+        hitAt:building?.hitAt ?? -Infinity, ready:building?.shotAt ?? 0, card:{ name:spec.name ?? '营地主阵地' } };
+      if (unit.hp <= 0) return;
+      this.structures.push(unit);
+      if (DEFENSES[type]?.aura) this.auras.push(unit);
+      this.index.set(key,unit);
+    }
+
+    hostile(source,target) {
+      if (source === target) return false;
+      return Boolean(this.orders.enemies.get(source.faction)?.has(target.faction) ||
+        this.orders.manuals.get(source.caster?.key ?? source.key)?.has(target.caster?.key ?? target.key));
+    }
+
+    neighborsOf(unit) { return this.crowds.get(crowdKey(unit)) ?? []; }
+    opponentsOf(unit) {
+      if (unit.enemySample !== this.tick) {
+        unit.enemySample = this.tick;
+        unit.visibleEnemies = (this.nearby.get(gridKey(unit)) ?? []).filter(other => other.hp && this.hostile(unit,other));
+      }
+      return unit.visibleEnemies;
+    }
+    arrowTargets(living) { return [...living,...this.structures]; }
+
+    canMove(unit,x,y) {
+      if (x < 0 || y < 0 || x >= S.WIDTH || y >= S.HEIGHT) return false;
+      return S.isWalkable(this.world.map,S.index(Math.floor(x),Math.floor(y)));
+    }
+
+    landBetween(a,b) {
+      const steps = Math.ceil(distance(a,b) * 2);
+      for (let i = 1; i < steps; i++) if (!this.canMove(a,a.x + (b.x-a.x)*i/steps,a.y + (b.y-a.y)*i/steps)) return false;
+      return true;
+    }
+
+    terrainPace(unit) {
+      const tile = this.world.map.tiles[tileOf(unit)];
+      return tile === S.T.ford ? .7 : tile === S.T.forest ? .93 : 1;
+    }
+
+    closestContact(unit,enemies) {
+      const bow = unit.weapon === 'bow';
+      let best = null, gap = bow ? 11 : 8;
+      for (const candidate of [...enemies,...this.structures]) {
+        if (!candidate.hp || candidate.structure && (!unit.move?.assault || !this.hostile(unit,candidate))) continue;
+        const limit = gap + (candidate.radius ?? 0);
+        const dx = candidate.x - unit.x, dy = candidate.y - unit.y;
+        if (dx * dx + dy * dy >= limit * limit) continue;
+        const next = gapTo(unit,candidate);
+        if (next >= gap || (!bow || next > WEAPONS.bow.range) && !this.landBetween(unit,candidate)) continue;
+        [best,gap] = [candidate,next];
+      }
+      return [best,gap];
+    }
+
+    attackTarget(unit) {
+      if (unit.retreat) return [null,Infinity];
+      const target = unit.contact;
+      return target?.hp ? [target,gapTo(unit,target)] : [null,Infinity];
+    }
+
+    movement(unit) {
+      const target = unit.contact;
+      if (!unit.retreat && target?.hp && this.hostile(unit,target) && (unit.weapon !== 'bow' || gapTo(unit,target) <= WEAPONS.bow.range || this.landBetween(unit,target))) {
+        return { target, goal:target, gap:gapTo(unit,target), reach:WEAPONS[unit.weapon].range * .92 };
+      }
+      const destination = unit.retreat ? unit.move?.camp?.p : unit.move?.goal;
+      if (!Number.isInteger(destination)) return { goal:null };
+      const from = tileOf(unit);
+      const next = from === destination ? from : marchFlow(this.world,destination)[from];
+      return { goal:next >= 0 ? point(next) : null, reach:.17 };
+    }
+
+    beginTick() {
+      this.tick++;
+      const grid = new Map();
+      const crowd = new Map();
+      for (const unit of this.units) if (unit.hp) {
+        const key = gridKey(unit);
+        if (!grid.has(key)) grid.set(key,[]);
+        grid.get(key).push(unit);
+        const cell = crowdKey(unit);
+        if (!crowd.has(cell)) crowd.set(cell,[]);
+        crowd.get(cell).push(unit);
+      }
+      const nearby = (cells,radius) => {
+        const result = new Map();
+        for (const key of cells.keys()) {
+          const people = [];
+          for (let y = -radius; y <= radius; y++) for (let x = -radius; x <= radius; x++) {
+            const cell = cells.get(key + y*S.WIDTH+x);
+            if (cell) people.push(...cell);
+          }
+          result.set(key,people);
+        }
+        return result;
+      };
+      this.nearby = nearby(grid,2);
+      this.crowds = nearby(crowd,1);
+      const auras = this.auras.filter(tower => tower.hp);
+      for (const unit of this.units) if (unit.hp) {
+        unit.speedFactor = this.auraFactor(unit,auras);
+        if (unit.person.hungry >= 2) unit.speedFactor *= .9;
+        unit.retreat = unit.role === 'resident' && unit.move?.camp && unit.hp < unit.maxHp * .34 &&
+          unit.move.camp.store.food >= 1 && !this.orders.manuals.has(unit.key);
+        if (this.tick === 1 || (unit.index + this.tick) % 7 === 0 || unit.contact?.hp === 0) {
+          [unit.contact] = this.closestContact(unit,this.opponentsOf(unit));
+        }
+      }
+    }
+
+    canSummon(unit) { return Boolean(unit.contact?.hp); }
+    summonRoster(unit) { return this.units.filter(other => other.hp && other.faction === unit.faction && other.role === 'elite'); }
+
+    spawnElite(caster,slot) {
+      const key = `e:${this.world.tick}:${caster.key}:${slot}`;
+      const p = tileOf(caster);
+      const hp = 70;
+      const person = { key,p,card:eliteCard,hp,maxHp:hp, owner:caster.key, expires:this.elapsed + root.ShanheAbilities.ABILITIES.summon.lifetime };
+      const unit = this.actor(key,person,caster.faction,caster.move,'elite');
+      const x = caster.x + Math.cos(slot * Math.PI / 4) * 1.4, y = caster.y + Math.sin(slot * Math.PI / 4) * 1.4;
+      if (this.canMove(unit,x,y)) Object.assign(unit,{ x,y });
+      unit.caster = caster;
+    }
+
+    strike(source,target,dx,dy,arrow) {
+      if (!target.structure) return super.strike(source,target,dx,dy,arrow);
+      const amount = calculateDamage(arrow?.power ?? source.maxDamage,.65,target.armor,false,this.random());
+      this.damageBuilding(source,target,amount);
+      return 'hit';
+    }
+
+    damageBuilding(source,target,damage) {
+      if (!target.hp) return;
+      target.hp = Math.max(0,target.hp - damage);
+      target.hitAt = this.elapsed;
+      if (target.building) Object.assign(target.building,{ hp:target.hp,hitAt:this.elapsed });
+      else target.camp.defenseHp = target.hp;
+      if (target.hp) return;
+      if (target.building) target.camp.buildings = target.camp.buildings.filter(building => building !== target.building);
+      if (!target.building || target.type === 'capital') {
+        target.camp.defenseHp = 0;
+        target.camp.rebuildAfter = S.dayOf(this.world) + 10;
+        for (const key of ['food','wood','stone']) target.camp.store[key] *= .7;
+      }
+      W.log(this.world,'破阵',`${target.camp.name}的${target.card.name}被摧毁。`,tileOf(target));
+      this.emit('demolish',{ unit:target,source,x:target.x,y:target.y });
+    }
+
+    onDeath(unit) {
+      const { person } = unit;
+      if (!person.id) return;
+      const camp = S.reportCamp(this.world,person.camp);
+      if (camp?.project?.worker === person.id) W.releaseBuilder(camp,person);
+      person.alive = false;
+      person.task = null;
+      person.quarrel = null;
+      person.attackTarget = null;
+      this.world.milestones.deaths++;
+      W.log(this.world,'阵亡',`${person.card.name}在交战中阵亡。`,person.p,person.id);
+    }
+
+    endTick(living) {
+      if (this.tick % 6 === 0) {
+        this.tickAbilities('assembly',living);
+        this.tickAbilities('war',living);
+      }
+      this.advanceArtillery(living);
+    }
+  }
+
+  function saveCombat(battle) {
+    const { world } = battle;
+    const snapshot = { actors:{}, arrows:[], shells:[] };
+    const paused = new Set();
+    for (const unit of battle.units) {
+      const { person } = unit;
+      person.p = tileOf(unit);
+      person.hp = unit.hp;
+      if (unit.role === 'elite') continue;
+      if (person.legend) person.abilityReady = unit.abilityReady;
+      if (person.id && unit.hp) {
+        if (unit.retreat && S.distance(person.p,unit.move.camp.p) <= 1) {
+          if (person.task?.type !== 'withdraw') W.order(world,person,'withdraw',unit.move.camp.p);
+        } else paused.add(person.id);
+        person.marching = Boolean(unit.move?.assault && !unit.contact?.hp);
+        person.inCombat = Boolean(unit.contact?.hp || unit.hitAt >= battle.elapsed - 1);
+      }
+      if (person.attackTarget && !battle.index.get(`p:${person.attackTarget}`)?.hp && battle.orders.manuals.has(unit.key)) person.attackTarget = null;
+    }
+    for (const unit of battle.units) if (unit.hp) {
+      snapshot.actors[unit.key] = Object.fromEntries(transient.map(key => [key,unit[key]]).filter(([,value]) => value != null && value !== -Infinity));
+    }
+    world.recruits = battle.units.filter(unit => unit.role === 'elite' && unit.hp).map(unit => ({ ...unit.person,
+      faction:unit.faction, goal:unit.move?.goal ?? unit.person.p, owner:unit.caster?.key ?? unit.person.owner }));
+    const shotSource = source => ({ key:source.key, x:source.x,y:source.y, faction:source.faction, team:source.team,
+      card:{ name:source.card.name }, ...(source.structure ? { structure:true } : { weapon:source.weapon,maxDamage:source.maxDamage,critChance:source.critChance }) });
+    snapshot.arrows = battle.projectiles.map(({ source,missed,...arrow }) => ({ ...arrow,source:shotSource(source),missed:[...missed].map(unit => unit.key) }));
+    snapshot.shells = battle.shells.map(({ source,...shell }) => ({ ...shell,source:shotSource(source) }));
+    for (const unit of battle.structures) if (unit.building) unit.building.shotAt = unit.ready;
+    world.warState = snapshot;
+    return paused;
+  }
+
+  function tick(world) {
+    const oldView = viewByWorld.get(world);
+    const oldEffects = oldView?.effects.filter(event => world.warClock - event.time < 1.25) ?? [];
+    const day = S.dayOf(world);
+    const contested = world.raids.some(raid => raid.breakthrough <= day) || Object.values(world.relations).some(pair => pair.warUntil > day) ||
+      world.units.some(unit => unit.alive && unit.attackTarget && !unit.quarrel);
+    const orders = contested ? engagements(world) : null;
+    if (!orders || !orders.enemies.size && !orders.manuals.size) {
+      if (world.warState) world.warState = null;
+      world.recruits = [];
+      world.warClock += INTERVAL;
+      viewByWorld.set(world,{ units:[], arrows:[], shells:[], effects:oldEffects, start:world.warClock - INTERVAL, end:world.warClock });
+      return new Set();
+    }
+    const battle = new WorldBattle(world,orders);
+    const newEffects = [];
+    const threats = orders.raids.flatMap(raid => raid.people.filter(person => person.hp > 0).map(person => ({ person, faction:-raid.id, raid })));
+    const frontline = world.units.filter(unit => unit.alive && orders.missions.get(unit.id)?.assault);
+    for (const person of world.units) if (person.alive && !person.trip && !person.quarrel) {
+      const camp = orders.camps.get(person.camp);
+      const faction = camp?.tribe ?? 0;
+      let move = orders.missions.get(person.id);
+      if (!move && orders.enemies.has(faction)) {
+        const danger = frontline.some(other => orders.enemies.get(faction).has(orders.camps.get(other.camp)?.tribe) && S.distance(other.p,person.p) < 9) ||
+          threats.some(other => orders.enemies.get(faction).has(other.faction) && S.distance(other.person.p,person.p) < 9);
+        if (danger && S.ageOf(world,person) >= 12 && !person.guard?.returning) move = { goal:camp.p,camp,assault:false };
+      }
+      if (move) battle.actor(`p:${person.id}`,person,faction,move,person.legend ? 'core' : 'resident');
+    }
+    for (const { person,faction,raid } of threats) {
+      const camp = orders.camps.get(raid.camp);
+      const goal = camp.buildings.find(building => building.type === 'capital')?.p ?? camp.p;
+      battle.actor(person.key,person,faction,{ goal,assault:true },'raider');
+    }
+    for (const person of world.recruits) if (person.hp && person.expires > world.warClock && (orders.enemies.has(person.faction) || orders.manuals.has(person.owner))) {
+      const caster = battle.index.get(person.owner);
+      const unit = battle.actor(person.key,person,person.faction,caster?.move ?? { goal:person.goal,assault:true },'elite');
+      unit.caster = caster ?? { key:person.owner };
+    }
+    for (const camp of world.camps) if (camp.formed && orders.enemies.has(camp.tribe)) {
+      if (!camp.buildings.some(building => building.type === 'capital') && (camp.rebuildAfter ?? 0) <= S.dayOf(world)) {
+        if (camp.defenseHp === 0) camp.defenseHp = 420;
+        battle.structure(camp,null,'seat');
+      }
+      for (const building of camp.buildings) if (S.structures[building.type]?.hp) battle.structure(camp,building,building.type);
+    }
+    const saved = world.warState;
+    if (saved) {
+      battle.projectiles = saved.arrows.map(arrow => ({ ...arrow,source:battle.index.get(arrow.source.key) ?? arrow.source,
+        missed:new Set(arrow.missed.map(key => battle.index.get(key)).filter(Boolean)) }));
+      battle.shells = saved.shells.map(shell => ({ ...shell,source:battle.index.get(shell.source.key) ?? shell.source }));
+    }
+    for (let i = 0; i < PULSES; i++) newEffects.push(...battle.step());
+    const start = world.warClock;
+    world.warClock = battle.elapsed;
+    const paused = saveCombat(battle);
+    viewByWorld.set(world,{ units:battle.units, arrows:battle.projectiles,shells:battle.shells,
+      effects:[...oldEffects,...newEffects].slice(-160),start,end:world.warClock });
+    return paused;
+  }
+
+  root.ShanheWorldConflict = { tick, pressureDay, manualBattle, visual:world => viewByWorld.get(world) };
+})(globalThis);
+
+</script>
+<script>
+(function (root) {
+  'use strict';
+
+  const S = root.Shanhe, maps = root.ShanheArenaMaps, W = S.settlementSim;
+  const { STEP, WEAPONS, distance, gapTo, calculateDamage } = root.ShanheCombat;
+  const { AbilityCombatSim, DEFENSES, eliteCard } = root.ShanheBattleAbilities;
+  const { ABILITIES } = root.ShanheArenaAbilities;
+  const { WIDTH, HEIGHT, T, RESOURCE: R, index, xOf, yOf } = S;
+  const PREP_TIME = 22, WORK_RATE = 2.75, WORK_TICKS = Math.round(.6 / WORK_RATE / STEP);
+  const REGULAR_CAP = 20, WORKERS = 8;
+  const STOCK = { [R.food]: 'food', [R.wood]: 'wood', [R.stone]: 'stone', [R.iron]: 'iron' };
+  const BUILDINGS = {
+    capital: { name: '部落主城', hp: 2750, radius: 2.35, armor: .32 },
+    depot: { name: '储备仓库', hp: 470, radius: 1.35, armor: .15 },
+    barracks: { name: '兵营', hp: 580, radius: 1.5, armor: .17 },
+    house: { name: '营房', hp: 270, radius: 1.1, armor: .10 },
+    field: { name: '军粮田', hp: 150, radius: .9, armor: .02 },
+    ...DEFENSES
+  };
+  const REGULAR_COST = { food: 10, wood: 6, stone: 2 };
+  const REPAIR_COST = { wood: .28, stone: .18 };
+  const workerCard = { name: '工兵', tier: 0, base: [3,6,6,4,8,3], caps: [9,10,10,10,12,9], skills: ['耐劳'], temper: ['勤勉'] };
+  const soldierCard = { name: '常备步兵', tier: 0, base: [6,7,6,4,3,5], caps: [10,10,10,10,9,10], skills: [], temper: [] };
+  const point = p => ({ x: xOf(p) + .5, y: yOf(p) + .5 });
+  const tileOf = ({ x, y }) => index(Math.floor(x), Math.floor(y));
+  const homeHalf = (p, team) => (xOf(p) < WIDTH / 2) === (team === 0);
+  const bucketOf = unit => Math.floor(unit.y / 2) * WIDTH + Math.floor(unit.x / 2);
+
+  function canPay(store, costs) {
+    return Object.entries(costs).every(([key, value]) => store[key] >= value);
+  }
+
+  function pay(store, costs) {
+    if (!canPay(store,costs)) return false;
+    for (const [key, value] of Object.entries(costs)) store[key] -= value;
+    return true;
+  }
+
+  class ArenaBattle extends AbilityCombatSim {
+    constructor(rosters, mapId, seed, { random = Math.random } = {}) {
+      const arena = maps.generate(mapId,seed);
+      super([[],[]], { arena, random });
+      this.world = S.create(seed,null,arena.data);
+      this.world.level = 6;
+      this.world.ironRevealed = true;
+      this.phase = 'prep';
+      this.prepTime = PREP_TIME;
+      this.tick = 0;
+      this.flows = new Map();
+      this.homeRoute = [0,1].map(team => (map,p) => S.isWalkable(map,p) && homeHalf(p,team));
+      this.bases = arena.capitals.map((p, team) => {
+        const camp = W.makeCamp(this.world,p);
+        camp.name = team ? '电脑部落' : '我方部落';
+        camp.formed = true;
+        camp.storeAt = maps.mirror(arena.sites.depot,team);
+        Object.assign(camp.store,{ food: 87, wood: 91, stone: 65 });
+        this.world.tribes[camp.tribe].level = 6;
+        const city = this.addStructure('capital',team,p);
+        const depot = this.addStructure('depot',team,camp.storeAt);
+        const barracks = this.addStructure('barracks',team,maps.mirror(arena.sites.barracks,team));
+        camp.buildings.push(city,depot,barracks);
+        return { camp, city, depot, barracks, regular: 0, core: 0, elites: 0, workers: 0, reinforceAt: PREP_TIME + 2,
+          blueprintTypes: new Set(), plans: [] };
+      });
+
+      for (const [team,cards] of rosters.entries()) {
+        cards.forEach((card, i) => this.spawn(card,team,'core',i));
+        for (let i = 0; i < REGULAR_CAP; i++) this.spawn(i < WORKERS ? workerCard : soldierCard,team,i < WORKERS ? 'worker' : 'soldier',i);
+        const base = this.bases[team];
+        base.camp.leader = this.teams[team][0]?.resident.id ?? null;
+        this.teams[team].filter(unit => unit.role === 'core').forEach(unit => this.planBlueprints(unit));
+      }
+      this.updateResult();
+    }
+
+    spawn(card, team, role, slot, anchor = null) {
+      const base = this.bases[team];
+      const home = point(base.camp.p);
+      const sign = team ? -1 : 1;
+      const spread = anchor ? 1.65 : 1.35;
+      const center = anchor ?? { x: home.x + sign * (role === 'core' ? 5 : role === 'worker' ? -3.5 : 1.3), y: home.y };
+      const guess = { x: center.x + sign * ((slot % 3) - 1) * spread, y: center.y + (Math.floor(slot / 3) % 7 - 3) * spread };
+      const spawnAt = this.canMove({ team },guess.x,guess.y) ? guess : center;
+      const unit = this.addUnit(card,team,spawnAt.x,spawnAt.y);
+      Object.assign(unit,{ role, slot, lane: slot % this.arena.routes.length, crossed: false, intent: null,
+        flanker: role === 'elite' && slot % 3 === 0 || role === 'soldier' && slot % 5 === 2,
+        reserve: role === 'soldier' && slot % 4 === 3, abilityReady: {} });
+      if (role === 'elite') {
+        base.elites++;
+        unit.caster = anchor;
+        unit.expires = this.elapsed + ABILITIES.summon.lifetime;
+        unit.lane = slot % 2 ? anchor.lane : (anchor.lane + 1) % this.arena.routes.length;
+      } else {
+        unit.resident = W.makeUnit(this.world,card,tileOf(unit),null,base.camp.id);
+        if (role === 'core') {
+          base.core++;
+          unit.abilities = card.abilities ?? [];
+          unit.abilityReady.summon = 6 + slot * .19;
+          if (unit.abilities.includes('sweep')) {
+            unit.hp = unit.maxHp = Math.round(unit.maxHp * 1.12);
+            unit.maxDamage *= 1.09;
+          }
+        } else {
+          base.regular++;
+          if (role === 'worker') base.workers++;
+        }
+      }
+      return unit;
+    }
+
+    addStructure(type, team, p, native = null) {
+      const spec = BUILDINGS[type];
+      const building = Object.assign(native ?? { p, type, crop: 0 }, point(p), {
+        structure: true, card: { name: spec.name }, team, radius: spec.radius, armor: spec.armor,
+        hp: spec.hp, maxHp: spec.hp, hitAt: -Infinity, ready: 0
+      });
+      this.structures.push(building);
+      return building;
+    }
+
+    planBlueprints(owner) {
+      const base = this.bases[owner.team];
+      const occupied = new Set(base.plans.map(plan => plan.p));
+      for (const name of owner.abilities) {
+        const type = ABILITIES[name].blueprint;
+        if (!type || base.blueprintTypes.has(type)) continue;
+        const routes = this.arena.routes;
+        const offset = type === 'cannon' ? 0 : routes.length - 1;
+        const plots = Array.from({ length: routes.length },(_,i) => maps.mirror(routes[(offset + i) % routes.length].bastion,owner.team));
+        const p = plots.find(plot => !occupied.has(plot));
+        if (p === undefined) continue;
+        base.blueprintTypes.add(type);
+        occupied.add(p);
+        const plan = { type, p, owner, progress: 0, assistedWork: 0, phase: 'planned', ...point(p) };
+        base.plans.push(plan);
+        (owner.blueprints ??= []).push(plan);
+      }
+    }
+
+    warActive() { return this.phase === 'war'; }
+
+    updateResult() {
+      if (!this.bases) return;
+      const causes = this.bases.map(base => !base.city.hp ? 'capital' : !base.core ? 'cores' : null);
+      this.result = causes[0] && causes[1] ? 'draw' : causes[0] ? 'computer' : causes[1] ? 'player' : null;
+      if (this.result) {
+        this.phase = 'finished';
+        this.resultCause = causes;
+        this.shells.length = 0;
+      }
+    }
+
+    canMove(unit, x, y) {
+      if (x < 1 || y < 1 || x >= WIDTH - 1 || y >= HEIGHT - 1) return false;
+      const p = index(Math.floor(x),Math.floor(y));
+      return S.isWalkable(this.world.map,p) && (this.phase !== 'prep' || homeHalf(p,unit.team)) &&
+        (unit.x === undefined || Math.max(Math.abs(unit.x - x),Math.abs(unit.y - y)) <= .6 || this.landBetween(unit,{ x,y }));
+    }
+
+    terrainPace(unit) {
+      const type = this.world.map.tiles[tileOf(unit)];
+      return type === T.ford ? .72 : type === T.forest && this.arena.id === 'rainforest' ? .77 : 1;
+    }
+
+    landBetween(from, to) {
+      const dx = to.x - from.x, dy = to.y - from.y;
+      const samples = Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)) * 2);
+      for (let i = 1; i < samples; i++) {
+        const p = index(Math.floor(from.x + dx * i / samples),Math.floor(from.y + dy * i / samples));
+        if (!S.isWalkable(this.world.map,p)) return false;
+      }
+      return true;
+    }
+
+    toward(unit, p, reach = .19) {
+      const from = tileOf(unit);
+      const dest = point(p);
+      if (from === p || distance(unit,dest) < reach && this.landBetween(unit,dest)) return { goal: dest, reach };
+      const home = this.phase === 'prep';
+      const key = `${p}:${home ? unit.team : 'war'}`;
+      let flow = this.flows.get(key);
+      if (!flow) {
+        flow = W.routes(this.world.map,p,Infinity,null,home ? this.homeRoute[unit.team] : undefined).previous;
+        this.flows.set(key,flow);
+      }
+      return { goal: flow[from] >= 0 ? point(flow[from]) : null, reach: .09 };
+    }
+
+    tacticalTarget(unit, enemies) {
+      let target = null, score = Infinity;
+      const bow = unit.weapon === 'bow';
+      const isWorker = unit.role === 'worker';
+      const reach = WEAPONS[unit.weapon].range;
+      const consider = other => {
+        if (!other.hp || Math.abs(unit.x - other.x) > 14 || Math.abs(unit.y - other.y) > 14) return;
+        const gap = gapTo(unit,other);
+        const hidden = this.arena.id === 'rainforest' && this.world.map.tiles[tileOf(other)] === T.forest;
+        if (gap > (isWorker ? reach : hidden ? 6.4 : bow ? 11 : 8)) return;
+        let preference = other.role === 'worker' ? .65 : 0;
+        if (other.type === 'depot' && unit.flanker) preference = -3;
+        else if (other.type === 'cannon' || other.type === 'frost') preference = -.55;
+        if (gap + preference >= score || !this.landBetween(unit,other) && (!bow || gap > reach)) return;
+        [target,score] = [other,gap + preference];
+      };
+      for (const enemy of enemies) consider(enemy);
+      if (!isWorker) for (const building of this.strongholds[1 - unit.team]) consider(building);
+      return target;
+    }
+
+    attackTarget(unit, teams) {
+      const worker = unit.role === 'worker';
+      const target = worker && this.tick % 6 === unit.index % 6 ? this.tacticalTarget(unit,teams[1-unit.team]) : unit.intent;
+      if (!target?.hp) return [null,Infinity];
+      const gap = gapTo(unit,target), reach = WEAPONS[unit.weapon].range;
+      if (gap > reach || unit.weapon !== 'bow' && !this.landBetween(unit,target)) return [null,Infinity];
+      return [target,gap];
+    }
+
+    movement(unit, teams) {
+      if (unit.role === 'worker') return this.workMovement(unit);
+      const enemies = teams[1-unit.team];
+      const project = unit.blueprints?.find(plan => plan.phase === 'planned' || plan.phase === 'building');
+      if (project) {
+        const priority = this.phase === 'prep' || distance(unit,project) < 2.5;
+        if (priority) return this.toward(unit,project.p,.65);
+      }
+
+      const route = this.arena.routes[unit.lane];
+      const stage = maps.mirror(route.staging,unit.team);
+      if (this.phase === 'prep') {
+        const line = point(stage);
+        const offset = { x: line.x + (unit.team ? 1 : -1) * (unit.slot % 4) * 1.1, y:line.y + (unit.slot % 7 - 3) * 1.12 };
+        if (this.canMove(unit,offset.x,offset.y) && distance(unit,offset) < 8 && this.landBetween(unit,offset)) return { goal:offset, reach:.5 };
+        return this.toward(unit,stage,.5);
+      }
+
+      if (this.tick % 16 === unit.index % 16 || unit.intent && !unit.intent.hp) unit.intent = this.tacticalTarget(unit,enemies);
+      const target = unit.intent;
+      if (target?.hp && distance(unit,target) < 14 && (unit.weapon === 'bow' || this.landBetween(unit,target))) {
+        return { goal: target, target, gap: gapTo(unit,target), reach: WEAPONS[unit.weapon].range * .93 };
+      }
+
+      const own = this.bases[unit.team];
+      const other = this.bases[1 - unit.team];
+      if (unit.reserve && own.core >= 4 && other.city.hp / other.city.maxHp > .35) {
+        const pressure = other.city.hp > 0 && enemies.some(enemy => enemy.role !== 'worker' && distance(enemy,own.city) < 14);
+        return this.toward(unit,pressure ? own.city.p : maps.mirror(index(29,35 + unit.lane * 7),unit.team),1.2);
+      }
+
+      if (!unit.crossed) {
+        const gate = maps.mirror(route.gate,unit.team);
+        if (distance(unit,point(gate)) < 1.6 || !homeHalf(tileOf(unit),unit.team)) unit.crossed = true;
+        else {
+          if (unit.role === 'soldier') {
+            const leader = this.teams[unit.team].find(ally => ally.role === 'core' && ally.hp && ally.lane === unit.lane && !ally.blueprints?.some(plan => plan.phase === 'building'));
+            if (leader && distance(unit,leader) < 7 && this.landBetween(unit,leader) && !leader.crossed && !leader.intent) {
+              const formation = { x: leader.x + (unit.team ? 1 : -1) * 1.9, y: leader.y + (unit.slot % 3 - 1) * 1.35 };
+              if (this.canMove(unit,formation.x,formation.y)) return { goal: formation, reach: .55 };
+            }
+          }
+          return this.toward(unit,gate);
+        }
+      }
+      const objective = unit.flanker && other.depot.hp ? other.depot : other.city;
+      return this.toward(unit,objective.p,1.1);
+    }
+
+    workMovement(unit) {
+      const task = unit.resident.task;
+      if (!task) return { goal: null };
+      const p = task.path[task.cursor];
+      const zone = p === undefined && (task.type === 'arena-repair' || task.type === 'arena-assist');
+      return { goal: point(p ?? task.target), reach: zone ? .85 : .23 };
+    }
+
+    integrate(unit) {
+      super.integrate(unit);
+      if (!unit.resident) return;
+      unit.resident.p = tileOf(unit);
+      const task = unit.resident.task;
+      if (task && task.path[task.cursor] !== undefined && distance(unit, point(task.path[task.cursor])) < .36) task.cursor++;
+    }
+
+    assignWork(unit, base) {
+      const { camp, plans } = base;
+      const worker = unit.resident;
+      if (worker.cargo > 0) return W.order(this.world,worker,'haul',camp.storeAt ?? camp.p);
+      const count = (type,target) => this.teams[unit.team].filter(other => other.hp && other.resident?.task?.type === type && other.resident.task.target === target).length;
+      const available = plans.find(plan => (plan.phase === 'building' || plan.phase === 'planned' && canPay(camp.store,BUILDINGS[plan.type].cost)) &&
+        count('arena-assist',plan.p) < 2);
+      if (available && W.order(this.world,worker,'arena-assist',available.p)) return true;
+      const repair = this.structures.find(building => building.team === unit.team && building.hp > 0 && building.hp < building.maxHp * .8 && count('arena-repair',building.p) < 2);
+      if (repair && camp.store.wood >= 2 && camp.store.stone >= 1 && W.order(this.world,worker,'arena-repair',repair.p)) return true;
+      const project = camp.project;
+      if (project && !project.worker && (project.materials || camp.store.wood >= S.structures[project.type].cost)) {
+        if (W.order(this.world,worker,project.materials ? 'build' : 'pickup',project.materials ? project.p : (camp.storeAt ?? camp.p))) {
+          project.worker = worker.id;
+          return true;
+        }
+      }
+
+      const primary = [R.wood,R.food,R.stone,R.food,R.wood,R.stone,R.iron,R.food][unit.slot % WORKERS];
+      const urgent = camp.store.food < 22 ? R.food : camp.store.stone < 10 ? R.stone : camp.store.wood < 11 ? R.wood : primary;
+      for (const kind of new Set([urgent,primary,R.food,R.wood,R.stone,R.iron])) {
+        if (camp.store[STOCK[kind]] > (kind === R.iron ? 20 : 150)) continue;
+        if (W.gatherSpot(this.world,worker,camp,kind,this.homeRoute[unit.team])) return true;
+      }
+      return false;
+    }
+
+    workTick(unit) {
+      const base = this.bases[unit.team];
+      const worker = unit.resident;
+      const task = worker.task;
+      if (!task) {
+        if (this.elapsed >= (unit.workRetry ?? 0) && !this.assignWork(unit,base)) unit.workRetry = this.elapsed + .7 + (unit.slot % 4) * .13;
+        return;
+      }
+      if (task.cursor < task.path.length || distance(unit,point(task.target)) > 1.1) return;
+      if (task.type === 'arena-assist') {
+        const plan = base.plans.find(item => item.p === task.target);
+        if (plan?.phase === 'building') {
+          const effort = W.buildEffort(this.world,worker);
+          plan.assistedWork += effort;
+          this.buildBlueprint(plan,effort);
+        } else if (plan?.phase !== 'planned' || !canPay(base.camp.store,BUILDINGS[plan.type].cost)) worker.task = null;
+        return;
+      }
+      if (task.type === 'arena-repair') {
+        const building = this.structures.find(item => item.p === task.target && item.team === unit.team && item.hp > 0);
+        if (!building || building.hp >= building.maxHp || !pay(base.camp.store,REPAIR_COST)) worker.task = null;
+        else building.hp = Math.min(building.maxHp,building.hp + 5 * W.buildEffort(this.world,worker));
+        return;
+      }
+      const previous = base.camp.buildings.length;
+      const oldStock = this.world.map.stock[task.target];
+      // Shared harvesting reads the resident's tile, even when separation nudges the sprite off-center.
+      worker.p = task.target;
+      W.taskTick(this.world,worker);
+      if (oldStock >= .65 && this.world.map.stock[task.target] < .65) this.emit('resourceSpent',{ p: task.target });
+      if (base.camp.buildings.length !== previous) {
+        const native = base.camp.buildings.at(-1);
+        const built = this.addStructure(native.type,unit.team,native.p,native);
+        if (native.type === 'field') native.crop = 8;
+        this.emit('built',{ unit: built, x: built.x,y: built.y });
+      }
+    }
+
+    buildBlueprint(plan, effort) {
+      plan.progress += effort;
+      if (plan.progress < BUILDINGS[plan.type].work) return;
+      plan.phase = 'done';
+      const building = this.addStructure(plan.type,plan.owner.team,plan.p);
+      this.bases[plan.owner.team].camp.buildings.push(building);
+      this.emit('built',{ unit: building, x: plan.x,y: plan.y });
+    }
+
+    economy() {
+      this.world.tick++;
+      for (const base of this.bases) {
+        if (!base.city.hp) continue;
+        const { camp } = base;
+        if (!camp.project) {
+          const houses = camp.buildings.filter(building => building.type === 'house').length;
+          const target = houses < 2 ? 'house' : camp.buildings.some(building => building.type === 'field') ? null : 'field';
+          if (target && camp.store.wood >= S.structures[target].cost) {
+            const at = W.buildingPlot(this.world,camp,target);
+            if (at >= 0) camp.project = { p: at, type: target, progress: 0, worker: null };
+          }
+        }
+        for (const plan of base.plans) {
+          if (plan.phase === 'done' || plan.phase === 'abandoned') continue;
+          const owner = plan.owner;
+          if (!owner.hp && plan.phase === 'planned') { plan.phase = 'abandoned'; continue; }
+          if (!owner.hp || owner.stun || distance(owner,plan) > 1.7) continue;
+          if (plan.phase === 'planned') {
+            if (!pay(camp.store,BUILDINGS[plan.type].cost)) continue;
+            plan.phase = 'building';
+            this.emit('foundation',{ unit: owner, x:plan.x,y:plan.y });
+          }
+          this.buildBlueprint(plan,W.buildEffort(this.world,owner.resident));
+        }
+      }
+      for (const unit of this.units) if (unit.hp && !unit.stun && unit.role === 'worker') this.workTick(unit);
+    }
+
+    replenish(team) {
+      const base = this.bases[team];
+      if (!base.city.hp || base.regular >= REGULAR_CAP || this.elapsed < base.reinforceAt) return;
+      if (!pay(base.camp.store,REGULAR_COST)) { base.reinforceAt = this.elapsed + 1.4; return; }
+      const worker = base.workers < WORKERS;
+      const slots = new Set(this.teams[team].filter(unit => unit.hp && unit.role === (worker ? 'worker' : 'soldier')).map(unit => unit.slot));
+      let slot = worker ? 0 : WORKERS;
+      while (slots.has(slot)) slot++;
+      const unit = this.spawn(worker ? workerCard : soldierCard,team,worker ? 'worker' : 'soldier',slot,
+        base.barracks.hp ? base.barracks : base.city);
+      base.reinforceAt = this.elapsed + (base.barracks.hp ? 5.2 : 7.5);
+      this.emit('reinforce',{ unit, x:unit.x,y:unit.y });
+    }
+
+    beginTick() {
+      this.tick++;
+      if (this.phase === 'prep' && this.tick >= Math.round(PREP_TIME / STEP)) {
+        this.phase = 'war';
+        for (const key of this.flows.keys()) if (!key.endsWith(':war')) this.flows.delete(key);
+        this.emit('war',{});
+      }
+      if (this.tick % WORK_TICKS === 1) this.economy();
+      if (this.tick % 270 === 0) {
+        W.renewStocks(this.world,p => this.emit('resourceRenewed',{ p }));
+        for (const { camp, city } of this.bases) if (city.hp) {
+          const residents = S.members(this.world,camp);
+          W.growFields(this.world,camp,residents);
+          W.feedCamp(this.world,camp,residents,.34);
+        }
+      }
+      if (this.tick % 12 === 1) {
+        this.expireElites();
+        this.teams = this.teams.map(team => team.filter(unit => unit.hp || unit.role === 'core' || this.elapsed - unit.fallenAt < 1));
+        this.units = this.teams.flat();
+        this.world.units = this.world.units.filter(person => person.alive);
+        if (this.warActive()) for (const team of [0,1]) this.replenish(team);
+        this.tickAbilities('assembly',this.units);
+      }
+      this.strongholds = [[],[]];
+      const auras = [];
+      for (const building of this.structures) if (building.hp) {
+        this.strongholds[building.team].push(building);
+        if (BUILDINGS[building.type].aura) auras.push(building);
+      }
+      const buckets = new Map();
+      for (const unit of this.units) if (unit.hp) {
+        unit.speedFactor = this.auraFactor(unit,auras);
+        if ((unit.resident?.hungry ?? 0) >= 2) unit.speedFactor *= .87;
+        const key = bucketOf(unit);
+        const cell = buckets.get(key);
+        if (cell) cell.push(unit);
+        else buckets.set(key,[unit]);
+      }
+      this.neighborhoods = new Map();
+      for (const key of buckets.keys()) {
+        const nearby = [];
+        for (const row of [-WIDTH,0,WIDTH]) for (const col of [-1,0,1]) {
+          const cell = buckets.get(key + row + col);
+          if (cell) nearby.push(...cell);
+        }
+        this.neighborhoods.set(key,nearby);
+      }
+    }
+
+    neighborsOf(unit) { return this.neighborhoods.get(bucketOf(unit)) ?? []; }
+
+    canSummon(unit) { return Boolean(this.bases[unit.team].city.hp); }
+
+    spawnElite(caster, slot) { this.spawn(eliteCard,caster.team,'elite',slot,caster); }
+
+    expireElites() {
+      for (const unit of this.units) if (unit.hp && unit.role === 'elite' && this.elapsed >= unit.expires) {
+        unit.hp = 0;
+        unit.fallenAt = this.elapsed;
+        this.alive[unit.team]--;
+        this.onDeath(unit,null);
+        this.emit('dismiss',{ unit, x:unit.x,y:unit.y });
+      }
+    }
+
+    onDeath(unit) {
+      const base = this.bases[unit.team];
+      if (unit.resident) {
+        unit.resident.alive = false;
+        if (base.camp.project?.worker === unit.resident.id) base.camp.project.worker = null;
+      }
+      if (unit.role === 'core') base.core--;
+      else if (unit.role === 'elite') base.elites--;
+      else {
+        base.regular--;
+        if (unit.role === 'worker') base.workers--;
+      }
+    }
+
+    arrowTargets(living) { return [...living,...this.strongholds[0],...this.strongholds[1]]; }
+
+    strike(source, target, dx, dy, arrow = null) {
+      if (!target.structure) return super.strike(source,target,dx,dy,arrow);
+      const weapon = WEAPONS[arrow ? 'bow' : source.weapon];
+      const siege = source.weapon === 'hammer' && !arrow ? 1.22 : arrow ? .65 : .87;
+      const damage = calculateDamage((arrow?.power ?? source.maxDamage) * siege,weapon.damageRange,target.armor,false,this.random());
+      this.damageBuilding(source,target,damage);
+      return 'hit';
+    }
+
+    damageBuilding(source, target, damage) {
+      if (!target.hp) return;
+      target.hp = Math.max(0,target.hp - damage);
+      target.hitAt = this.elapsed;
+      if (target.hp) return;
+      target.fallenAt = this.elapsed;
+      const { camp } = this.bases[target.team];
+      camp.buildings = camp.buildings.filter(building => building !== target);
+      if (target.type === 'depot') {
+        for (const key of Object.values(STOCK)) camp.store[key] *= .35;
+        camp.storeAt = camp.p;
+        for (const unit of this.teams[target.team]) if (unit.hp && unit.resident?.task?.target === target.p) {
+          if (camp.project?.worker === unit.resident.id) camp.project.worker = null;
+          unit.resident.task = null;
+        }
+      }
+      this.emit('demolish',{ unit: target, source, x:target.x,y:target.y });
+    }
+
+    endTick(living) {
+      if (this.tick % 6 === 0) this.tickAbilities('war',living);
+      this.advanceArtillery(living);
+    }
+  }
+
+  root.ShanheArena = { ArenaBattle, BUILDINGS, PREP_TIME, WORK_RATE, REGULAR_CAP };
+})(globalThis);
+
+</script>
+<script>
+(function (root) {
+  'use strict';
+
   const quotas = [[4,1],[3,4],[2,10]];
   const tiers = ['', '', 'SR', 'SSR', 'UR'];
   const draftOrder = quotas.flatMap(([tier,count]) => Array(count).fill(tier));
@@ -2970,12 +4880,16 @@ body.on-start{overflow:hidden;background:#101c19}
     for (const card of cards) {
       if (!root.Shanhe.validCardTemplate(card) || keys.has(card.key)) throw new Error('卡池含有无效人物或重复的人物编号。');
       keys.add(card.key);
-      pools.get(card.tier)?.push({ ...card, base: [...card.base], caps: [...card.caps], skills: [...card.skills], temper: [...card.temper] });
+      pools.get(card.tier)?.push(root.ShanheArenaAbilities.arenaCard({ ...card, base: [...card.base], caps: [...card.caps], skills: [...card.skills], temper: [...card.temper] }));
     }
     for (const [tier,count] of quotas) if (pools.get(tier).length < count * 2) {
       throw new Error(tiers[tier] + ' 卡池至少需要 ' + count * 2 + ' 名不同人物。');
     }
-    const match = { pools, random, offer: [], player: [], computer: [], teams: null, round: 0, result: null, latest: [] };
+    const templates = root.ShanheArenaMaps.ARENA_MAPS;
+    const mapIds = Object.keys(templates);
+    const mapId = mapIds[Math.floor(random() * mapIds.length)];
+    const seed = Math.floor(random() * 2 ** 31);
+    const match = { pools, random, mapId, map: templates[mapId], seed, offer: [], player: [], computer: [], battle: null };
     deal(match);
     return match;
   }
@@ -2984,7 +4898,14 @@ body.on-start{overflow:hidden;background:#101c19}
     const tier = draftOrder[match.player.length];
     if (tier === undefined) { match.offer = []; return; }
     const pool = match.pools.get(tier);
-    match.offer = Array.from({ length: 2 },() => pool.splice(Math.floor(match.random() * pool.length),1)[0]);
+    const showcase = [null,'cannon','frost','summon'][match.player.length];
+    const matches = showcase ? pool.filter(card => card.abilities.includes(showcase)) : [];
+    const choices = matches.length >= 2 ? matches : [...pool];
+    match.offer = Array.from({ length: 2 },() => {
+      const [card] = choices.splice(Math.floor(match.random() * choices.length),1);
+      pool.splice(pool.indexOf(card),1);
+      return card;
+    });
   }
 
   function choose(match, key) {
@@ -2996,41 +4917,13 @@ body.on-start{overflow:hidden;background:#101c19}
     return true;
   }
 
-  function begin(match) {
-    if (match.teams || match.player.length !== draftOrder.length) return false;
-    match.teams = [match.player,match.computer].map(roster => roster.map(card => {
-      const hp = 42 + card.base[1] * 6;
-      return { card, hp, maxHp: hp };
-    }));
+  function begin(match, { replay = false } = {}) {
+    if ((match.battle && !replay) || match.player.length !== draftOrder.length) return false;
+    match.battle = new root.ShanheArena.ArenaBattle([match.player, match.computer], match.mapId, match.seed, { random: match.random });
     return true;
   }
 
-  function fightRound(match) {
-    if (!match.teams || match.result) return false;
-    const ready = match.teams.map(team => team.filter(unit => unit.hp > 0));
-    const damage = new Map();
-    match.round++;
-    match.latest = [];
-    for (const [index,team] of ready.entries()) {
-      const front = ready[1 - index].slice(0,5);
-      for (const unit of team) {
-        const [strength,,agility,,,command] = unit.card.base;
-        const target = front[Math.floor(match.random() * front.length)];
-        const hit = Math.max(1,Math.round(strength + command * .35 + agility * .25 -
-          target.card.base[1] * .45 + match.random() * 5));
-        damage.set(target,(damage.get(target) ?? 0) + hit);
-      }
-    }
-    for (const [unit,hit] of damage) {
-      unit.hp = Math.max(0,unit.hp - hit);
-      if (!unit.hp) match.latest.push(unit.card.name);
-    }
-    const surviving = match.teams.map(team => team.some(unit => unit.hp > 0));
-    if (!surviving[0] || !surviving[1]) match.result = surviving[0] ? 'player' : surviving[1] ? 'computer' : 'draw';
-    return true;
-  }
-
-  root.ShanhePve = { create, choose, begin, fightRound, tiers, size: draftOrder.length };
+  root.ShanhePve = { create, choose, begin, tiers, size: draftOrder.length };
 })(globalThis);
 
 </script>
@@ -3123,12 +5016,14 @@ body.on-start{overflow:hidden;background:#101c19}
   cached = readRecord();
   let profile = cached.rewards, revision = cached.revision;
   let world = load(cached.world);
+  let rewardWorld = world, rewardTick = world.tick;
   let visibleSince = document.hidden ? null : performance.now();
   let speed = 0, selectedCard = null, selected = null, tab = 'observe', showBounds = true;
   let attackPicker = null;
   let following = false;
   let terrain, hover = -1, pointer = null, lastStatus = 0, lastSave = 0, toastTimer;
   let leaderPins = [];
+  let visibleResidents = { world:null, poses:new Map() };
   let lastQuarrelSound = null;
   let viewport = { width: 0, height: 0, ratio: 1 }, camera = { x: WIDTH / 2, y: HEIGHT / 2, scale: 1, fit: 1 };
   let accumulator = 0, lastFrame = 0, lastClockMinute = -1;
@@ -3495,6 +5390,21 @@ body.on-start{overflow:hidden;background:#101c19}
   }
 
   function shapeBuilding(ctx, building, color) {
+    const military = S.structures[building.type]?.hp;
+    if (military) {
+      ctx.save();
+      ctx.scale(P / arenaScale,P / arenaScale);
+      const x=S.xOf(building.p)+.5,y=S.yOf(building.p)+.5;
+      if (building.type === 'frost') {
+        const radius=arenaRules.BUILDINGS.frost.aura.range*arenaScale;
+        ctx.fillStyle='#8ee6e919';ctx.beginPath();ctx.arc(x*arenaScale,y*arenaScale,radius,0,Math.PI*2);ctx.fill();
+        arenaRing(ctx,x*arenaScale,y*arenaScale,radius,'#a8efed80',1);
+      }
+      arenaBuilding(ctx,{ ...building,x,y,color,hp:building.hp ?? military,maxHp:military,
+        radius:building.type === 'capital' ? 1.35 : 1 },world.warClock ?? 0);
+      ctx.restore();
+      return;
+    }
     const x = S.xOf(building.p) * P, y = S.yOf(building.p) * P;
     const mark = (left,top,width,height,ink) => pixel(ctx,x+left,y+top,width,height,ink);
     if (building.type === 'field') {
@@ -3558,14 +5468,73 @@ body.on-start{overflow:hidden;background:#101c19}
     if (stroke) { ctx.strokeStyle = color;ctx.stroke(); } else { ctx.fillStyle = color;ctx.fill(); }
   }
 
+  function residentPositions(units,alpha,actors) {
+    const poses = new Map(), bins = new Map();
+    for (const unit of units) if (unit.alive) {
+      const real = actors.get(unit.id);
+      const next = unit.task?.path?.[unit.task.cursor];
+      const px = S.xOf(unit.previous), py = S.yOf(unit.previous), x = S.xOf(unit.p), y = S.yOf(unit.p);
+      const curve = next != null && unit.previous !== unit.p ? alpha * alpha * (1 - alpha) * .55 : 0;
+      const dx = next == null || px !== x ? 0 : S.xOf(next) - x;
+      const dy = next == null || py !== y ? 0 : S.yOf(next) - y;
+      const pose = real ? { x:real.beforeX + (real.x-real.beforeX)*alpha,y:real.beforeY + (real.y-real.beforeY)*alpha,index:unit.id } :
+        { x:px + (x-px)*alpha + .5 + dx*curve,y:py + (y-py)*alpha + .5 + dy*curve,index:unit.id };
+      poses.set(unit.id,pose);
+      const cell = S.index(Math.floor(pose.x),Math.floor(pose.y));
+      if (!bins.has(cell)) bins.set(cell,[]);
+      bins.get(cell).push(pose);
+    }
+    for (const unit of units) if (unit.alive && !actors.has(unit.id)) {
+      const pose = poses.get(unit.id);
+      let dx=0,dy=0;
+      const p = S.index(Math.floor(pose.x),Math.floor(pose.y));
+      const crowd = bins.get(p)?.length ?? 0;
+      if (crowd > 8) {
+        const angle = S.hash(unit.id * 397) * Math.PI * 2;
+        const radius = .25 + S.hash(unit.id * 513) * .23;
+        poses.set(unit.id,{ x:pose.x + Math.cos(angle)*radius, y:pose.y + Math.sin(angle)*radius });
+        continue;
+      }
+      for (const row of [-WIDTH,0,WIDTH]) for (const col of [-1,0,1]) for (const other of bins.get(p+row+col) ?? []) {
+        if (other === pose) continue;
+        const push = combat.separation(pose,other,.62);
+        if (push) { dx+=push[0];dy+=push[1]; }
+      }
+      const jitter = S.hash(unit.id * 397) - .5;
+      poses.set(unit.id,{ x:pose.x + Math.min(.32,Math.max(-.32,dx*.26)) + (dy ? jitter*.32 : 0),
+        y:pose.y + Math.min(.32,Math.max(-.32,dy*.24)) });
+    }
+    return poses;
+  }
+
+  function worldBattleLayer(ctx,view,time,alpha) {
+    if (!view) return;
+    ctx.save();ctx.scale(P/arenaScale,P/arenaScale);
+    const effects = view.effects.map(event => ({ ...event,life:combatEffectLife[event.type] ?? 0,
+      x:event.x ?? event.unit?.x,y:event.y ?? event.unit?.y })).filter(event => time >= event.time && time - event.time < event.life);
+    drawGroundArrows(ctx,effects,time);
+    const ghosts = effects.filter(event => event.type === 'death' && !view.units.includes(event.unit)).map(event => event.unit);
+    for (const unit of [...view.units.filter(unit => !unit.person.id || !unit.hp),...ghosts]) {
+      if (time < unit.fallenAt) continue;
+      const x = unit.beforeX + (unit.x-unit.beforeX)*alpha, y = unit.beforeY + (unit.y-unit.beforeY)*alpha;
+      arenaUnit(ctx,{ ...unit,x,y,color:unit.faction < 0 ? '#ee9576' : tribeColor(unit.faction), sizeScale:.65,showHealth:true },time);
+    }
+    drawBattleShots(ctx,view.arrows,view.shells);
+    drawBattleEffects(ctx,effects,time);
+    ctx.restore();
+  }
+
   function drawWorld(now) {
     if (!terrain || !viewport.width) return;
     const alpha = speed === 0 ? 1 : Math.min(1,accumulator / (TICK_INTERVAL / speed));
     const watched = !starting && selected?.kind === 'unit' ? S.personAt(world,selected.id) : null;
+    const battleView = !starting ? globalThis.ShanheWorldConflict.visual(world) : null;
+    const battleTime = battleView ? battleView.start + (battleView.end-battleView.start)*alpha : world.warClock;
+    const battleActors = new Map((battleView?.units ?? []).filter(unit => unit.person.id && unit.hp).map(unit => [unit.person.id,unit]));
+    const poses = residentPositions(world.units,reducedMotion.matches ? 1 : alpha,battleActors);
+    if (!starting) visibleResidents = { world,poses };
     if (following && watched?.alive) {
-      const blend = reducedMotion.matches ? 1 : alpha;
-      camera.x = S.xOf(watched.previous)*(1-blend) + S.xOf(watched.p)*blend + .5;
-      camera.y = S.yOf(watched.previous)*(1-blend) + S.yOf(watched.p)*blend + .5;
+      ({ x:camera.x,y:camera.y } = poses.get(watched.id));
     }
     const ctx = context, ratio = viewport.ratio;
     const xOffset = viewport.width / 2 - camera.x * camera.scale, yOffset = viewport.height / 2 - camera.y * camera.scale;
@@ -3582,6 +5551,11 @@ body.on-start{overflow:hidden;background:#101c19}
       ctx.globalAlpha=1;
     }
     const observed = !starting && selected?.kind === 'unit' ? S.personAt(world,selected.id) : null;
+    for (const raid of world.raids ?? []) if (!starting) {
+      const x=(S.xOf(raid.p)+.5)*P,y=(S.yOf(raid.p)+.5)*P;
+      circle(ctx,x,y,14,'#a35c4880');ctx.lineWidth=1.3;circle(ctx,x,y,14,'#eead7f',true);
+      pixel(ctx,x-2,y-11,2,14,'#543a30');pixel(ctx,x,y-11,8,5,'#ed916f');
+    }
     if (observed?.task?.mission) {
       const route = observed.task.path.slice(observed.task.cursor);
       ctx.beginPath(); ctx.moveTo((S.xOf(observed.p)+.5)*P,(S.yOf(observed.p)+.5)*P);
@@ -3668,8 +5642,10 @@ body.on-start{overflow:hidden;background:#101c19}
     }
     for(const unit of world.units) {
       if (!unit.alive) continue;
-      const x = ((1-alpha)*S.xOf(unit.previous) + alpha*S.xOf(unit.p)) * P;
-      const y = ((1-alpha)*S.yOf(unit.previous) + alpha*S.yOf(unit.p)) * P;
+      const visual = poses.get(unit.id), actor = battleActors.get(unit.id);
+      const x = (visual.x-.5)*P, y = (visual.y-.5)*P;
+      if (x*camera.scale/P+xOffset < -40 || x*camera.scale/P+xOffset > viewport.width+40 ||
+          y*camera.scale/P+yOffset < -40 || y*camera.scale/P+yOffset > viewport.height+40) continue;
       const camp = S.reportCamp(world,unit.camp), color = camp ? tribeColor(camp.tribe) : '#f2e2b1';
       if (world.map.tiles[unit.p]===S.T.sea) {
         pixel(ctx,x,y+6,8,2,'#624334');pixel(ctx,x+1,y+8,6,1,'#c59766');
@@ -3691,9 +5667,15 @@ body.on-start{overflow:hidden;background:#101c19}
       const evade = reaction?.kind==='dodge' && alpha<.75;
       const posed = reducedMotion.matches ? 0 : 1;
       const pose = posed*(impact ? -(1-alpha)*1.55 : preparing ? -.45-alpha*.7 : swing ? (1-alpha)*1.45 : 0);
-      drawResident(ctx,x+pressed*1.2+horizontal*pose,y+vertical*pose,color,{
-        child, facing:(horizontal||faceX)<0?-1:1, phase:world.tick*2+Math.floor(alpha*4), flash:impact,
-        moving:Boolean(speed) && unit.previous!==unit.p && !reducedMotion.matches });
+      if (actor) {
+        ctx.save();ctx.scale(P/arenaScale,P/arenaScale);
+        arenaUnit(ctx,{ ...actor, x:visual.x,y:visual.y+.2,color,sizeScale:child ? .49 : .64,showHealth:true },battleTime);
+        ctx.restore();
+      } else {
+        drawResident(ctx,x+pressed*1.2+horizontal*pose,y+vertical*pose,color,{
+          child, facing:(horizontal||faceX)<0?-1:1, phase:world.tick*2+Math.floor(alpha*4), flash:impact,
+          moving:Boolean(speed) && unit.previous!==unit.p && !reducedMotion.matches });
+      }
       if (preparing || (swing && alpha<.8)) {
         const extension = preparing ? -1.5-alpha*.7*posed : 1.5+Math.sin(alpha*Math.PI)*2.8*posed;
         const baseX=x+3.5+pressed*1.2, baseY=y+4;
@@ -3725,7 +5707,7 @@ body.on-start{overflow:hidden;background:#101c19}
         const bundles = ['#a87749','#ead46e','#a87749','#bbb9a6','#df8f6c'];
         pixel(ctx,x+6,y+4,2,3,bundles[unit.cargoKind]);
       }
-      const working = ['gather','build','craft','forge'].includes(unit.task?.type) && unit.task.cursor===unit.task.path.length;
+      const working = ['gather','build','assistBuild','craft','forge'].includes(unit.task?.type) && unit.task.cursor===unit.task.path.length;
       if (!fight && working && (unit === watched || camera.scale >= 13)) {
         const raised = speed && !reducedMotion.matches && Math.floor(now/150+unit.id)%3 < 2;
         const side = faceX<0 ? -1 : 1, tool=x+4+side*2;
@@ -3742,6 +5724,7 @@ body.on-start{overflow:hidden;background:#101c19}
       if (unit.card.tier >= 2 || active) highlights.push({x:x/P+.5,y:y/P+.5,tier:unit.card.tier,active});
       if (camp?.leader === unit.id) leaderPins.push({ x: xOffset+(x/P+.5)*camera.scale+4, y: yOffset+(y/P+.5)*camera.scale-Math.max(14,camera.scale*.64), id:unit.id, color });
     }
+    worldBattleLayer(ctx,battleView,battleTime,alpha);
     if (hover >= 0 && selectedCard !== null) {
       const x=S.xOf(hover)*P,y=S.yOf(hover)*P;
       const valid = S.isWalkable(world.map,hover) && world.map.tiles[hover]!==S.T.ford && !S.treeContains(world,hover);
@@ -3869,7 +5852,8 @@ body.on-start{overflow:hidden;background:#101c19}
 
   function observeDiplomacy() {
     const entries=S.diplomacyReport(world);
-    return entries.length ? `<section class="side-section"><h3>部落争端</h3>${entries.map(item=>`<button class="watch-row" ${item.p===null?'disabled':'data-focus="'+item.p+'"'}>${item.names.map(esc).join(' / ')}<small>${item.status} · 紧张度 ${item.tension}</small></button>`).join('')}</section>` : '';
+    const raids=(world.raids ?? []).map(raid=>`<button class="watch-row" data-focus="${raid.p}">流寇营地<small>${raid.people.filter(person=>person.hp>0).length} 人 · 目标 ${esc(S.reportCamp(world,raid.camp)?.name ?? '边境')}</small></button>`);
+    return entries.length || raids.length ? `<section class="side-section"><h3>外交与威胁</h3>${entries.map(item=>`<button class="watch-row" ${item.p===null?'disabled':'data-focus="'+item.p+'"'}>${item.names.map(esc).join(' / ')}<small>${item.status} · ${item.stance} · 紧张度 ${item.tension}</small></button>`).join('')}${raids.join('')}</section>` : '';
   }
 
   function observeRoutes(camp = null) {
@@ -3894,6 +5878,9 @@ body.on-start{overflow:hidden;background:#101c19}
     const spouse=S.personAt(world,unit.spouse);
     const condition=card.skills.includes('孤军冒进')?`<p class="condition">${advisor?`参谋在附近 · ${esc(advisor.card.name)}`:'孤军冒进生效 · 回复速度减半'}</p>`:'';
     const title = S.leaderOf(world,camp)?.id === unit.id ? `<span class="leader-badge">${S.tribeOf(world,camp).seat === camp.id ? '部落首领' : '聚落首领'}</span>` : '';
+    const legend = unit.legend ? `<span class="leader-badge">${esc(unit.legend)}</span>` : '';
+    const lineage = unit.lineage && S.BLOODLINES[unit.lineage.trait];
+    const battleSkills = unit.legend ? (card.abilities ?? []).map(id => arenaAbilities[id]).filter(Boolean) : [];
     const history=S.cardHistory(card);
     const rival=S.personAt(world,unit.quarrel ?? unit.attackTarget);
     const fight=unit.quarrel ? world.quarrels.find(item=>item.people.includes(unit.id)) : null;
@@ -3907,7 +5894,7 @@ body.on-start{overflow:hidden;background:#101c19}
     const orderText=fightText ?? (awaiting?'等行程或驻守结束':'正在接近目标');
     const recent = fight?.last;
     const lastStrike = recent ? {miss:'挥击落空',block:'这一击被架住',hit:'击中对手'}[recent.kind] : null;
-    return `${backLink()}<div class="portrait-head rank-${S.tiers[card.tier]}"><canvas class="face" aria-hidden="true" data-face="${unit.id}"></canvas><div><h2>${esc(card.name)}${title}</h2><p><b style="color:var(--rank)">${S.cardRank(card)}</b> · ${card.sex} · ${S.ageOf(world,unit)} 岁</p></div></div>
+    return `${backLink()}<div class="portrait-head rank-${S.tiers[card.tier]}"><canvas class="face" aria-hidden="true" data-face="${unit.id}"></canvas><div><h2>${esc(card.name)}${title}${legend}</h2><p><b style="color:var(--rank)">${S.cardRank(card)}</b> · ${card.sex} · ${S.ageOf(world,unit)} 岁</p></div></div>
     <div class="action-line">${esc(S.describe(unit))} · ${camp?esc(campLabel(camp)):'未定居'}${unit.hungry>=3?' · 饥饿':''}</div>
     <section class="side-section"><div class="person-track"><h3>行踪</h3>${unit.alive?`<button class="locate" data-action="follow" aria-pressed="${following}">${following?'停止跟随':'跟随人物'}</button>`:''}</div>
       ${unit.alive?`<div class="person-orders"><button class="locate" data-action="attack" aria-pressed="${attackPicker===unit.id}">${attackPicker===unit.id?'取消选目标':'下令攻击'}</button>
@@ -3928,6 +5915,8 @@ body.on-start{overflow:hidden;background:#101c19}
     ${work.notes.length?`<section class="side-section"><h3>近期工作</h3>${work.notes.map(note=>`<button class="watch-row work-note" data-focus="${note.p}"><time>${dateFor(note.tick)}</time>${esc(note.message)}</button>`).join('')}</section>`:''}
     <section class="side-section"><dl class="statlist"><div><dt>生命</dt><dd>${number(Math.max(0,unit.hp),0)} / ${unit.maxHp}</dd></div><div><dt>声望</dt><dd>${number(unit.renown)}</dd></div>${S.stats.map((label,i)=>`<div><dt>${label}</dt><dd>${number(unit.attrs[i])} <small>/ ${card.caps[i]}</small></dd></div>`).join('')}</dl></section>
     <section class="side-section"><h3>能力天赋</h3>${card.skills.length?`<div class="chips">${card.skills.map(skill=>`<span class="ability" title="${esc(S.talentText[skill]??skill)}">${esc(skill)}</span>`).join('')}</div>`:'<p class="quiet">无</p>'}${condition}<h3 style="margin-top:9px">性格</h3><div class="chips">${card.temper.map(trait=>`<span>${esc(trait)}</span>`).join('')}</div></section>
+    ${battleSkills.length?`<section class="side-section"><h3>战斗机制</h3>${battleSkills.map(ability=>`<p class="quiet"><b>${ability.name}</b> · ${ability.description}</p>`).join('')}</section>`:''}
+    ${lineage?`<section class="side-section"><h3>先祖血脉</h3><p><b>${lineage.name}</b> · ${lineage.text}</p><p class="quiet">${esc(unit.lineage.relation)} · 源自 <button class="locate" data-person="${unit.lineage.founder}">${esc(unit.lineage.name)}</button> · 第 ${unit.lineage.generation} 代</p></section>`:''}
     ${history?`<section class="side-section"><h3>史料与改编</h3><p class="quiet">${esc(history.history)} 属性与技能为游戏设定。<a href="${esc(history.source)}" target="_blank" rel="noopener noreferrer">查阅来源</a></p></section>`:''}
     <section class="side-section"><h3>${parent.length?'自然出生':'玩家投放'}</h3>${parent.map(person=>`<button class="locate" data-person="${person.id}">${esc(person.card.name)}</button>`).join(' ')}${spouse?`<p class="quiet" style="margin-top:5px">伴侣 <button class="locate" data-person="${spouse.id}">${esc(spouse.card.name)}</button></p>`:''}</section>`;
   }
@@ -3941,6 +5930,7 @@ body.on-start{overflow:hidden;background:#101c19}
     const tribe=S.tribeOf(world,camp);
     const goals=S.upgradeChecks(world,camp,people);
     const worldGoals=S.campWorldChecks(world,camp,people.length);
+    const needs=S.workNeeds(world,camp,people);
     const frontier=S.frontierReport(world,camp);
     const survey=S.surveyReport(world,camp);
     const insight=S.settlementHint(world,camp)||S.industryHint(world,camp);
@@ -3949,7 +5939,8 @@ body.on-start{overflow:hidden;background:#101c19}
     const status=camp.low?'居民正在优先补粮':project?`正在建${S.structures[project.type].name} · ${Math.round(project.progress / S.structures[project.type].work * 100)}%`:!camp.formed?'居民正在寻找并运回资源':beds<=people.length?'床位已满':'居民照常采集与耕作';
     return `${backLink()}<h2 class="overview-title">${esc(campLabel(camp))}${camp.formed?`<span class="leader-badge">部落 ${tribe.level} 级</span>`:''}</h2>${leader?`<button class="locate leader-link" data-person="${leader.id}">首领 · ${esc(leader.card.name)}</button>`:''}<div class="action-line">${status}</div>
     <div class="hud-figure"><article><strong>${people.length}</strong><span>居民</span></article><article><strong>${beds}</strong><span>床位</span></article><article><strong>${number(camp.store.food)}</strong><span>余粮</span></article></div>
-    <section class="side-section"><h3>上一日的粮食账</h3><dl class="camp-ledger"><dt>实际带回</dt><dd>+${number(camp.last.gain)}</dd><dt>日常消耗</dt><dd>${number(camp.last.usual)}</dd><dt>在外额外消耗</dt><dd>${number(camp.last.extra)}</dd><dt>木料库存</dt><dd>${number(camp.store.wood)}</dd><dt>连续安居</dt><dd>${camp.stableDays} 日</dd></dl></section>
+    <section class="side-section"><h3>仓库与派工</h3><dl class="camp-ledger"><dt>粮食库存 / 缺口</dt><dd>${number(camp.store.food)} / ${number(needs.food)}</dd><dt>木材库存 / 缺口</dt><dd>${number(camp.store.wood)} / ${number(needs.wood)}</dd><dt>石料库存 / 缺口</dt><dd>${number(camp.store.stone)} / ${number(needs.stone)}</dd><dt>空床 / 扩建缺口</dt><dd>${needs.freeBeds} / ${needs.beds}</dd><dt>常备士兵</dt><dd>${people.filter(unit=>unit.militia).length} 人</dd><dt>上一日带回粮食</dt><dd>+${number(camp.last.gain)}</dd><dt>连续安居</dt><dd>${camp.stableDays} 日</dd></dl>
+    ${camp.formed && world.camps.some(other=>other.formed && other.tribe!==camp.tribe)?'<button class="locate" data-action="provoke">干预部落关系</button>':''}</section>
     ${goals.length?`<section class="side-section"><h3>升到部落 ${tribe.level+1} 级</h3>${goalList(goals)}</section>`:''}
     ${worldGoals.length?`<section class="side-section"><h3>计入世界 ${world.level+1} 级的条件</h3>${goalList(worldGoals)}</section>`:''}
     ${frontier?`<section class="side-section"><h3>边地自治</h3>${frontier.days===null?'':`<p class="action-line">筹备还需 ${frontier.days} 日</p>`}${goalList(frontier.goals)}</section>`:''}
@@ -4068,13 +6059,11 @@ body.on-start{overflow:hidden;background:#101c19}
   function chooseAttackTarget(p, point) {
     const pin=point && leaderPins.find(marker=>marker.id!==attackPicker && Math.abs(point.x-marker.x)<=8 && Math.abs(point.y-marker.y)<=8);
     if(pin){sendAttack(pin.id);return;}
-    const alpha=speed===0 ? 1 : Math.min(1,accumulator/(TICK_INTERVAL/speed));
     const candidates=world.units.filter(unit=>{
       if(!unit.alive || unit.id===attackPicker)return false;
       if(!point)return unit.p===p;
-      const visibleX=Math.floor(S.xOf(unit.previous)*(1-alpha)+S.xOf(unit.p)*alpha+.5);
-      const visibleY=Math.floor(S.yOf(unit.previous)*(1-alpha)+S.yOf(unit.p)*alpha+.5);
-      return S.index(visibleX,visibleY)===p;
+      const visible=visibleResidents.world===world && visibleResidents.poses.get(unit.id);
+      return (visible ? S.index(Math.floor(visible.x),Math.floor(visible.y)) : unit.p)===p;
     });
     if(!candidates.length){notification('请点击另一名在世人物。');return;}
     if(candidates.length===1){sendAttack(candidates[0].id);return;}
@@ -4136,47 +6125,55 @@ body.on-start{overflow:hidden;background:#101c19}
     selected=null;setTab('observe');
   }
 
-  function dialog(title, body) {
+  function dialog(title, body, arena = false) {
     const modal=$('dialog');$('dialog-title').textContent=title;$('dialog-body').innerHTML=body;
+    modal.classList.toggle('arena-dialog', arena);
     if(!modal.open)modal.showModal();
   }
 
   const pve = globalThis.ShanhePve;
-  let pveMatch = null, pveTimer = null;
+  const combat = globalThis.ShanheCombat;
+  const arenaRules = globalThis.ShanheArena;
+  const arenaAbilities = globalThis.ShanheArenaAbilities.ABILITIES;
+  const weaponNames = { sword: '剑', spear: '长矛', hammer: '战锤', bow: '弓' };
+  const arenaScale = 9;
+  const teamColors = ['#65d9cb', '#fc906d'];
+  let pveMatch = null, arenaView = null, arenaFrame = 0, arenaLastFrame = null;
 
   function openPve() {
     try {
+      if (pveMatch?.battle?.result && !$('dialog').open) {
+        pveMatch = null;
+        arenaView = null;
+      }
       pveMatch ??= pve.create(S.cardCatalog());
       showPve();
-      if (pveMatch.teams && !pveMatch.result) runPve();
     } catch (error) {
       dialog('演武 · PVE', '<p role="alert">' + esc(error.message) + '</p>');
     }
   }
 
   function showPve() {
-    const { offer, player, computer, teams, round, latest, result } = pveMatch;
+    const { offer, player, computer, battle, map: pickedMap } = pveMatch;
+    if (battle) { showArena(battle); return; }
     let body;
     if (offer.length) {
       const cards = offer.map((card,i) => `<button type="button" class="pve-pick rank-${pve.tiers[card.tier]}" data-pve-pick="${i}">
-        <strong>${esc(card.name)}</strong><small>${card.rank === 'SR+' ? 'SR+ · ' : ''}${esc(card.temper.slice(0,2).join(' · '))}</small>
+        <strong>${esc(card.name)}</strong><small>${card.rank ?? pve.tiers[card.tier]} · ${weaponNames[combat.combatProfile(card).weapon]}</small>
+        ${card.abilities.map(id => `<span class="arena-draft-ability"><b>${arenaAbilities[id].name}</b><br>${arenaAbilities[id].description}</span>`).join('')}
         <span>力量 ${card.base[0]} · 体质 ${card.base[1]}</span><span>敏捷 ${card.base[2]} · 统御 ${card.base[5]}</span></button>`).join('');
       const lineup = (name,cards) => `<details><summary>${name} · ${cards.length} 人</summary><p class="quiet">${cards.map(card=>esc(card.name)).join('、') || '尚未选人'}</p></details>`;
-      body = `<p class="quiet">双方各 1 UR、4 SSR、10 SR。演武期间无繁殖。</p>
+      body = `<p class="quiet">双方各 15 名核心与 20 名杂兵。核心阵亡后永久退场。</p>
         <p>第 ${player.length + 1} / ${pve.size} 轮 · ${pve.tiers[offer[0].tier]} · 选一张，另一张归电脑</p>
         <div class="pve-columns">${cards}</div>${lineup('我方',player)}${lineup('电脑',computer)}`;
-    } else if (!teams) {
+    } else {
       const names = cards => cards.map(card=>esc(card.name)).join('、');
       body = `<p>我方 · 15 人</p><p class="quiet">${names(player)}</p><p>电脑 · 15 人</p><p class="quiet">${names(computer)}</p>
-        <button class="dialog-action primary" id="pve-battle" type="button">开始交战</button>`;
-    } else {
-      const lines = teams.map((team,i) => `<section><h3>${i ? '电脑' : '我方'} · ${team.filter(unit=>unit.hp>0).length} 人</h3><ul class="pve-roster">${team.map(unit=>
-        `<li class="${unit.hp ? '' : 'pve-out'}"><span>${esc(unit.card.name)}</span><progress value="${unit.hp}" max="${unit.maxHp}" aria-label="${esc(unit.card.name)}的体力"></progress></li>`).join('')}</ul></section>`).join('');
-      const status = {player:'我方获胜',computer:'电脑获胜',draw:'双方同时退场 · 平局'}[result] ?? ('第 ' + round + ' 回合');
-      body = `<p role="status">${status}${latest.length ? ' · ' + latest.map(esc).join('、') + '退场' : ''}</p>
-        <div class="pve-columns">${lines}</div>${result ? '<button class="dialog-action primary" id="pve-again" type="button">再开一局</button>' : ''}`;
+        <button class="dialog-action primary" id="pve-battle" type="button">进入筹备布防</button>`;
     }
-    dialog('演武 · PVE',body);
+    dialog('演武 · 轮抽',`<section class="arena-map-brief"><h3>${esc(pickedMap.name)}</h3><p>${esc(pickedMap.description)}</p>
+      <ul aria-label="环境标签">${pickedMap.tags.map(tag => `<li>${esc(tag)}</li>`).join('')}</ul></section>${body}
+      <button class="arena-map-reroll" id="arena-draft-redo" type="button">重抽地图与阵容</button>`);
     $('dialog-body').querySelectorAll('[data-pve-pick]').forEach(button => button.addEventListener('click',() => {
       const card = offer[Number(button.dataset.pvePick)];
       if (pve.choose(pveMatch,card.key)) {
@@ -4185,19 +6182,531 @@ body.on-start{overflow:hidden;background:#101c19}
       }
     }));
     $('pve-battle')?.addEventListener('click',() => {
-      if (pve.begin(pveMatch)) { showPve(); runPve(); }
+      if (pve.begin(pveMatch)) showPve();
     });
-    $('pve-again')?.addEventListener('click',() => { pveMatch = null; openPve(); });
+    $('arena-draft-redo')?.addEventListener('click',restartDraft);
   }
 
-  function runPve() {
-    clearTimeout(pveTimer);
-    if (pveMatch.result) return;
-    pveTimer = setTimeout(() => {
-      if (!$('dialog').open || !pve.fightRound(pveMatch)) return;
-      showPve();
-      runPve();
-    },550);
+  function restartDraft() {
+    stopArena();
+    pveMatch = null;
+    arenaView = null;
+    openPve();
+  }
+
+  function showArena(battle) {
+    stopArena();
+    if (arenaView?.battle !== battle) {
+      const terrain = arenaTerrain(battle.arena);
+      arenaView = { battle, terrain, effects: [], kills: [], clock: 0, carry: 0, speed: 1, paused: false };
+    }
+    const view = arenaView;
+    const sides = battle.teams.map((team, i) => {
+      const ur = team.find(unit => unit.card.tier === 4);
+      return `<section class="arena-side arena-side-${i}"><div class="arena-faction"><b>${i ? '电脑部落' : '我方部落'}</b> <small><span class="arena-ur-mark">◆</span> ${esc(ur.card.name)} <span id="arena-ur-${i}"></span></small></div>
+        <div>主城 <strong id="arena-city-${i}"></strong></div><progress id="arena-citybar-${i}" max="${battle.bases[i].city.maxHp}" aria-label="${i ? '电脑' : '我方'}主城生命"></progress>
+        <div class="arena-counts"><span>核心 <b id="arena-count-${i}"></b></span><span>杂兵 <b id="arena-regular-${i}"></b></span><span>精锐 <b id="arena-elites-${i}"></b></span></div>
+        <small class="arena-stock" id="arena-stock-${i}"></small></section>`;
+    });
+    dialog('演武竞技场', `<div class="arena-top"><div class="arena-center"><strong>${esc(battle.arena.template.name)}</strong><span id="arena-status" role="status"></span><span id="arena-clock"></span></div>
+      <div class="arena-controls"><div class="arena-speed" role="group" aria-label="演武倍速"><button type="button" id="arena-1x">1×</button><button type="button" id="arena-2x">2×</button></div>
+        <button type="button" id="arena-pause"></button><button type="button" id="arena-replay">原阵容重开</button><button type="button" id="arena-redraft">重新轮抽</button></div>
+      </div><div class="arena-score">${sides.join('')}</div>
+      <canvas id="arena-canvas" width="${view.terrain.width}" height="${view.terrain.height}" aria-label="演武场，我方在左，电脑在右">实时演武场</canvas>
+      <div class="arena-legend" aria-label="画面图例">◆ UR　■ SSR　○ SR　<span>锋 无双</span><span>旗 统帅</span><span>炮 炮塔</span><span>阵 结界</span></div>
+      <div class="arena-report"><h3>战报</h3><ol id="arena-kills" aria-label="最近战报"></ol></div>`, true);
+    view.canvas = $('arena-canvas');
+    view.ctx = view.canvas.getContext('2d');
+    view.shownKills = null;
+    for (const speed of [1, 2]) {
+      $('arena-' + speed + 'x').addEventListener('click', () => {
+        view.speed = speed;
+        arenaLastFrame = null;
+        updateArenaHud(view);
+      });
+    }
+    $('arena-pause').addEventListener('click', () => {
+      view.paused = !view.paused;
+      stopArena();
+      updateArenaHud(view);
+      if (!view.paused) arenaFrame = requestAnimationFrame(frameArena);
+    });
+    $('arena-replay').addEventListener('click', () => {
+      if (pve.begin(pveMatch, { replay: true })) showPve();
+    });
+    $('arena-redraft').addEventListener('click',restartDraft);
+    renderArena(view);
+    updateArenaHud(view);
+    if (!view.paused && (!battle.result || view.effects.length)) arenaFrame = requestAnimationFrame(frameArena);
+  }
+
+  function stopArena() {
+    cancelAnimationFrame(arenaFrame);
+    arenaFrame = 0;
+    arenaLastFrame = null;
+  }
+
+  function frameArena(now) {
+    arenaFrame = 0;
+    const view = arenaView;
+    if (!$('dialog').open || !view.canvas.isConnected || view.paused) { stopArena(); return; }
+    const dt = arenaLastFrame === null ? 0 : Math.min(.12, (now - arenaLastFrame) / 1000) * view.speed;
+    arenaLastFrame = now;
+    if (view.battle.result) {
+      view.clock += dt;
+    } else {
+      view.carry += dt;
+      while (view.carry >= combat.STEP && !view.battle.result) {
+        view.carry -= combat.STEP;
+        const events = view.battle.step();
+        for (const event of events) arenaEffect(view, event);
+      }
+      view.clock = view.battle.elapsed;
+    }
+    view.effects = view.effects.filter(effect => view.clock - effect.time < effect.life);
+    renderArena(view);
+    updateArenaHud(view);
+    if (!view.battle.result || view.effects.length) arenaFrame = requestAnimationFrame(frameArena);
+  }
+
+  function updateArenaHud(view) {
+    const { battle, speed, paused } = view;
+    const set = (id, value) => {
+      const element = $(id);
+      if (element.textContent !== value) element.textContent = value;
+    };
+    battle.bases.forEach(({ city, regular, core, elites, camp }, i) => {
+      const ur = battle.teams[i].find(unit => unit.card.tier === 4);
+      const hp = Math.round(city.hp);
+      const bar = $('arena-citybar-' + i);
+      if (bar.value !== hp) bar.value = hp;
+      set('arena-city-' + i, `${hp} / ${city.maxHp}`);
+      set('arena-count-' + i, `${core}/${pve.size}`);
+      set('arena-regular-' + i, `${regular}/${arenaRules.REGULAR_CAP}`);
+      set('arena-elites-' + i, String(elites));
+      const { food, wood, stone, iron } = camp.store;
+      set('arena-stock-' + i, `粮 ${Math.floor(food)} · 木 ${Math.floor(wood)} · 石 ${Math.floor(stone)} · 铁 ${Math.floor(iron)}`);
+      set('arena-ur-' + i, ur.hp ? Math.ceil(ur.hp / ur.maxHp * 100) + '%' : '阵亡');
+    });
+    const seconds = Math.floor(battle.elapsed);
+    const clock = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+    set('arena-clock', battle.phase === 'prep' ? `${Math.ceil(Math.max(0,battle.prepTime - battle.tick * combat.STEP))} 秒` : clock);
+    const victor = { player: '我方获胜', computer: '电脑获胜', draw: '平局' }[battle.result];
+    const cause = battle.result === 'draw' ? '双方同刻失守' : battle.resultCause?.[battle.result === 'player' ? 1 : 0] === 'capital' ? '主城失守' : '核心全灭';
+    const phase = battle.phase === 'prep' ? '筹备布防' : '全面开战';
+    set('arena-status', victor ? `${victor} · ${cause}` : paused ? `${phase} · 已暂停` : phase);
+    set('arena-pause', paused ? '继续' : '暂停');
+    $('arena-pause').disabled = Boolean(battle.result);
+    for (const rate of [1, 2]) $('arena-' + rate + 'x').setAttribute('aria-pressed', String(rate === speed));
+    if (view.shownKills === view.kills[0]) return;
+    view.shownKills = view.kills[0];
+    const report = $('arena-kills');
+    report.replaceChildren(...(view.kills.length ? view.kills : ['携带物资的工兵开始采运和布防。']).map(text => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }));
+  }
+
+  function arenaTerrain({ width, height, data, seed, id, routes }) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width * arenaScale;
+    canvas.height = height * arenaScale;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const palette = ['#265963','#4e8780','#657a4d','#395d40','#596557','#bdb081','#889153'];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const p = S.index(x,y), type = data.tiles[p], fleck = S.hash(seed + p * 293);
+        const px = x * arenaScale, py = y * arenaScale;
+        const shore = type === S.T.sea && ((x && data.tiles[p - 1] > 0) ||
+          (x + 1 < width && data.tiles[p + 1] > 0) || (y && data.tiles[p - width] > 0) || data.tiles[p + width] > 0);
+        pixel(ctx,px,py,arenaScale,arenaScale,shore ? '#397471' : palette[type]);
+        if (type === S.T.rock) {
+          pixel(ctx,px+1,py+5,8,3,'#424e44');
+          pixel(ctx,px+2,py+2,5,5,'#828577');
+          pixel(ctx,px+3,py+1,3,2,'#a8a68e');
+        } else if (type <= S.T.ford && (fleck > .72 || type === S.T.ford)) {
+          pixel(ctx,px+1,py+3,fleck > .65 ? 5 : 3,1,type === S.T.sea ? '#4a8180' : '#9ab89c');
+        } else if (fleck < .35) pixel(ctx,px+3,py+6,2,1,'#cbd39b3c');
+        arenaResource(ctx,data,p,id,fleck);
+      }
+    }
+    for (const route of routes) {
+      const x = (S.xOf(route.gate) + 1) * arenaScale, y = (S.yOf(route.gate) + .5) * arenaScale;
+      for (const offset of [-1,1]) {
+        pixel(ctx,x + offset * 16 - 1,y - 20,3,8,'#4a4a37');
+        pixel(ctx,x + offset * 16 - 3,y - 20,7,3,'#cfbe89');
+      }
+    }
+    return canvas;
+  }
+
+  function arenaResource(ctx, data, p, id, fleck, spent = false) {
+    const x = S.xOf(p) * arenaScale, y = S.yOf(p) * arenaScale;
+    const kind = data.resource[p];
+    if (spent) {
+      if (kind === S.RESOURCE.wood) {
+        pixel(ctx,x,y,arenaScale,arenaScale,'#486448');
+        pixel(ctx,x+3,y+4,4,3,'#9c7852');
+        pixel(ctx,x+3,y+4,4,1,'#cba474');
+      } else pixel(ctx,x+2,y+2,6,6,data.tiles[p] === S.T.meadow ? '#889153' : '#657a4d');
+      return;
+    }
+    if (kind === S.RESOURCE.wood || !kind && data.tiles[p] === S.T.forest && id === 'rainforest' && fleck < .45) {
+      tree(ctx,x,y,fleck > .48);
+    } else if (kind >= S.RESOURCE.stone) {
+      pixel(ctx,x+2,y+4,6,3,'#4b5347');
+      pixel(ctx,x+3,y+2,4,4,kind === S.RESOURCE.iron ? '#bd8560' : '#aeac91');
+      pixel(ctx,x+3,y+2,2,1,'#ded2a7');
+    } else if (kind === S.RESOURCE.food) {
+      pixel(ctx,x+2,y+4,6,3,'#425e3c');
+      pixel(ctx,x+3,y+3,2,2,'#dc9e68');
+      pixel(ctx,x+6,y+5,1,1,'#f6c980');
+    }
+  }
+
+  function arenaEffect(view, event) {
+    const { type, unit, source } = event;
+    if (type === 'resourceSpent' || type === 'resourceRenewed') {
+      const { data, id, seed } = view.battle.arena;
+      arenaResource(view.terrain.getContext('2d'),data,event.p,id,S.hash(seed + event.p * 293),type === 'resourceSpent');
+      return;
+    }
+    const side = ['我方', '电脑'];
+    const text = type === 'war' ? '筹备结束，双方开始推进。' :
+      type === 'death' && unit.role === 'core' ? `${side[source.team]} ${source.card.name} 击倒 ${side[unit.team]} ${unit.card.name}` :
+      type === 'demolish' ? `${side[unit.team]}${unit.card.name}被摧毁${unit.type === 'depot' ? '，库存大幅损失' : ''}` :
+      type === 'built' && ['cannon','frost'].includes(unit.type) ? `${side[unit.team]}建成${unit.card.name}` :
+      type === 'summon' ? `${side[unit.team]} ${unit.card.name} 召集精锐` : null;
+    if (text) {
+      view.kills.unshift(text);
+      view.kills.length = Math.min(4, view.kills.length);
+    }
+    const life = combatEffectLife[type];
+    if (!life) return;
+    view.effects.push({ x: unit?.x, y: unit?.y, ...event, life });
+    if (view.effects.length > 240) view.effects.shift();
+  }
+
+  const combatEffectLife = { slash:.19, windup:.25, hit:.67, parry:.62, block:.62, dodge:.57, arrowEnd:1.65, death:.9, dash:.22, backstep:.22, shot:.12,
+    sweep:.47, summon:.78, dismiss:.4, explosion:.52, cannonFire:.3, built:.55, demolish:1.2, reinforce:.54, foundation:.5 };
+
+  function arenaArrow(ctx, x, y, angle, color = '#e7d4a7') {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = '#382b24';
+    ctx.fillRect(-8, -1, 12, 2);
+    ctx.fillStyle = color;
+    ctx.fillRect(-8, -1, 3, 2);
+    ctx.fillRect(2, -2, 3, 4);
+    ctx.restore();
+  }
+
+  function arenaUnit(ctx, unit, time) {
+    const { hp, maxHp, card: { tier } } = unit;
+    const fallen = time - unit.fallenAt;
+    if (!hp && fallen >= .9) return;
+    const x = Math.round(unit.x * arenaScale), y = Math.round(unit.y * arenaScale);
+    const gait = unit.stride % 1;
+    const hopping = hp && !unit.stun && Math.hypot(unit.vx, unit.vy) > 1;
+    const lift = hopping ? Math.round(23 * gait * (1 - gait)) : 0;
+    const color = unit.color ?? teamColors[unit.team];
+    const core = unit.role === 'core';
+    const elite = unit.role === 'elite';
+    const rank = tier === 4 ? '#ffdc83' : tier === 3 ? '#d9aeff' : core ? '#ddedab' : elite ? '#b7e8ff' : color;
+    const size = (tier === 4 ? 1.13 : core ? .98 : elite ? .8 : .63) * (unit.sizeScale ?? 1);
+    const flash = time - unit.hitAt < .08;
+    ctx.save();
+    ctx.globalAlpha = hp ? 1 : 1 - fallen / .9;
+    ctx.translate(x, y);
+    ctx.scale(size,size);
+    ctx.fillStyle = '#17261c7d';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, tier === 4 ? 11 : 8, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (hp && (core || elite)) {
+      ctx.strokeStyle = rank;
+      ctx.lineWidth = tier === 4 ? 1.8 : 1;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, tier === 4 ? 11 + Math.sin(time * 4) : 8.5, tier === 4 ? 4.5 : 3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(0, -lift);
+    if (hp && unit.windupAt > time) ctx.translate(-unit.facing * 2,0);
+    ctx.rotate(hp ? 0 : unit.facing * Math.min(1, fallen / .15) * 1.42);
+    ctx.scale(unit.facing, 1);
+    ctx.fillStyle = flash ? '#fff' : '#262a24';
+    ctx.fillRect(-6, -19, 11, 8);
+    ctx.fillRect(-7, -12, 13, 9);
+    ctx.fillRect(-5, -5, 4, 5);
+    ctx.fillRect(2, -5, 4, 5);
+    if (tier === 4) {
+      ctx.fillStyle = flash ? '#fff' : '#c09351';
+      ctx.fillRect(-9, -12, 5, 10);
+    }
+    ctx.fillStyle = flash ? '#fff' : unit.role === 'worker' ? '#ba9a64' : color;
+    ctx.fillRect(-5, -12, 9, 7);
+    ctx.fillStyle = flash ? '#fff' : '#edd2a5';
+    ctx.fillRect(-4, -18, 8, 5);
+    ctx.fillStyle = flash ? '#fff' : rank;
+    ctx.fillRect(-6, -20, 11, 3);
+    ctx.fillRect(-6, -12, 3, 3);
+    ctx.fillStyle = '#222b2a';
+    if (!flash) ctx.fillRect(2, -16, 2, 1);
+    ctx.fillStyle = '#40322a';
+    if (unit.role === 'worker') {
+      ctx.fillRect(7,-12,2,11);
+      ctx.fillStyle = unit.resident.cargo > 0 ? '#e3b76c' : '#c0c3a5';
+      ctx.fillRect(4,-15,unit.resident.cargo > 0 ? 10 : 7,4);
+    } else if (unit.weapon === 'bow') {
+      ctx.fillRect(7, -14, 2, 14);
+      ctx.fillStyle = '#efba71';
+      ctx.fillRect(8, -15, 3, 2);
+      ctx.fillRect(11, -13, 2, 10);
+      ctx.fillRect(8, -3, 3, 2);
+    } else {
+      ctx.fillRect(7, -11, 2, 10);
+      ctx.fillStyle = '#e3e8d2';
+      if (unit.weapon === 'hammer') ctx.fillRect(4, -16, 11, 5);
+      else if (unit.weapon === 'spear') {
+        ctx.fillRect(7, -21, 2, 11);
+        ctx.fillRect(6, -20, 4, 4);
+      } else {
+        ctx.fillRect(7, -17, 3, 10);
+        ctx.fillRect(5, -9, 7, 2);
+      }
+    }
+    ctx.restore();
+    const symbol = unit.abilities?.find(id => id !== 'brace');
+    if (hp && symbol) {
+      ctx.fillStyle = '#233029';
+      ctx.fillRect(-7,-43-lift,14,13);
+      ctx.strokeStyle = rank;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-7,-43-lift,14,13);
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = rank;
+      ctx.fillText(arenaAbilities[symbol].symbol,0,-32-lift);
+    } else if (hp && core) {
+      ctx.fillStyle = rank;
+      ctx.fillRect(-1.5,-30-lift,3,3);
+    }
+    if (hp && (unit.showHealth || hp < maxHp && (core || hp < maxHp * .55))) {
+      ctx.fillStyle = '#252b20';
+      ctx.fillRect(-7, -25 - lift, 14, 2);
+      ctx.fillStyle = color;
+      ctx.fillRect(-7, -25 - lift, Math.ceil(14 * hp / maxHp), 2);
+    }
+    if (hp && unit.stun) {
+      ctx.fillStyle = '#ffe796';
+      for (let i = 0; i < 3; i++) {
+        const angle = time * 9 + i * Math.PI * 2 / 3;
+        const px = Math.round(Math.cos(angle) * 9), py = (symbol ? -49 : -36) + Math.round(Math.sin(angle) * 3);
+        ctx.fillRect(px - 2, py, 5, 1);
+        ctx.fillRect(px, py - 2, 1, 5);
+      }
+    }
+    ctx.restore();
+  }
+
+  function arenaRing(ctx, x, y, radius, color, line = 2) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = line;
+    ctx.beginPath();
+    ctx.arc(x,y,Math.max(.1,radius),0,Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function arenaConstruction(ctx, site, total, team) {
+    const x = (S.xOf(site.p) + .5) * arenaScale, y = (S.yOf(site.p) + .5) * arenaScale;
+    pixel(ctx,x-9,y-7,18,14,'#ad966266');
+    ctx.strokeStyle = teamColors[team];
+    ctx.lineWidth = 1.25;
+    ctx.strokeRect(x-9,y-7,18,14);
+    pixel(ctx,x-9,y+8,18,2,'#2c362a');
+    pixel(ctx,x-9,y+8,18 * Math.min(1,site.progress / total),2,'#efd184');
+  }
+
+  function arenaBuilding(ctx, building, time) {
+    const { x, y, type, team, hp, maxHp, radius } = building;
+    const px = Math.round(x * arenaScale), py = Math.round(y * arenaScale);
+    const width = Math.round(radius * arenaScale);
+    const color = building.color ?? teamColors[team];
+    const fill = (left,top,w,h,ink) => pixel(ctx,px+left,py+top,w,h,ink);
+    if (!hp) {
+      fill(-width,-5,width*2,9,'#504c3a');
+      fill(-width+2,-3,5,4,'#8d8064');
+      fill(width-8,-4,6,4,'#716350');
+      return;
+    }
+    if (type === 'palisade') {
+      fill(-width-1,1,width*2+2,5,'#3f4532');
+      for (let i=-width;i<width;i+=4) {
+        fill(i,-10,3,14,'#826846');
+        fill(i+1,-13,2,4,'#bf9865');
+      }
+      fill(-width,-4,width*2,2,color);
+    } else if (['house','field'].includes(type)) {
+      ctx.save();
+      ctx.translate(px - 8,py - 12);
+      ctx.scale(2,2);
+      shapeBuilding(ctx,{ ...building,p:0 },color);
+      ctx.restore();
+    } else {
+      const capital = type === 'capital', tower = type === 'cannon' || type === 'frost';
+      const flash = time - building.hitAt < .08;
+      fill(-width-3,0,width*2+6,7,'#263a2ab3');
+      fill(-width,-13,width*2,18,flash ? '#e8e9d1' : '#70654c');
+      fill(-width+2,-12,width*2-4,13,flash ? '#ffffff' : '#a48e69');
+      fill(-width-1,-17,width*2+2,6,capital ? '#464f4c' : '#504e42');
+      fill(-width+2,-16,width*2-4,2,color);
+      fill(-3,-5,6,10,'#3a3e33');
+      if (capital) {
+        fill(-width,-26,10,14,'#777b69');
+        fill(width-10,-26,10,14,'#777b69');
+        fill(-width-2,-28,12,4,'#3d5147');
+        fill(width-10,-28,12,4,'#3d5147');
+        fill(-2,-36,2,17,'#dfc69a');
+        fill(0,-36,13,8,color);
+      } else if (tower) {
+        fill(-6,-23,12,10,type === 'frost' ? '#a7e8ea' : '#495452');
+        if (type === 'cannon') {
+          fill(team ? -16 : 4,-23,12,5,'#283b40');
+          fill(team ? -16 : 13,-24,3,7,'#c3ab84');
+        } else {
+          fill(-3,-26,6,11,'#defff9');
+          fill(-1,-29,2,5,'#d7fffe');
+        }
+      } else {
+        fill(-width + 1,-20,width * 2 - 2,4,type === 'depot' ? '#caac78' : color);
+      }
+    }
+    if (hp < maxHp) {
+      fill(-width,8,width*2,3,'#25362e');
+      fill(-width,8,width*2*hp/maxHp,3,color);
+    }
+  }
+
+  function renderArena(view) {
+    const { ctx, terrain, battle, clock, effects } = view;
+    ctx.drawImage(terrain, 0, 0);
+    const frostRadius = arenaRules.BUILDINGS.frost.aura.range * arenaScale;
+    for (const tower of battle.structures) if (tower.type === 'frost' && tower.hp) {
+      const x = tower.x * arenaScale, y = tower.y * arenaScale;
+      ctx.fillStyle = '#8ee6e928';
+      ctx.beginPath();
+      ctx.arc(x,y,frostRadius,0,Math.PI * 2);
+      ctx.fill();
+      arenaRing(ctx,x,y,frostRadius,'#b5ffffa8',2);
+      arenaRing(ctx,x,y,frostRadius * (.26 + .71 * ((clock * .65) % 1)),'#c0ffff63',1);
+    }
+    for (const [team,base] of battle.bases.entries()) {
+      if (base.camp.project) arenaConstruction(ctx,base.camp.project,S.structures[base.camp.project.type].work,team);
+      for (const plan of base.plans) if (plan.phase === 'building') arenaConstruction(ctx,plan,arenaRules.BUILDINGS[plan.type].work,team);
+    }
+    drawGroundArrows(ctx,effects,clock);
+    for (const unit of [...battle.units,...battle.structures].sort((a, b) => a.y - b.y)) {
+      if (unit.structure) arenaBuilding(ctx,unit,clock);
+      else arenaUnit(ctx,unit,clock);
+    }
+    drawBattleShots(ctx,battle.projectiles,battle.shells);
+    drawBattleEffects(ctx,effects,clock);
+  }
+
+  function drawGroundArrows(ctx,effects,clock) {
+    for (const effect of effects) {
+      if (effect.type !== 'arrowEnd') continue;
+      const age = clock - effect.time;
+      ctx.globalAlpha = Math.min(1, (effect.life - age) / .8);
+      const flight = effect.blocked ? Math.min(1, age / .22) : 0;
+      const hop = 13 * Math.sin(flight * Math.PI);
+      arenaArrow(ctx, effect.x * arenaScale + Math.cos(effect.angle) * 11 * flight,
+        effect.y * arenaScale + Math.sin(effect.angle) * 11 * flight - hop, effect.angle);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBattleShots(ctx,arrows,shells) {
+    for (const arrow of arrows) {
+      const progress = arrow.traveled / arrow.length;
+      const height = 13 + 57 * progress * (1 - progress) - 13 * progress;
+      const slope = (44 - 114 * progress) / (arrow.length * arenaScale);
+      arenaArrow(ctx, arrow.x * arenaScale, arrow.y * arenaScale - height, Math.atan2(arrow.dy - slope, arrow.dx), arrow.reflections ? '#fff0a2' : '#e7d4a7');
+    }
+    for (const shell of shells) {
+      const t = shell.progress;
+      const x = (shell.source.x + (shell.x - shell.source.x) * t) * arenaScale;
+      const y = (shell.source.y + (shell.y - shell.source.y) * t) * arenaScale - 85 * t * (1 - t) - 17 * (1 - t);
+      pixel(ctx,x-4,y-4,8,8,'#2c3432');
+      pixel(ctx,x-2,y-3,5,4,'#fff0a1');
+      pixel(ctx,x-1,y-2,3,2,'#db8a48');
+    }
+  }
+
+  function drawBattleEffects(ctx,effects,clock) {
+    for (const effect of effects) {
+      const { type, unit, time, life } = effect;
+      const age = clock - time, fade = 1 - age / life;
+      const x = effect.x * arenaScale, y = effect.y * arenaScale;
+      ctx.save();
+      if (['sweep','explosion','summon','dismiss','reinforce','built','foundation','demolish','cannonFire'].includes(type)) {
+        const color = type === 'sweep' ? '#ffe2a0' : ['explosion','demolish','cannonFire'].includes(type) ? '#ffb16f' : '#adf9f4';
+        const reach = (effect.radius ?? (type === 'summon' ? 3.4 : 1.9)) * arenaScale;
+        const radius = reach * (.24 + (1 - fade) * .76);
+        ctx.globalAlpha = fade * .85;
+        arenaRing(ctx,x,y,radius,color,type === 'sweep' ? 4 : 2);
+        if (type === 'sweep' || type === 'explosion' || type === 'summon') {
+          arenaRing(ctx,x,y,radius * .72,color,1.5);
+          for (let i = 0; i < 9; i++) {
+            const angle = (i / 9) * Math.PI * 2 + age;
+            pixel(ctx,x + Math.cos(angle) * radius,y + Math.sin(angle) * radius,3,3,color);
+          }
+        }
+      } else if (type === 'slash') {
+        const reach = combat.WEAPONS[unit.weapon].range * arenaScale;
+        const width = unit.weapon === 'hammer' ? 1.23 : .7;
+        ctx.globalAlpha = fade;
+        ctx.strokeStyle = unit.weapon === 'hammer' ? '#ffd682' : '#fff4cd';
+        ctx.lineWidth = unit.weapon === 'hammer' ? 4 : 2;
+        ctx.beginPath();
+        ctx.arc(x, y - 9, reach * (.64 + .36 * (1 - fade)), effect.angle - width, effect.angle + width);
+        ctx.stroke();
+      } else if (['hit', 'parry', 'block', 'dodge'].includes(type)) {
+        const guarded = type !== 'hit';
+        const label = guarded ? { parry: '弹反', block: '格挡', dodge: '闪避' }[type] : String(effect.damage);
+        ctx.globalAlpha = Math.min(1, fade * 2);
+        ctx.fillStyle = guarded ? '#acf4e6' : effect.critical ? '#ffdd75' : '#fff4dd';
+        ctx.strokeStyle = '#25251b';
+        ctx.lineWidth = 3;
+        ctx.font = `bold ${effect.critical ? 19 : 13}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        const textY = y - 24 - age * 31;
+        if (unit.role === 'core' || effect.critical) {
+          ctx.strokeText(label,x,textY);
+          ctx.fillText(label,x,textY);
+        }
+        if (age < .27 && type !== 'dodge') {
+          ctx.globalAlpha = 1 - age / .27;
+          for (let i = 0; i < 6; i++) {
+            const angle = i * 2.399 + unit.index;
+            const reach = age * (37 + (i % 3) * 25);
+            ctx.fillStyle = guarded ? '#e7fff3' : i % 2 ? '#a23e38' : '#ffb47b';
+            ctx.fillRect(x + Math.cos(angle) * reach, y - 9 + Math.sin(angle) * reach, i % 2 ? 2 : 3, 2);
+          }
+        }
+      } else if (type === 'windup') {
+        ctx.globalAlpha = fade;
+        arenaRing(ctx,x,y,4 + age*12,'#f0c389',1.2);
+      } else if (type === 'dash' || type === 'backstep' || type === 'shot') {
+        ctx.globalAlpha = fade * .58;
+        ctx.fillStyle = type === 'shot' ? '#ffdd93' : '#dfd2a0';
+        for (let i = 0; i < 4; i++) ctx.fillRect(x + (i - 2) * 4 * (1 + age * 3), y - i % 2 * 4, 2, 2);
+      }
+      ctx.restore();
+    }
   }
 
   function odds() {
@@ -4205,9 +6714,29 @@ body.on-start{overflow:hidden;background:#101c19}
     const odds=S.cardOdds(world);
     const rows=[
       ['N',odds.n,''],['R',odds.r,''],['SR',odds.sr,'世界 3 级 · 首次投放满 24 小时（'+odds.srClock+'）'],
-      ['SR+',odds.plus,odds.plusUnlocked?'本世界的 SR+ 名士已全部获得':'世界 4 级 · 首次投放满 48 小时（'+odds.plusClock+'）']
+      ['SR+',odds.plus,odds.plusUnlocked?'本世界的 SR+ 名士已全部获得':'世界 4 级 · 首次投放满 48 小时（'+odds.plusClock+'）'],
+      ['SSR',odds.ssr,'世界 5 级 · 达到世界 3 级后至少 24 小时'],
+      ['UR',odds.ur,'世界 7 级 · 达到世界 3 级后至少 48 小时']
     ];
-    dialog(`世界 ${world.level} 级 · 人物卡池`,`<table class="odds-table"><thead><tr><th scope="col">稀有度</th><th scope="col">单张概率</th></tr></thead><tbody>${rows.map(([label,weight,note])=>`<tr class="rank-${label==='SR+'?'SR':label}"><td><strong>${label}</strong></td><td>${weight?`${weight/100}%`:esc(note)}</td></tr>`).join('')}</tbody></table><p class="quiet">SR 与 SR+ 的合计是本世界的 SR 概率。SR+ 名士通过抽卡获得。</p>`);
+    const total = odds.sr + odds.plus + odds.ssr + odds.ur;
+    dialog(`世界 ${world.level} 级 · 人物卡池`,`<table class="odds-table"><thead><tr><th scope="col">稀有度</th><th scope="col">单张概率</th></tr></thead><tbody>${rows.map(([label,weight,note])=>`<tr class="rank-${label==='SR+'?'SR':label}"><td><strong>${label}</strong></td><td>${weight?`${weight/100}%`:`0% · ${esc(note)}`}</td></tr>`).join('')}</tbody></table><p class="quiet">SR 及以上合计 ${number(total/100,3)}%，较世界 1 级增加 ${number(total/100,3)} 个百分点。SR+ 计入 SR 总概率。</p>`);
+  }
+
+  function diplomacyTool(source) {
+    const targets = world.camps.filter(camp => camp.formed && camp.tribe !== source.tribe && S.distance(camp.p,source.p) <= 40 && S.members(world,camp).length);
+    dialog('干预部落关系', targets.length ? `<p class="quiet">提高双方敌对度。若可步行抵达，双方将在三日内进入战前集结。</p>${targets.map(camp =>
+      `<button type="button" class="dialog-action" data-provoke="${camp.id}">${esc(source.name)} ／ ${esc(camp.name)}</button>`).join('')}` : '<p>附近没有可干预的部落。</p>');
+    $('dialog-body').querySelectorAll('[data-provoke]').forEach(button => button.addEventListener('click',async () => {
+      let result = '当前世界已切换。';
+      const currentWorld = world;
+      await updateRecord(record => {
+        if (world!==currentWorld || !sameWorld(record)) return false;
+        result = S.provokeWar(world,source.id,Number(button.dataset.provoke));
+        return !result && checkpoint(record);
+      });
+      if (!result) { $('dialog').close();renderSide(); }
+      notification(result ?? '双方进入备战。');
+    }));
   }
 
   function rewardTime(milliseconds) {
@@ -4292,7 +6821,7 @@ body.on-start{overflow:hidden;background:#101c19}
     const elapsed=lastFrame?Math.min(72,now-lastFrame):0;lastFrame=now;
     if (starting) {
       menuCamera(now);
-      drawWorld(reducedMotion.matches?startOpened:now);
+      if (!$('dialog').open || !arenaView?.canvas?.isConnected) drawWorld(reducedMotion.matches?startOpened:now);
       if ($('start-actions').hidden) {
         startScreen.setAttribute('aria-busy','false');
         $('start-loading').hidden=true;
@@ -4309,6 +6838,10 @@ body.on-start{overflow:hidden;background:#101c19}
       let steps=0;while(accumulator>=step && steps<5){S.advance(world,1,gameNow());accumulator-=step;steps++;}
     }
     if(now-lastStatus>490) {
+      if (rewardWorld !== world) { rewardWorld=world;rewardTick=world.tick; }
+      const reward = world.events.find(event=>event.type==='里程碑奖励' && event.tick>rewardTick);
+      if (reward) notification(reward.message);
+      rewardTick=world.tick;
       const minute=Math.floor(gameNow()/60_000);
       renderHeader();
       if(speed || minute!==lastClockMinute)renderSide();
@@ -4325,7 +6858,7 @@ body.on-start{overflow:hidden;background:#101c19}
 
   $('start-enter').addEventListener('click',enterWorld);
   $('start-pve').addEventListener('click',openPve);
-  $('dialog').addEventListener('close',() => clearTimeout(pveTimer));
+  $('dialog').addEventListener('close', () => { if (!$('dialog').open) stopArena(); });
   $('start-new').addEventListener('click',()=>confirmNewWorld());
   $('start-ford').addEventListener('click',()=>confirmNewWorld('ford'));
   $('start-sound').addEventListener('click',toggleSound);
@@ -4378,6 +6911,10 @@ body.on-start{overflow:hidden;background:#101c19}
   $('side-content').addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
     if(button.dataset.action==='world'){cancel(false);selected=null;following=false;setTab('observe');}
+    if(button.dataset.action==='provoke' && selected?.kind==='camp'){
+      const source=S.reportCamp(world,selected.id);
+      if(source?.formed)diplomacyTool(source);
+    }
     if(button.dataset.action==='attack'){
       const unit=selected?.kind==='unit' ? S.personAt(world,selected.id) : null;
       if(!unit?.alive)return;
@@ -4419,6 +6956,7 @@ body.on-start{overflow:hidden;background:#101c19}
   $('zoom-fit').addEventListener('click',()=>{following=false;fit();updateHints();renderSide();});
   $('terrain').addEventListener('click',event=>{showBounds=!showBounds;event.currentTarget.setAttribute('aria-pressed',String(showBounds));});
   document.addEventListener('visibilitychange',()=>{
+    arenaLastFrame = null;
     if (document.hidden) { sampleOnline(true);save(); }
     else { visibleSince=performance.now();sampleOnline(); }
   });

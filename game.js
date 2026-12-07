@@ -29,12 +29,14 @@
   cached = readRecord();
   let profile = cached.rewards, revision = cached.revision;
   let world = load(cached.world);
+  let rewardWorld = world, rewardTick = world.tick;
   let visibleSince = document.hidden ? null : performance.now();
   let speed = 0, selectedCard = null, selected = null, tab = 'observe', showBounds = true;
   let attackPicker = null;
   let following = false;
   let terrain, hover = -1, pointer = null, lastStatus = 0, lastSave = 0, toastTimer;
   let leaderPins = [];
+  let visibleResidents = { world:null, poses:new Map() };
   let lastQuarrelSound = null;
   let viewport = { width: 0, height: 0, ratio: 1 }, camera = { x: WIDTH / 2, y: HEIGHT / 2, scale: 1, fit: 1 };
   let accumulator = 0, lastFrame = 0, lastClockMinute = -1;
@@ -401,6 +403,21 @@
   }
 
   function shapeBuilding(ctx, building, color) {
+    const military = S.structures[building.type]?.hp;
+    if (military) {
+      ctx.save();
+      ctx.scale(P / arenaScale,P / arenaScale);
+      const x=S.xOf(building.p)+.5,y=S.yOf(building.p)+.5;
+      if (building.type === 'frost') {
+        const radius=arenaRules.BUILDINGS.frost.aura.range*arenaScale;
+        ctx.fillStyle='#8ee6e919';ctx.beginPath();ctx.arc(x*arenaScale,y*arenaScale,radius,0,Math.PI*2);ctx.fill();
+        arenaRing(ctx,x*arenaScale,y*arenaScale,radius,'#a8efed80',1);
+      }
+      arenaBuilding(ctx,{ ...building,x,y,color,hp:building.hp ?? military,maxHp:military,
+        radius:building.type === 'capital' ? 1.35 : 1 },world.warClock ?? 0);
+      ctx.restore();
+      return;
+    }
     const x = S.xOf(building.p) * P, y = S.yOf(building.p) * P;
     const mark = (left,top,width,height,ink) => pixel(ctx,x+left,y+top,width,height,ink);
     if (building.type === 'field') {
@@ -464,14 +481,73 @@
     if (stroke) { ctx.strokeStyle = color;ctx.stroke(); } else { ctx.fillStyle = color;ctx.fill(); }
   }
 
+  function residentPositions(units,alpha,actors) {
+    const poses = new Map(), bins = new Map();
+    for (const unit of units) if (unit.alive) {
+      const real = actors.get(unit.id);
+      const next = unit.task?.path?.[unit.task.cursor];
+      const px = S.xOf(unit.previous), py = S.yOf(unit.previous), x = S.xOf(unit.p), y = S.yOf(unit.p);
+      const curve = next != null && unit.previous !== unit.p ? alpha * alpha * (1 - alpha) * .55 : 0;
+      const dx = next == null || px !== x ? 0 : S.xOf(next) - x;
+      const dy = next == null || py !== y ? 0 : S.yOf(next) - y;
+      const pose = real ? { x:real.beforeX + (real.x-real.beforeX)*alpha,y:real.beforeY + (real.y-real.beforeY)*alpha,index:unit.id } :
+        { x:px + (x-px)*alpha + .5 + dx*curve,y:py + (y-py)*alpha + .5 + dy*curve,index:unit.id };
+      poses.set(unit.id,pose);
+      const cell = S.index(Math.floor(pose.x),Math.floor(pose.y));
+      if (!bins.has(cell)) bins.set(cell,[]);
+      bins.get(cell).push(pose);
+    }
+    for (const unit of units) if (unit.alive && !actors.has(unit.id)) {
+      const pose = poses.get(unit.id);
+      let dx=0,dy=0;
+      const p = S.index(Math.floor(pose.x),Math.floor(pose.y));
+      const crowd = bins.get(p)?.length ?? 0;
+      if (crowd > 8) {
+        const angle = S.hash(unit.id * 397) * Math.PI * 2;
+        const radius = .25 + S.hash(unit.id * 513) * .23;
+        poses.set(unit.id,{ x:pose.x + Math.cos(angle)*radius, y:pose.y + Math.sin(angle)*radius });
+        continue;
+      }
+      for (const row of [-WIDTH,0,WIDTH]) for (const col of [-1,0,1]) for (const other of bins.get(p+row+col) ?? []) {
+        if (other === pose) continue;
+        const push = combat.separation(pose,other,.62);
+        if (push) { dx+=push[0];dy+=push[1]; }
+      }
+      const jitter = S.hash(unit.id * 397) - .5;
+      poses.set(unit.id,{ x:pose.x + Math.min(.32,Math.max(-.32,dx*.26)) + (dy ? jitter*.32 : 0),
+        y:pose.y + Math.min(.32,Math.max(-.32,dy*.24)) });
+    }
+    return poses;
+  }
+
+  function worldBattleLayer(ctx,view,time,alpha) {
+    if (!view) return;
+    ctx.save();ctx.scale(P/arenaScale,P/arenaScale);
+    const effects = view.effects.map(event => ({ ...event,life:combatEffectLife[event.type] ?? 0,
+      x:event.x ?? event.unit?.x,y:event.y ?? event.unit?.y })).filter(event => time >= event.time && time - event.time < event.life);
+    drawGroundArrows(ctx,effects,time);
+    const ghosts = effects.filter(event => event.type === 'death' && !view.units.includes(event.unit)).map(event => event.unit);
+    for (const unit of [...view.units.filter(unit => !unit.person.id || !unit.hp),...ghosts]) {
+      if (time < unit.fallenAt) continue;
+      const x = unit.beforeX + (unit.x-unit.beforeX)*alpha, y = unit.beforeY + (unit.y-unit.beforeY)*alpha;
+      arenaUnit(ctx,{ ...unit,x,y,color:unit.faction < 0 ? '#ee9576' : tribeColor(unit.faction), sizeScale:.65,showHealth:true },time);
+    }
+    drawBattleShots(ctx,view.arrows,view.shells);
+    drawBattleEffects(ctx,effects,time);
+    ctx.restore();
+  }
+
   function drawWorld(now) {
     if (!terrain || !viewport.width) return;
     const alpha = speed === 0 ? 1 : Math.min(1,accumulator / (TICK_INTERVAL / speed));
     const watched = !starting && selected?.kind === 'unit' ? S.personAt(world,selected.id) : null;
+    const battleView = !starting ? globalThis.ShanheWorldConflict.visual(world) : null;
+    const battleTime = battleView ? battleView.start + (battleView.end-battleView.start)*alpha : world.warClock;
+    const battleActors = new Map((battleView?.units ?? []).filter(unit => unit.person.id && unit.hp).map(unit => [unit.person.id,unit]));
+    const poses = residentPositions(world.units,reducedMotion.matches ? 1 : alpha,battleActors);
+    if (!starting) visibleResidents = { world,poses };
     if (following && watched?.alive) {
-      const blend = reducedMotion.matches ? 1 : alpha;
-      camera.x = S.xOf(watched.previous)*(1-blend) + S.xOf(watched.p)*blend + .5;
-      camera.y = S.yOf(watched.previous)*(1-blend) + S.yOf(watched.p)*blend + .5;
+      ({ x:camera.x,y:camera.y } = poses.get(watched.id));
     }
     const ctx = context, ratio = viewport.ratio;
     const xOffset = viewport.width / 2 - camera.x * camera.scale, yOffset = viewport.height / 2 - camera.y * camera.scale;
@@ -488,6 +564,11 @@
       ctx.globalAlpha=1;
     }
     const observed = !starting && selected?.kind === 'unit' ? S.personAt(world,selected.id) : null;
+    for (const raid of world.raids ?? []) if (!starting) {
+      const x=(S.xOf(raid.p)+.5)*P,y=(S.yOf(raid.p)+.5)*P;
+      circle(ctx,x,y,14,'#a35c4880');ctx.lineWidth=1.3;circle(ctx,x,y,14,'#eead7f',true);
+      pixel(ctx,x-2,y-11,2,14,'#543a30');pixel(ctx,x,y-11,8,5,'#ed916f');
+    }
     if (observed?.task?.mission) {
       const route = observed.task.path.slice(observed.task.cursor);
       ctx.beginPath(); ctx.moveTo((S.xOf(observed.p)+.5)*P,(S.yOf(observed.p)+.5)*P);
@@ -574,8 +655,10 @@
     }
     for(const unit of world.units) {
       if (!unit.alive) continue;
-      const x = ((1-alpha)*S.xOf(unit.previous) + alpha*S.xOf(unit.p)) * P;
-      const y = ((1-alpha)*S.yOf(unit.previous) + alpha*S.yOf(unit.p)) * P;
+      const visual = poses.get(unit.id), actor = battleActors.get(unit.id);
+      const x = (visual.x-.5)*P, y = (visual.y-.5)*P;
+      if (x*camera.scale/P+xOffset < -40 || x*camera.scale/P+xOffset > viewport.width+40 ||
+          y*camera.scale/P+yOffset < -40 || y*camera.scale/P+yOffset > viewport.height+40) continue;
       const camp = S.reportCamp(world,unit.camp), color = camp ? tribeColor(camp.tribe) : '#f2e2b1';
       if (world.map.tiles[unit.p]===S.T.sea) {
         pixel(ctx,x,y+6,8,2,'#624334');pixel(ctx,x+1,y+8,6,1,'#c59766');
@@ -597,9 +680,15 @@
       const evade = reaction?.kind==='dodge' && alpha<.75;
       const posed = reducedMotion.matches ? 0 : 1;
       const pose = posed*(impact ? -(1-alpha)*1.55 : preparing ? -.45-alpha*.7 : swing ? (1-alpha)*1.45 : 0);
-      drawResident(ctx,x+pressed*1.2+horizontal*pose,y+vertical*pose,color,{
-        child, facing:(horizontal||faceX)<0?-1:1, phase:world.tick*2+Math.floor(alpha*4), flash:impact,
-        moving:Boolean(speed) && unit.previous!==unit.p && !reducedMotion.matches });
+      if (actor) {
+        ctx.save();ctx.scale(P/arenaScale,P/arenaScale);
+        arenaUnit(ctx,{ ...actor, x:visual.x,y:visual.y+.2,color,sizeScale:child ? .49 : .64,showHealth:true },battleTime);
+        ctx.restore();
+      } else {
+        drawResident(ctx,x+pressed*1.2+horizontal*pose,y+vertical*pose,color,{
+          child, facing:(horizontal||faceX)<0?-1:1, phase:world.tick*2+Math.floor(alpha*4), flash:impact,
+          moving:Boolean(speed) && unit.previous!==unit.p && !reducedMotion.matches });
+      }
       if (preparing || (swing && alpha<.8)) {
         const extension = preparing ? -1.5-alpha*.7*posed : 1.5+Math.sin(alpha*Math.PI)*2.8*posed;
         const baseX=x+3.5+pressed*1.2, baseY=y+4;
@@ -631,7 +720,7 @@
         const bundles = ['#a87749','#ead46e','#a87749','#bbb9a6','#df8f6c'];
         pixel(ctx,x+6,y+4,2,3,bundles[unit.cargoKind]);
       }
-      const working = ['gather','build','craft','forge'].includes(unit.task?.type) && unit.task.cursor===unit.task.path.length;
+      const working = ['gather','build','assistBuild','craft','forge'].includes(unit.task?.type) && unit.task.cursor===unit.task.path.length;
       if (!fight && working && (unit === watched || camera.scale >= 13)) {
         const raised = speed && !reducedMotion.matches && Math.floor(now/150+unit.id)%3 < 2;
         const side = faceX<0 ? -1 : 1, tool=x+4+side*2;
@@ -648,6 +737,7 @@
       if (unit.card.tier >= 2 || active) highlights.push({x:x/P+.5,y:y/P+.5,tier:unit.card.tier,active});
       if (camp?.leader === unit.id) leaderPins.push({ x: xOffset+(x/P+.5)*camera.scale+4, y: yOffset+(y/P+.5)*camera.scale-Math.max(14,camera.scale*.64), id:unit.id, color });
     }
+    worldBattleLayer(ctx,battleView,battleTime,alpha);
     if (hover >= 0 && selectedCard !== null) {
       const x=S.xOf(hover)*P,y=S.yOf(hover)*P;
       const valid = S.isWalkable(world.map,hover) && world.map.tiles[hover]!==S.T.ford && !S.treeContains(world,hover);
@@ -775,7 +865,8 @@
 
   function observeDiplomacy() {
     const entries=S.diplomacyReport(world);
-    return entries.length ? `<section class="side-section"><h3>部落争端</h3>${entries.map(item=>`<button class="watch-row" ${item.p===null?'disabled':'data-focus="'+item.p+'"'}>${item.names.map(esc).join(' / ')}<small>${item.status} · 紧张度 ${item.tension}</small></button>`).join('')}</section>` : '';
+    const raids=(world.raids ?? []).map(raid=>`<button class="watch-row" data-focus="${raid.p}">流寇营地<small>${raid.people.filter(person=>person.hp>0).length} 人 · 目标 ${esc(S.reportCamp(world,raid.camp)?.name ?? '边境')}</small></button>`);
+    return entries.length || raids.length ? `<section class="side-section"><h3>外交与威胁</h3>${entries.map(item=>`<button class="watch-row" ${item.p===null?'disabled':'data-focus="'+item.p+'"'}>${item.names.map(esc).join(' / ')}<small>${item.status} · ${item.stance} · 紧张度 ${item.tension}</small></button>`).join('')}${raids.join('')}</section>` : '';
   }
 
   function observeRoutes(camp = null) {
@@ -800,6 +891,9 @@
     const spouse=S.personAt(world,unit.spouse);
     const condition=card.skills.includes('孤军冒进')?`<p class="condition">${advisor?`参谋在附近 · ${esc(advisor.card.name)}`:'孤军冒进生效 · 回复速度减半'}</p>`:'';
     const title = S.leaderOf(world,camp)?.id === unit.id ? `<span class="leader-badge">${S.tribeOf(world,camp).seat === camp.id ? '部落首领' : '聚落首领'}</span>` : '';
+    const legend = unit.legend ? `<span class="leader-badge">${esc(unit.legend)}</span>` : '';
+    const lineage = unit.lineage && S.BLOODLINES[unit.lineage.trait];
+    const battleSkills = unit.legend ? (card.abilities ?? []).map(id => arenaAbilities[id]).filter(Boolean) : [];
     const history=S.cardHistory(card);
     const rival=S.personAt(world,unit.quarrel ?? unit.attackTarget);
     const fight=unit.quarrel ? world.quarrels.find(item=>item.people.includes(unit.id)) : null;
@@ -813,7 +907,7 @@
     const orderText=fightText ?? (awaiting?'等行程或驻守结束':'正在接近目标');
     const recent = fight?.last;
     const lastStrike = recent ? {miss:'挥击落空',block:'这一击被架住',hit:'击中对手'}[recent.kind] : null;
-    return `${backLink()}<div class="portrait-head rank-${S.tiers[card.tier]}"><canvas class="face" aria-hidden="true" data-face="${unit.id}"></canvas><div><h2>${esc(card.name)}${title}</h2><p><b style="color:var(--rank)">${S.cardRank(card)}</b> · ${card.sex} · ${S.ageOf(world,unit)} 岁</p></div></div>
+    return `${backLink()}<div class="portrait-head rank-${S.tiers[card.tier]}"><canvas class="face" aria-hidden="true" data-face="${unit.id}"></canvas><div><h2>${esc(card.name)}${title}${legend}</h2><p><b style="color:var(--rank)">${S.cardRank(card)}</b> · ${card.sex} · ${S.ageOf(world,unit)} 岁</p></div></div>
     <div class="action-line">${esc(S.describe(unit))} · ${camp?esc(campLabel(camp)):'未定居'}${unit.hungry>=3?' · 饥饿':''}</div>
     <section class="side-section"><div class="person-track"><h3>行踪</h3>${unit.alive?`<button class="locate" data-action="follow" aria-pressed="${following}">${following?'停止跟随':'跟随人物'}</button>`:''}</div>
       ${unit.alive?`<div class="person-orders"><button class="locate" data-action="attack" aria-pressed="${attackPicker===unit.id}">${attackPicker===unit.id?'取消选目标':'下令攻击'}</button>
@@ -834,6 +928,8 @@
     ${work.notes.length?`<section class="side-section"><h3>近期工作</h3>${work.notes.map(note=>`<button class="watch-row work-note" data-focus="${note.p}"><time>${dateFor(note.tick)}</time>${esc(note.message)}</button>`).join('')}</section>`:''}
     <section class="side-section"><dl class="statlist"><div><dt>生命</dt><dd>${number(Math.max(0,unit.hp),0)} / ${unit.maxHp}</dd></div><div><dt>声望</dt><dd>${number(unit.renown)}</dd></div>${S.stats.map((label,i)=>`<div><dt>${label}</dt><dd>${number(unit.attrs[i])} <small>/ ${card.caps[i]}</small></dd></div>`).join('')}</dl></section>
     <section class="side-section"><h3>能力天赋</h3>${card.skills.length?`<div class="chips">${card.skills.map(skill=>`<span class="ability" title="${esc(S.talentText[skill]??skill)}">${esc(skill)}</span>`).join('')}</div>`:'<p class="quiet">无</p>'}${condition}<h3 style="margin-top:9px">性格</h3><div class="chips">${card.temper.map(trait=>`<span>${esc(trait)}</span>`).join('')}</div></section>
+    ${battleSkills.length?`<section class="side-section"><h3>战斗机制</h3>${battleSkills.map(ability=>`<p class="quiet"><b>${ability.name}</b> · ${ability.description}</p>`).join('')}</section>`:''}
+    ${lineage?`<section class="side-section"><h3>先祖血脉</h3><p><b>${lineage.name}</b> · ${lineage.text}</p><p class="quiet">${esc(unit.lineage.relation)} · 源自 <button class="locate" data-person="${unit.lineage.founder}">${esc(unit.lineage.name)}</button> · 第 ${unit.lineage.generation} 代</p></section>`:''}
     ${history?`<section class="side-section"><h3>史料与改编</h3><p class="quiet">${esc(history.history)} 属性与技能为游戏设定。<a href="${esc(history.source)}" target="_blank" rel="noopener noreferrer">查阅来源</a></p></section>`:''}
     <section class="side-section"><h3>${parent.length?'自然出生':'玩家投放'}</h3>${parent.map(person=>`<button class="locate" data-person="${person.id}">${esc(person.card.name)}</button>`).join(' ')}${spouse?`<p class="quiet" style="margin-top:5px">伴侣 <button class="locate" data-person="${spouse.id}">${esc(spouse.card.name)}</button></p>`:''}</section>`;
   }
@@ -847,6 +943,7 @@
     const tribe=S.tribeOf(world,camp);
     const goals=S.upgradeChecks(world,camp,people);
     const worldGoals=S.campWorldChecks(world,camp,people.length);
+    const needs=S.workNeeds(world,camp,people);
     const frontier=S.frontierReport(world,camp);
     const survey=S.surveyReport(world,camp);
     const insight=S.settlementHint(world,camp)||S.industryHint(world,camp);
@@ -855,7 +952,8 @@
     const status=camp.low?'居民正在优先补粮':project?`正在建${S.structures[project.type].name} · ${Math.round(project.progress / S.structures[project.type].work * 100)}%`:!camp.formed?'居民正在寻找并运回资源':beds<=people.length?'床位已满':'居民照常采集与耕作';
     return `${backLink()}<h2 class="overview-title">${esc(campLabel(camp))}${camp.formed?`<span class="leader-badge">部落 ${tribe.level} 级</span>`:''}</h2>${leader?`<button class="locate leader-link" data-person="${leader.id}">首领 · ${esc(leader.card.name)}</button>`:''}<div class="action-line">${status}</div>
     <div class="hud-figure"><article><strong>${people.length}</strong><span>居民</span></article><article><strong>${beds}</strong><span>床位</span></article><article><strong>${number(camp.store.food)}</strong><span>余粮</span></article></div>
-    <section class="side-section"><h3>上一日的粮食账</h3><dl class="camp-ledger"><dt>实际带回</dt><dd>+${number(camp.last.gain)}</dd><dt>日常消耗</dt><dd>${number(camp.last.usual)}</dd><dt>在外额外消耗</dt><dd>${number(camp.last.extra)}</dd><dt>木料库存</dt><dd>${number(camp.store.wood)}</dd><dt>连续安居</dt><dd>${camp.stableDays} 日</dd></dl></section>
+    <section class="side-section"><h3>仓库与派工</h3><dl class="camp-ledger"><dt>粮食库存 / 缺口</dt><dd>${number(camp.store.food)} / ${number(needs.food)}</dd><dt>木材库存 / 缺口</dt><dd>${number(camp.store.wood)} / ${number(needs.wood)}</dd><dt>石料库存 / 缺口</dt><dd>${number(camp.store.stone)} / ${number(needs.stone)}</dd><dt>空床 / 扩建缺口</dt><dd>${needs.freeBeds} / ${needs.beds}</dd><dt>常备士兵</dt><dd>${people.filter(unit=>unit.militia).length} 人</dd><dt>上一日带回粮食</dt><dd>+${number(camp.last.gain)}</dd><dt>连续安居</dt><dd>${camp.stableDays} 日</dd></dl>
+    ${camp.formed && world.camps.some(other=>other.formed && other.tribe!==camp.tribe)?'<button class="locate" data-action="provoke">干预部落关系</button>':''}</section>
     ${goals.length?`<section class="side-section"><h3>升到部落 ${tribe.level+1} 级</h3>${goalList(goals)}</section>`:''}
     ${worldGoals.length?`<section class="side-section"><h3>计入世界 ${world.level+1} 级的条件</h3>${goalList(worldGoals)}</section>`:''}
     ${frontier?`<section class="side-section"><h3>边地自治</h3>${frontier.days===null?'':`<p class="action-line">筹备还需 ${frontier.days} 日</p>`}${goalList(frontier.goals)}</section>`:''}
@@ -974,13 +1072,11 @@
   function chooseAttackTarget(p, point) {
     const pin=point && leaderPins.find(marker=>marker.id!==attackPicker && Math.abs(point.x-marker.x)<=8 && Math.abs(point.y-marker.y)<=8);
     if(pin){sendAttack(pin.id);return;}
-    const alpha=speed===0 ? 1 : Math.min(1,accumulator/(TICK_INTERVAL/speed));
     const candidates=world.units.filter(unit=>{
       if(!unit.alive || unit.id===attackPicker)return false;
       if(!point)return unit.p===p;
-      const visibleX=Math.floor(S.xOf(unit.previous)*(1-alpha)+S.xOf(unit.p)*alpha+.5);
-      const visibleY=Math.floor(S.yOf(unit.previous)*(1-alpha)+S.yOf(unit.p)*alpha+.5);
-      return S.index(visibleX,visibleY)===p;
+      const visible=visibleResidents.world===world && visibleResidents.poses.get(unit.id);
+      return (visible ? S.index(Math.floor(visible.x),Math.floor(visible.y)) : unit.p)===p;
     });
     if(!candidates.length){notification('请点击另一名在世人物。');return;}
     if(candidates.length===1){sendAttack(candidates[0].id);return;}
@@ -1042,47 +1138,55 @@
     selected=null;setTab('observe');
   }
 
-  function dialog(title, body) {
+  function dialog(title, body, arena = false) {
     const modal=$('dialog');$('dialog-title').textContent=title;$('dialog-body').innerHTML=body;
+    modal.classList.toggle('arena-dialog', arena);
     if(!modal.open)modal.showModal();
   }
 
   const pve = globalThis.ShanhePve;
-  let pveMatch = null, pveTimer = null;
+  const combat = globalThis.ShanheCombat;
+  const arenaRules = globalThis.ShanheArena;
+  const arenaAbilities = globalThis.ShanheArenaAbilities.ABILITIES;
+  const weaponNames = { sword: '剑', spear: '长矛', hammer: '战锤', bow: '弓' };
+  const arenaScale = 9;
+  const teamColors = ['#65d9cb', '#fc906d'];
+  let pveMatch = null, arenaView = null, arenaFrame = 0, arenaLastFrame = null;
 
   function openPve() {
     try {
+      if (pveMatch?.battle?.result && !$('dialog').open) {
+        pveMatch = null;
+        arenaView = null;
+      }
       pveMatch ??= pve.create(S.cardCatalog());
       showPve();
-      if (pveMatch.teams && !pveMatch.result) runPve();
     } catch (error) {
       dialog('演武 · PVE', '<p role="alert">' + esc(error.message) + '</p>');
     }
   }
 
   function showPve() {
-    const { offer, player, computer, teams, round, latest, result } = pveMatch;
+    const { offer, player, computer, battle, map: pickedMap } = pveMatch;
+    if (battle) { showArena(battle); return; }
     let body;
     if (offer.length) {
       const cards = offer.map((card,i) => `<button type="button" class="pve-pick rank-${pve.tiers[card.tier]}" data-pve-pick="${i}">
-        <strong>${esc(card.name)}</strong><small>${card.rank === 'SR+' ? 'SR+ · ' : ''}${esc(card.temper.slice(0,2).join(' · '))}</small>
+        <strong>${esc(card.name)}</strong><small>${card.rank ?? pve.tiers[card.tier]} · ${weaponNames[combat.combatProfile(card).weapon]}</small>
+        ${card.abilities.map(id => `<span class="arena-draft-ability"><b>${arenaAbilities[id].name}</b><br>${arenaAbilities[id].description}</span>`).join('')}
         <span>力量 ${card.base[0]} · 体质 ${card.base[1]}</span><span>敏捷 ${card.base[2]} · 统御 ${card.base[5]}</span></button>`).join('');
       const lineup = (name,cards) => `<details><summary>${name} · ${cards.length} 人</summary><p class="quiet">${cards.map(card=>esc(card.name)).join('、') || '尚未选人'}</p></details>`;
-      body = `<p class="quiet">双方各 1 UR、4 SSR、10 SR。演武期间无繁殖。</p>
+      body = `<p class="quiet">双方各 15 名核心与 20 名杂兵。核心阵亡后永久退场。</p>
         <p>第 ${player.length + 1} / ${pve.size} 轮 · ${pve.tiers[offer[0].tier]} · 选一张，另一张归电脑</p>
         <div class="pve-columns">${cards}</div>${lineup('我方',player)}${lineup('电脑',computer)}`;
-    } else if (!teams) {
+    } else {
       const names = cards => cards.map(card=>esc(card.name)).join('、');
       body = `<p>我方 · 15 人</p><p class="quiet">${names(player)}</p><p>电脑 · 15 人</p><p class="quiet">${names(computer)}</p>
-        <button class="dialog-action primary" id="pve-battle" type="button">开始交战</button>`;
-    } else {
-      const lines = teams.map((team,i) => `<section><h3>${i ? '电脑' : '我方'} · ${team.filter(unit=>unit.hp>0).length} 人</h3><ul class="pve-roster">${team.map(unit=>
-        `<li class="${unit.hp ? '' : 'pve-out'}"><span>${esc(unit.card.name)}</span><progress value="${unit.hp}" max="${unit.maxHp}" aria-label="${esc(unit.card.name)}的体力"></progress></li>`).join('')}</ul></section>`).join('');
-      const status = {player:'我方获胜',computer:'电脑获胜',draw:'双方同时退场 · 平局'}[result] ?? ('第 ' + round + ' 回合');
-      body = `<p role="status">${status}${latest.length ? ' · ' + latest.map(esc).join('、') + '退场' : ''}</p>
-        <div class="pve-columns">${lines}</div>${result ? '<button class="dialog-action primary" id="pve-again" type="button">再开一局</button>' : ''}`;
+        <button class="dialog-action primary" id="pve-battle" type="button">进入筹备布防</button>`;
     }
-    dialog('演武 · PVE',body);
+    dialog('演武 · 轮抽',`<section class="arena-map-brief"><h3>${esc(pickedMap.name)}</h3><p>${esc(pickedMap.description)}</p>
+      <ul aria-label="环境标签">${pickedMap.tags.map(tag => `<li>${esc(tag)}</li>`).join('')}</ul></section>${body}
+      <button class="arena-map-reroll" id="arena-draft-redo" type="button">重抽地图与阵容</button>`);
     $('dialog-body').querySelectorAll('[data-pve-pick]').forEach(button => button.addEventListener('click',() => {
       const card = offer[Number(button.dataset.pvePick)];
       if (pve.choose(pveMatch,card.key)) {
@@ -1091,19 +1195,531 @@
       }
     }));
     $('pve-battle')?.addEventListener('click',() => {
-      if (pve.begin(pveMatch)) { showPve(); runPve(); }
+      if (pve.begin(pveMatch)) showPve();
     });
-    $('pve-again')?.addEventListener('click',() => { pveMatch = null; openPve(); });
+    $('arena-draft-redo')?.addEventListener('click',restartDraft);
   }
 
-  function runPve() {
-    clearTimeout(pveTimer);
-    if (pveMatch.result) return;
-    pveTimer = setTimeout(() => {
-      if (!$('dialog').open || !pve.fightRound(pveMatch)) return;
-      showPve();
-      runPve();
-    },550);
+  function restartDraft() {
+    stopArena();
+    pveMatch = null;
+    arenaView = null;
+    openPve();
+  }
+
+  function showArena(battle) {
+    stopArena();
+    if (arenaView?.battle !== battle) {
+      const terrain = arenaTerrain(battle.arena);
+      arenaView = { battle, terrain, effects: [], kills: [], clock: 0, carry: 0, speed: 1, paused: false };
+    }
+    const view = arenaView;
+    const sides = battle.teams.map((team, i) => {
+      const ur = team.find(unit => unit.card.tier === 4);
+      return `<section class="arena-side arena-side-${i}"><div class="arena-faction"><b>${i ? '电脑部落' : '我方部落'}</b> <small><span class="arena-ur-mark">◆</span> ${esc(ur.card.name)} <span id="arena-ur-${i}"></span></small></div>
+        <div>主城 <strong id="arena-city-${i}"></strong></div><progress id="arena-citybar-${i}" max="${battle.bases[i].city.maxHp}" aria-label="${i ? '电脑' : '我方'}主城生命"></progress>
+        <div class="arena-counts"><span>核心 <b id="arena-count-${i}"></b></span><span>杂兵 <b id="arena-regular-${i}"></b></span><span>精锐 <b id="arena-elites-${i}"></b></span></div>
+        <small class="arena-stock" id="arena-stock-${i}"></small></section>`;
+    });
+    dialog('演武竞技场', `<div class="arena-top"><div class="arena-center"><strong>${esc(battle.arena.template.name)}</strong><span id="arena-status" role="status"></span><span id="arena-clock"></span></div>
+      <div class="arena-controls"><div class="arena-speed" role="group" aria-label="演武倍速"><button type="button" id="arena-1x">1×</button><button type="button" id="arena-2x">2×</button></div>
+        <button type="button" id="arena-pause"></button><button type="button" id="arena-replay">原阵容重开</button><button type="button" id="arena-redraft">重新轮抽</button></div>
+      </div><div class="arena-score">${sides.join('')}</div>
+      <canvas id="arena-canvas" width="${view.terrain.width}" height="${view.terrain.height}" aria-label="演武场，我方在左，电脑在右">实时演武场</canvas>
+      <div class="arena-legend" aria-label="画面图例">◆ UR　■ SSR　○ SR　<span>锋 无双</span><span>旗 统帅</span><span>炮 炮塔</span><span>阵 结界</span></div>
+      <div class="arena-report"><h3>战报</h3><ol id="arena-kills" aria-label="最近战报"></ol></div>`, true);
+    view.canvas = $('arena-canvas');
+    view.ctx = view.canvas.getContext('2d');
+    view.shownKills = null;
+    for (const speed of [1, 2]) {
+      $('arena-' + speed + 'x').addEventListener('click', () => {
+        view.speed = speed;
+        arenaLastFrame = null;
+        updateArenaHud(view);
+      });
+    }
+    $('arena-pause').addEventListener('click', () => {
+      view.paused = !view.paused;
+      stopArena();
+      updateArenaHud(view);
+      if (!view.paused) arenaFrame = requestAnimationFrame(frameArena);
+    });
+    $('arena-replay').addEventListener('click', () => {
+      if (pve.begin(pveMatch, { replay: true })) showPve();
+    });
+    $('arena-redraft').addEventListener('click',restartDraft);
+    renderArena(view);
+    updateArenaHud(view);
+    if (!view.paused && (!battle.result || view.effects.length)) arenaFrame = requestAnimationFrame(frameArena);
+  }
+
+  function stopArena() {
+    cancelAnimationFrame(arenaFrame);
+    arenaFrame = 0;
+    arenaLastFrame = null;
+  }
+
+  function frameArena(now) {
+    arenaFrame = 0;
+    const view = arenaView;
+    if (!$('dialog').open || !view.canvas.isConnected || view.paused) { stopArena(); return; }
+    const dt = arenaLastFrame === null ? 0 : Math.min(.12, (now - arenaLastFrame) / 1000) * view.speed;
+    arenaLastFrame = now;
+    if (view.battle.result) {
+      view.clock += dt;
+    } else {
+      view.carry += dt;
+      while (view.carry >= combat.STEP && !view.battle.result) {
+        view.carry -= combat.STEP;
+        const events = view.battle.step();
+        for (const event of events) arenaEffect(view, event);
+      }
+      view.clock = view.battle.elapsed;
+    }
+    view.effects = view.effects.filter(effect => view.clock - effect.time < effect.life);
+    renderArena(view);
+    updateArenaHud(view);
+    if (!view.battle.result || view.effects.length) arenaFrame = requestAnimationFrame(frameArena);
+  }
+
+  function updateArenaHud(view) {
+    const { battle, speed, paused } = view;
+    const set = (id, value) => {
+      const element = $(id);
+      if (element.textContent !== value) element.textContent = value;
+    };
+    battle.bases.forEach(({ city, regular, core, elites, camp }, i) => {
+      const ur = battle.teams[i].find(unit => unit.card.tier === 4);
+      const hp = Math.round(city.hp);
+      const bar = $('arena-citybar-' + i);
+      if (bar.value !== hp) bar.value = hp;
+      set('arena-city-' + i, `${hp} / ${city.maxHp}`);
+      set('arena-count-' + i, `${core}/${pve.size}`);
+      set('arena-regular-' + i, `${regular}/${arenaRules.REGULAR_CAP}`);
+      set('arena-elites-' + i, String(elites));
+      const { food, wood, stone, iron } = camp.store;
+      set('arena-stock-' + i, `粮 ${Math.floor(food)} · 木 ${Math.floor(wood)} · 石 ${Math.floor(stone)} · 铁 ${Math.floor(iron)}`);
+      set('arena-ur-' + i, ur.hp ? Math.ceil(ur.hp / ur.maxHp * 100) + '%' : '阵亡');
+    });
+    const seconds = Math.floor(battle.elapsed);
+    const clock = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+    set('arena-clock', battle.phase === 'prep' ? `${Math.ceil(Math.max(0,battle.prepTime - battle.tick * combat.STEP))} 秒` : clock);
+    const victor = { player: '我方获胜', computer: '电脑获胜', draw: '平局' }[battle.result];
+    const cause = battle.result === 'draw' ? '双方同刻失守' : battle.resultCause?.[battle.result === 'player' ? 1 : 0] === 'capital' ? '主城失守' : '核心全灭';
+    const phase = battle.phase === 'prep' ? '筹备布防' : '全面开战';
+    set('arena-status', victor ? `${victor} · ${cause}` : paused ? `${phase} · 已暂停` : phase);
+    set('arena-pause', paused ? '继续' : '暂停');
+    $('arena-pause').disabled = Boolean(battle.result);
+    for (const rate of [1, 2]) $('arena-' + rate + 'x').setAttribute('aria-pressed', String(rate === speed));
+    if (view.shownKills === view.kills[0]) return;
+    view.shownKills = view.kills[0];
+    const report = $('arena-kills');
+    report.replaceChildren(...(view.kills.length ? view.kills : ['携带物资的工兵开始采运和布防。']).map(text => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }));
+  }
+
+  function arenaTerrain({ width, height, data, seed, id, routes }) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width * arenaScale;
+    canvas.height = height * arenaScale;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const palette = ['#265963','#4e8780','#657a4d','#395d40','#596557','#bdb081','#889153'];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const p = S.index(x,y), type = data.tiles[p], fleck = S.hash(seed + p * 293);
+        const px = x * arenaScale, py = y * arenaScale;
+        const shore = type === S.T.sea && ((x && data.tiles[p - 1] > 0) ||
+          (x + 1 < width && data.tiles[p + 1] > 0) || (y && data.tiles[p - width] > 0) || data.tiles[p + width] > 0);
+        pixel(ctx,px,py,arenaScale,arenaScale,shore ? '#397471' : palette[type]);
+        if (type === S.T.rock) {
+          pixel(ctx,px+1,py+5,8,3,'#424e44');
+          pixel(ctx,px+2,py+2,5,5,'#828577');
+          pixel(ctx,px+3,py+1,3,2,'#a8a68e');
+        } else if (type <= S.T.ford && (fleck > .72 || type === S.T.ford)) {
+          pixel(ctx,px+1,py+3,fleck > .65 ? 5 : 3,1,type === S.T.sea ? '#4a8180' : '#9ab89c');
+        } else if (fleck < .35) pixel(ctx,px+3,py+6,2,1,'#cbd39b3c');
+        arenaResource(ctx,data,p,id,fleck);
+      }
+    }
+    for (const route of routes) {
+      const x = (S.xOf(route.gate) + 1) * arenaScale, y = (S.yOf(route.gate) + .5) * arenaScale;
+      for (const offset of [-1,1]) {
+        pixel(ctx,x + offset * 16 - 1,y - 20,3,8,'#4a4a37');
+        pixel(ctx,x + offset * 16 - 3,y - 20,7,3,'#cfbe89');
+      }
+    }
+    return canvas;
+  }
+
+  function arenaResource(ctx, data, p, id, fleck, spent = false) {
+    const x = S.xOf(p) * arenaScale, y = S.yOf(p) * arenaScale;
+    const kind = data.resource[p];
+    if (spent) {
+      if (kind === S.RESOURCE.wood) {
+        pixel(ctx,x,y,arenaScale,arenaScale,'#486448');
+        pixel(ctx,x+3,y+4,4,3,'#9c7852');
+        pixel(ctx,x+3,y+4,4,1,'#cba474');
+      } else pixel(ctx,x+2,y+2,6,6,data.tiles[p] === S.T.meadow ? '#889153' : '#657a4d');
+      return;
+    }
+    if (kind === S.RESOURCE.wood || !kind && data.tiles[p] === S.T.forest && id === 'rainforest' && fleck < .45) {
+      tree(ctx,x,y,fleck > .48);
+    } else if (kind >= S.RESOURCE.stone) {
+      pixel(ctx,x+2,y+4,6,3,'#4b5347');
+      pixel(ctx,x+3,y+2,4,4,kind === S.RESOURCE.iron ? '#bd8560' : '#aeac91');
+      pixel(ctx,x+3,y+2,2,1,'#ded2a7');
+    } else if (kind === S.RESOURCE.food) {
+      pixel(ctx,x+2,y+4,6,3,'#425e3c');
+      pixel(ctx,x+3,y+3,2,2,'#dc9e68');
+      pixel(ctx,x+6,y+5,1,1,'#f6c980');
+    }
+  }
+
+  function arenaEffect(view, event) {
+    const { type, unit, source } = event;
+    if (type === 'resourceSpent' || type === 'resourceRenewed') {
+      const { data, id, seed } = view.battle.arena;
+      arenaResource(view.terrain.getContext('2d'),data,event.p,id,S.hash(seed + event.p * 293),type === 'resourceSpent');
+      return;
+    }
+    const side = ['我方', '电脑'];
+    const text = type === 'war' ? '筹备结束，双方开始推进。' :
+      type === 'death' && unit.role === 'core' ? `${side[source.team]} ${source.card.name} 击倒 ${side[unit.team]} ${unit.card.name}` :
+      type === 'demolish' ? `${side[unit.team]}${unit.card.name}被摧毁${unit.type === 'depot' ? '，库存大幅损失' : ''}` :
+      type === 'built' && ['cannon','frost'].includes(unit.type) ? `${side[unit.team]}建成${unit.card.name}` :
+      type === 'summon' ? `${side[unit.team]} ${unit.card.name} 召集精锐` : null;
+    if (text) {
+      view.kills.unshift(text);
+      view.kills.length = Math.min(4, view.kills.length);
+    }
+    const life = combatEffectLife[type];
+    if (!life) return;
+    view.effects.push({ x: unit?.x, y: unit?.y, ...event, life });
+    if (view.effects.length > 240) view.effects.shift();
+  }
+
+  const combatEffectLife = { slash:.19, windup:.25, hit:.67, parry:.62, block:.62, dodge:.57, arrowEnd:1.65, death:.9, dash:.22, backstep:.22, shot:.12,
+    sweep:.47, summon:.78, dismiss:.4, explosion:.52, cannonFire:.3, built:.55, demolish:1.2, reinforce:.54, foundation:.5 };
+
+  function arenaArrow(ctx, x, y, angle, color = '#e7d4a7') {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = '#382b24';
+    ctx.fillRect(-8, -1, 12, 2);
+    ctx.fillStyle = color;
+    ctx.fillRect(-8, -1, 3, 2);
+    ctx.fillRect(2, -2, 3, 4);
+    ctx.restore();
+  }
+
+  function arenaUnit(ctx, unit, time) {
+    const { hp, maxHp, card: { tier } } = unit;
+    const fallen = time - unit.fallenAt;
+    if (!hp && fallen >= .9) return;
+    const x = Math.round(unit.x * arenaScale), y = Math.round(unit.y * arenaScale);
+    const gait = unit.stride % 1;
+    const hopping = hp && !unit.stun && Math.hypot(unit.vx, unit.vy) > 1;
+    const lift = hopping ? Math.round(23 * gait * (1 - gait)) : 0;
+    const color = unit.color ?? teamColors[unit.team];
+    const core = unit.role === 'core';
+    const elite = unit.role === 'elite';
+    const rank = tier === 4 ? '#ffdc83' : tier === 3 ? '#d9aeff' : core ? '#ddedab' : elite ? '#b7e8ff' : color;
+    const size = (tier === 4 ? 1.13 : core ? .98 : elite ? .8 : .63) * (unit.sizeScale ?? 1);
+    const flash = time - unit.hitAt < .08;
+    ctx.save();
+    ctx.globalAlpha = hp ? 1 : 1 - fallen / .9;
+    ctx.translate(x, y);
+    ctx.scale(size,size);
+    ctx.fillStyle = '#17261c7d';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, tier === 4 ? 11 : 8, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (hp && (core || elite)) {
+      ctx.strokeStyle = rank;
+      ctx.lineWidth = tier === 4 ? 1.8 : 1;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, tier === 4 ? 11 + Math.sin(time * 4) : 8.5, tier === 4 ? 4.5 : 3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(0, -lift);
+    if (hp && unit.windupAt > time) ctx.translate(-unit.facing * 2,0);
+    ctx.rotate(hp ? 0 : unit.facing * Math.min(1, fallen / .15) * 1.42);
+    ctx.scale(unit.facing, 1);
+    ctx.fillStyle = flash ? '#fff' : '#262a24';
+    ctx.fillRect(-6, -19, 11, 8);
+    ctx.fillRect(-7, -12, 13, 9);
+    ctx.fillRect(-5, -5, 4, 5);
+    ctx.fillRect(2, -5, 4, 5);
+    if (tier === 4) {
+      ctx.fillStyle = flash ? '#fff' : '#c09351';
+      ctx.fillRect(-9, -12, 5, 10);
+    }
+    ctx.fillStyle = flash ? '#fff' : unit.role === 'worker' ? '#ba9a64' : color;
+    ctx.fillRect(-5, -12, 9, 7);
+    ctx.fillStyle = flash ? '#fff' : '#edd2a5';
+    ctx.fillRect(-4, -18, 8, 5);
+    ctx.fillStyle = flash ? '#fff' : rank;
+    ctx.fillRect(-6, -20, 11, 3);
+    ctx.fillRect(-6, -12, 3, 3);
+    ctx.fillStyle = '#222b2a';
+    if (!flash) ctx.fillRect(2, -16, 2, 1);
+    ctx.fillStyle = '#40322a';
+    if (unit.role === 'worker') {
+      ctx.fillRect(7,-12,2,11);
+      ctx.fillStyle = unit.resident.cargo > 0 ? '#e3b76c' : '#c0c3a5';
+      ctx.fillRect(4,-15,unit.resident.cargo > 0 ? 10 : 7,4);
+    } else if (unit.weapon === 'bow') {
+      ctx.fillRect(7, -14, 2, 14);
+      ctx.fillStyle = '#efba71';
+      ctx.fillRect(8, -15, 3, 2);
+      ctx.fillRect(11, -13, 2, 10);
+      ctx.fillRect(8, -3, 3, 2);
+    } else {
+      ctx.fillRect(7, -11, 2, 10);
+      ctx.fillStyle = '#e3e8d2';
+      if (unit.weapon === 'hammer') ctx.fillRect(4, -16, 11, 5);
+      else if (unit.weapon === 'spear') {
+        ctx.fillRect(7, -21, 2, 11);
+        ctx.fillRect(6, -20, 4, 4);
+      } else {
+        ctx.fillRect(7, -17, 3, 10);
+        ctx.fillRect(5, -9, 7, 2);
+      }
+    }
+    ctx.restore();
+    const symbol = unit.abilities?.find(id => id !== 'brace');
+    if (hp && symbol) {
+      ctx.fillStyle = '#233029';
+      ctx.fillRect(-7,-43-lift,14,13);
+      ctx.strokeStyle = rank;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-7,-43-lift,14,13);
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = rank;
+      ctx.fillText(arenaAbilities[symbol].symbol,0,-32-lift);
+    } else if (hp && core) {
+      ctx.fillStyle = rank;
+      ctx.fillRect(-1.5,-30-lift,3,3);
+    }
+    if (hp && (unit.showHealth || hp < maxHp && (core || hp < maxHp * .55))) {
+      ctx.fillStyle = '#252b20';
+      ctx.fillRect(-7, -25 - lift, 14, 2);
+      ctx.fillStyle = color;
+      ctx.fillRect(-7, -25 - lift, Math.ceil(14 * hp / maxHp), 2);
+    }
+    if (hp && unit.stun) {
+      ctx.fillStyle = '#ffe796';
+      for (let i = 0; i < 3; i++) {
+        const angle = time * 9 + i * Math.PI * 2 / 3;
+        const px = Math.round(Math.cos(angle) * 9), py = (symbol ? -49 : -36) + Math.round(Math.sin(angle) * 3);
+        ctx.fillRect(px - 2, py, 5, 1);
+        ctx.fillRect(px, py - 2, 1, 5);
+      }
+    }
+    ctx.restore();
+  }
+
+  function arenaRing(ctx, x, y, radius, color, line = 2) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = line;
+    ctx.beginPath();
+    ctx.arc(x,y,Math.max(.1,radius),0,Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function arenaConstruction(ctx, site, total, team) {
+    const x = (S.xOf(site.p) + .5) * arenaScale, y = (S.yOf(site.p) + .5) * arenaScale;
+    pixel(ctx,x-9,y-7,18,14,'#ad966266');
+    ctx.strokeStyle = teamColors[team];
+    ctx.lineWidth = 1.25;
+    ctx.strokeRect(x-9,y-7,18,14);
+    pixel(ctx,x-9,y+8,18,2,'#2c362a');
+    pixel(ctx,x-9,y+8,18 * Math.min(1,site.progress / total),2,'#efd184');
+  }
+
+  function arenaBuilding(ctx, building, time) {
+    const { x, y, type, team, hp, maxHp, radius } = building;
+    const px = Math.round(x * arenaScale), py = Math.round(y * arenaScale);
+    const width = Math.round(radius * arenaScale);
+    const color = building.color ?? teamColors[team];
+    const fill = (left,top,w,h,ink) => pixel(ctx,px+left,py+top,w,h,ink);
+    if (!hp) {
+      fill(-width,-5,width*2,9,'#504c3a');
+      fill(-width+2,-3,5,4,'#8d8064');
+      fill(width-8,-4,6,4,'#716350');
+      return;
+    }
+    if (type === 'palisade') {
+      fill(-width-1,1,width*2+2,5,'#3f4532');
+      for (let i=-width;i<width;i+=4) {
+        fill(i,-10,3,14,'#826846');
+        fill(i+1,-13,2,4,'#bf9865');
+      }
+      fill(-width,-4,width*2,2,color);
+    } else if (['house','field'].includes(type)) {
+      ctx.save();
+      ctx.translate(px - 8,py - 12);
+      ctx.scale(2,2);
+      shapeBuilding(ctx,{ ...building,p:0 },color);
+      ctx.restore();
+    } else {
+      const capital = type === 'capital', tower = type === 'cannon' || type === 'frost';
+      const flash = time - building.hitAt < .08;
+      fill(-width-3,0,width*2+6,7,'#263a2ab3');
+      fill(-width,-13,width*2,18,flash ? '#e8e9d1' : '#70654c');
+      fill(-width+2,-12,width*2-4,13,flash ? '#ffffff' : '#a48e69');
+      fill(-width-1,-17,width*2+2,6,capital ? '#464f4c' : '#504e42');
+      fill(-width+2,-16,width*2-4,2,color);
+      fill(-3,-5,6,10,'#3a3e33');
+      if (capital) {
+        fill(-width,-26,10,14,'#777b69');
+        fill(width-10,-26,10,14,'#777b69');
+        fill(-width-2,-28,12,4,'#3d5147');
+        fill(width-10,-28,12,4,'#3d5147');
+        fill(-2,-36,2,17,'#dfc69a');
+        fill(0,-36,13,8,color);
+      } else if (tower) {
+        fill(-6,-23,12,10,type === 'frost' ? '#a7e8ea' : '#495452');
+        if (type === 'cannon') {
+          fill(team ? -16 : 4,-23,12,5,'#283b40');
+          fill(team ? -16 : 13,-24,3,7,'#c3ab84');
+        } else {
+          fill(-3,-26,6,11,'#defff9');
+          fill(-1,-29,2,5,'#d7fffe');
+        }
+      } else {
+        fill(-width + 1,-20,width * 2 - 2,4,type === 'depot' ? '#caac78' : color);
+      }
+    }
+    if (hp < maxHp) {
+      fill(-width,8,width*2,3,'#25362e');
+      fill(-width,8,width*2*hp/maxHp,3,color);
+    }
+  }
+
+  function renderArena(view) {
+    const { ctx, terrain, battle, clock, effects } = view;
+    ctx.drawImage(terrain, 0, 0);
+    const frostRadius = arenaRules.BUILDINGS.frost.aura.range * arenaScale;
+    for (const tower of battle.structures) if (tower.type === 'frost' && tower.hp) {
+      const x = tower.x * arenaScale, y = tower.y * arenaScale;
+      ctx.fillStyle = '#8ee6e928';
+      ctx.beginPath();
+      ctx.arc(x,y,frostRadius,0,Math.PI * 2);
+      ctx.fill();
+      arenaRing(ctx,x,y,frostRadius,'#b5ffffa8',2);
+      arenaRing(ctx,x,y,frostRadius * (.26 + .71 * ((clock * .65) % 1)),'#c0ffff63',1);
+    }
+    for (const [team,base] of battle.bases.entries()) {
+      if (base.camp.project) arenaConstruction(ctx,base.camp.project,S.structures[base.camp.project.type].work,team);
+      for (const plan of base.plans) if (plan.phase === 'building') arenaConstruction(ctx,plan,arenaRules.BUILDINGS[plan.type].work,team);
+    }
+    drawGroundArrows(ctx,effects,clock);
+    for (const unit of [...battle.units,...battle.structures].sort((a, b) => a.y - b.y)) {
+      if (unit.structure) arenaBuilding(ctx,unit,clock);
+      else arenaUnit(ctx,unit,clock);
+    }
+    drawBattleShots(ctx,battle.projectiles,battle.shells);
+    drawBattleEffects(ctx,effects,clock);
+  }
+
+  function drawGroundArrows(ctx,effects,clock) {
+    for (const effect of effects) {
+      if (effect.type !== 'arrowEnd') continue;
+      const age = clock - effect.time;
+      ctx.globalAlpha = Math.min(1, (effect.life - age) / .8);
+      const flight = effect.blocked ? Math.min(1, age / .22) : 0;
+      const hop = 13 * Math.sin(flight * Math.PI);
+      arenaArrow(ctx, effect.x * arenaScale + Math.cos(effect.angle) * 11 * flight,
+        effect.y * arenaScale + Math.sin(effect.angle) * 11 * flight - hop, effect.angle);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBattleShots(ctx,arrows,shells) {
+    for (const arrow of arrows) {
+      const progress = arrow.traveled / arrow.length;
+      const height = 13 + 57 * progress * (1 - progress) - 13 * progress;
+      const slope = (44 - 114 * progress) / (arrow.length * arenaScale);
+      arenaArrow(ctx, arrow.x * arenaScale, arrow.y * arenaScale - height, Math.atan2(arrow.dy - slope, arrow.dx), arrow.reflections ? '#fff0a2' : '#e7d4a7');
+    }
+    for (const shell of shells) {
+      const t = shell.progress;
+      const x = (shell.source.x + (shell.x - shell.source.x) * t) * arenaScale;
+      const y = (shell.source.y + (shell.y - shell.source.y) * t) * arenaScale - 85 * t * (1 - t) - 17 * (1 - t);
+      pixel(ctx,x-4,y-4,8,8,'#2c3432');
+      pixel(ctx,x-2,y-3,5,4,'#fff0a1');
+      pixel(ctx,x-1,y-2,3,2,'#db8a48');
+    }
+  }
+
+  function drawBattleEffects(ctx,effects,clock) {
+    for (const effect of effects) {
+      const { type, unit, time, life } = effect;
+      const age = clock - time, fade = 1 - age / life;
+      const x = effect.x * arenaScale, y = effect.y * arenaScale;
+      ctx.save();
+      if (['sweep','explosion','summon','dismiss','reinforce','built','foundation','demolish','cannonFire'].includes(type)) {
+        const color = type === 'sweep' ? '#ffe2a0' : ['explosion','demolish','cannonFire'].includes(type) ? '#ffb16f' : '#adf9f4';
+        const reach = (effect.radius ?? (type === 'summon' ? 3.4 : 1.9)) * arenaScale;
+        const radius = reach * (.24 + (1 - fade) * .76);
+        ctx.globalAlpha = fade * .85;
+        arenaRing(ctx,x,y,radius,color,type === 'sweep' ? 4 : 2);
+        if (type === 'sweep' || type === 'explosion' || type === 'summon') {
+          arenaRing(ctx,x,y,radius * .72,color,1.5);
+          for (let i = 0; i < 9; i++) {
+            const angle = (i / 9) * Math.PI * 2 + age;
+            pixel(ctx,x + Math.cos(angle) * radius,y + Math.sin(angle) * radius,3,3,color);
+          }
+        }
+      } else if (type === 'slash') {
+        const reach = combat.WEAPONS[unit.weapon].range * arenaScale;
+        const width = unit.weapon === 'hammer' ? 1.23 : .7;
+        ctx.globalAlpha = fade;
+        ctx.strokeStyle = unit.weapon === 'hammer' ? '#ffd682' : '#fff4cd';
+        ctx.lineWidth = unit.weapon === 'hammer' ? 4 : 2;
+        ctx.beginPath();
+        ctx.arc(x, y - 9, reach * (.64 + .36 * (1 - fade)), effect.angle - width, effect.angle + width);
+        ctx.stroke();
+      } else if (['hit', 'parry', 'block', 'dodge'].includes(type)) {
+        const guarded = type !== 'hit';
+        const label = guarded ? { parry: '弹反', block: '格挡', dodge: '闪避' }[type] : String(effect.damage);
+        ctx.globalAlpha = Math.min(1, fade * 2);
+        ctx.fillStyle = guarded ? '#acf4e6' : effect.critical ? '#ffdd75' : '#fff4dd';
+        ctx.strokeStyle = '#25251b';
+        ctx.lineWidth = 3;
+        ctx.font = `bold ${effect.critical ? 19 : 13}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        const textY = y - 24 - age * 31;
+        if (unit.role === 'core' || effect.critical) {
+          ctx.strokeText(label,x,textY);
+          ctx.fillText(label,x,textY);
+        }
+        if (age < .27 && type !== 'dodge') {
+          ctx.globalAlpha = 1 - age / .27;
+          for (let i = 0; i < 6; i++) {
+            const angle = i * 2.399 + unit.index;
+            const reach = age * (37 + (i % 3) * 25);
+            ctx.fillStyle = guarded ? '#e7fff3' : i % 2 ? '#a23e38' : '#ffb47b';
+            ctx.fillRect(x + Math.cos(angle) * reach, y - 9 + Math.sin(angle) * reach, i % 2 ? 2 : 3, 2);
+          }
+        }
+      } else if (type === 'windup') {
+        ctx.globalAlpha = fade;
+        arenaRing(ctx,x,y,4 + age*12,'#f0c389',1.2);
+      } else if (type === 'dash' || type === 'backstep' || type === 'shot') {
+        ctx.globalAlpha = fade * .58;
+        ctx.fillStyle = type === 'shot' ? '#ffdd93' : '#dfd2a0';
+        for (let i = 0; i < 4; i++) ctx.fillRect(x + (i - 2) * 4 * (1 + age * 3), y - i % 2 * 4, 2, 2);
+      }
+      ctx.restore();
+    }
   }
 
   function odds() {
@@ -1111,9 +1727,29 @@
     const odds=S.cardOdds(world);
     const rows=[
       ['N',odds.n,''],['R',odds.r,''],['SR',odds.sr,'世界 3 级 · 首次投放满 24 小时（'+odds.srClock+'）'],
-      ['SR+',odds.plus,odds.plusUnlocked?'本世界的 SR+ 名士已全部获得':'世界 4 级 · 首次投放满 48 小时（'+odds.plusClock+'）']
+      ['SR+',odds.plus,odds.plusUnlocked?'本世界的 SR+ 名士已全部获得':'世界 4 级 · 首次投放满 48 小时（'+odds.plusClock+'）'],
+      ['SSR',odds.ssr,'世界 5 级 · 达到世界 3 级后至少 24 小时'],
+      ['UR',odds.ur,'世界 7 级 · 达到世界 3 级后至少 48 小时']
     ];
-    dialog(`世界 ${world.level} 级 · 人物卡池`,`<table class="odds-table"><thead><tr><th scope="col">稀有度</th><th scope="col">单张概率</th></tr></thead><tbody>${rows.map(([label,weight,note])=>`<tr class="rank-${label==='SR+'?'SR':label}"><td><strong>${label}</strong></td><td>${weight?`${weight/100}%`:esc(note)}</td></tr>`).join('')}</tbody></table><p class="quiet">SR 与 SR+ 的合计是本世界的 SR 概率。SR+ 名士通过抽卡获得。</p>`);
+    const total = odds.sr + odds.plus + odds.ssr + odds.ur;
+    dialog(`世界 ${world.level} 级 · 人物卡池`,`<table class="odds-table"><thead><tr><th scope="col">稀有度</th><th scope="col">单张概率</th></tr></thead><tbody>${rows.map(([label,weight,note])=>`<tr class="rank-${label==='SR+'?'SR':label}"><td><strong>${label}</strong></td><td>${weight?`${weight/100}%`:`0% · ${esc(note)}`}</td></tr>`).join('')}</tbody></table><p class="quiet">SR 及以上合计 ${number(total/100,3)}%，较世界 1 级增加 ${number(total/100,3)} 个百分点。SR+ 计入 SR 总概率。</p>`);
+  }
+
+  function diplomacyTool(source) {
+    const targets = world.camps.filter(camp => camp.formed && camp.tribe !== source.tribe && S.distance(camp.p,source.p) <= 40 && S.members(world,camp).length);
+    dialog('干预部落关系', targets.length ? `<p class="quiet">提高双方敌对度。若可步行抵达，双方将在三日内进入战前集结。</p>${targets.map(camp =>
+      `<button type="button" class="dialog-action" data-provoke="${camp.id}">${esc(source.name)} ／ ${esc(camp.name)}</button>`).join('')}` : '<p>附近没有可干预的部落。</p>');
+    $('dialog-body').querySelectorAll('[data-provoke]').forEach(button => button.addEventListener('click',async () => {
+      let result = '当前世界已切换。';
+      const currentWorld = world;
+      await updateRecord(record => {
+        if (world!==currentWorld || !sameWorld(record)) return false;
+        result = S.provokeWar(world,source.id,Number(button.dataset.provoke));
+        return !result && checkpoint(record);
+      });
+      if (!result) { $('dialog').close();renderSide(); }
+      notification(result ?? '双方进入备战。');
+    }));
   }
 
   function rewardTime(milliseconds) {
@@ -1198,7 +1834,7 @@
     const elapsed=lastFrame?Math.min(72,now-lastFrame):0;lastFrame=now;
     if (starting) {
       menuCamera(now);
-      drawWorld(reducedMotion.matches?startOpened:now);
+      if (!$('dialog').open || !arenaView?.canvas?.isConnected) drawWorld(reducedMotion.matches?startOpened:now);
       if ($('start-actions').hidden) {
         startScreen.setAttribute('aria-busy','false');
         $('start-loading').hidden=true;
@@ -1215,6 +1851,10 @@
       let steps=0;while(accumulator>=step && steps<5){S.advance(world,1,gameNow());accumulator-=step;steps++;}
     }
     if(now-lastStatus>490) {
+      if (rewardWorld !== world) { rewardWorld=world;rewardTick=world.tick; }
+      const reward = world.events.find(event=>event.type==='里程碑奖励' && event.tick>rewardTick);
+      if (reward) notification(reward.message);
+      rewardTick=world.tick;
       const minute=Math.floor(gameNow()/60_000);
       renderHeader();
       if(speed || minute!==lastClockMinute)renderSide();
@@ -1231,7 +1871,7 @@
 
   $('start-enter').addEventListener('click',enterWorld);
   $('start-pve').addEventListener('click',openPve);
-  $('dialog').addEventListener('close',() => clearTimeout(pveTimer));
+  $('dialog').addEventListener('close', () => { if (!$('dialog').open) stopArena(); });
   $('start-new').addEventListener('click',()=>confirmNewWorld());
   $('start-ford').addEventListener('click',()=>confirmNewWorld('ford'));
   $('start-sound').addEventListener('click',toggleSound);
@@ -1284,6 +1924,10 @@
   $('side-content').addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
     if(button.dataset.action==='world'){cancel(false);selected=null;following=false;setTab('observe');}
+    if(button.dataset.action==='provoke' && selected?.kind==='camp'){
+      const source=S.reportCamp(world,selected.id);
+      if(source?.formed)diplomacyTool(source);
+    }
     if(button.dataset.action==='attack'){
       const unit=selected?.kind==='unit' ? S.personAt(world,selected.id) : null;
       if(!unit?.alive)return;
@@ -1325,6 +1969,7 @@
   $('zoom-fit').addEventListener('click',()=>{following=false;fit();updateHints();renderSide();});
   $('terrain').addEventListener('click',event=>{showBounds=!showBounds;event.currentTarget.setAttribute('aria-pressed',String(showBounds));});
   document.addEventListener('visibilitychange',()=>{
+    arenaLastFrame = null;
     if (document.hidden) { sampleOnline(true);save(); }
     else { visibleSince=performance.now();sampleOnline(); }
   });

@@ -182,10 +182,43 @@ body.on-start{overflow:hidden;background:#101c19}
 .pve-pick{display:grid;gap:.38rem;padding:.85rem .65rem;text-align:left;background:linear-gradient(#324134,#1b291f);box-shadow:inset 0 1px #ffffff24,0 3px #101a14;border-color:var(--rank);border-radius:4px}
 .pve-pick strong{font-size:1.12rem;color:var(--rank)}
 .pve-pick small{color:var(--muted);min-height:1.3em}
-.pve-pick span,.pve-roster{font-size:.77rem}
-.pve-roster{margin:0;padding:0;list-style:none}
-.pve-roster li{display:grid;grid-template-columns:1fr minmax(24px,42%);gap:.35rem;align-items:center;min-height:1.35rem}
-.pve-roster progress{width:100%;height:.5rem;accent-color:#b6c384}
-.pve-out{opacity:.48;text-decoration:line-through}
+.pve-pick span{font-size:.77rem}
+.pve-pick .arena-draft-ability{padding:.4rem 0;border-top:1px solid #d7c39145;color:#e6daac;line-height:1.4}
+.arena-map-brief{margin-bottom:.75rem;padding:.65rem .75rem;border:1px solid #8a8061;background:#29392e}
+.arena-map-brief h3{color:#eddaab;font:700 1.05rem "Songti SC","SimSun",serif}
+.arena-map-brief p{margin-top:.22rem;color:#e1dfc3;font-size:.82rem;line-height:1.5}
+.arena-map-brief ul{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 0;padding:0;list-style:none}
+.arena-map-brief li{padding:.15rem .4rem;border:1px solid #64735c;color:#c8d7bd;font-size:.74rem}
+.arena-map-reroll{margin-top:.65rem;font-size:.78rem;padding:.33rem .55rem}
+.arena-dialog{width:min(96vw,1030px);max-height:94dvh;background:#1c2922;border-color:#95835a}
+.arena-dialog #dialog-body{max-height:calc(94dvh - 60px);padding:0 14px 12px}
+.arena-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.38rem .9rem;padding:.48rem 0}
+.arena-score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;padding:0 0 .56rem}
+.arena-side{min-width:0;color:#a6eade;padding:.35rem .55rem;background:#28382f;border-inline-start:2px solid #65d9cb;font-size:.82rem}
+.arena-side-1{text-align:right;color:#ffb39b;border-inline-start:0;border-inline-end:2px solid #fc906d}
+.arena-side strong{font-variant-numeric:tabular-nums}
+.arena-side small{line-height:1.4;color:#e8dfc0;overflow-wrap:anywhere}
+.arena-faction,.arena-counts{display:flex;align-items:baseline;flex-wrap:wrap;gap:.12rem .65rem}
+.arena-side-1 .arena-faction,.arena-side-1 .arena-counts{justify-content:flex-end}
+.arena-faction{margin-bottom:.18rem}
+.arena-counts{margin:.14rem 0;color:#f0e8cd}
+.arena-stock{white-space:normal;font-variant-numeric:tabular-nums}
+.arena-side progress{display:block;height:4px;width:100%;margin:.17rem 0 .25rem;accent-color:#65d9cb}
+.arena-side-1 progress{accent-color:#fc906d}
+.arena-ur-mark{color:#f1cb75}
+.arena-center{display:flex;align-items:baseline;flex-wrap:wrap;gap:.2rem .5rem;color:#ebd6a2;font-size:.85rem}
+.arena-center strong{font-size:1rem}
+#arena-clock{color:#c2c6a6;font-variant-numeric:tabular-nums}
+#arena-canvas{display:block;width:min(100%,max(390px,calc((94dvh - 230px) * 1.44)));height:auto;margin:auto;border:1px solid #92815d;image-rendering:pixelated;background:#596748}
+.arena-controls,.arena-speed{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem}
+.arena-speed{margin-inline-end:.25rem}
+.arena-controls button{min-height:32px;padding:.2rem .62rem;font-size:.83rem}
+.arena-speed button[aria-pressed="true"]{border-color:#dfc27f;background:#394d39;color:#fff1cb}
+.arena-legend{display:flex;flex-wrap:wrap;gap:.15rem .7rem;margin-top:.35rem;color:#d4d7b7;font-size:.74rem}
+.arena-legend span{color:#ead3a0}
+.arena-report{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.65rem;margin-top:.55rem;padding-top:.55rem;border-top:1px solid #4a5840;font-size:.78rem}
+.arena-report h3{margin:0;color:#dfcaa0;font-size:inherit}
+.arena-report ol{display:flex;flex-wrap:wrap;gap:.24rem .85rem;margin:0;padding:0;list-style:none;color:#d5d9bb}
+@media(max-width:520px){.arena-dialog #dialog-body{padding-inline:8px}.arena-side{padding-inline:.3rem}.arena-faction,.arena-counts{gap:.12rem .35rem}.arena-score{gap:.35rem}.arena-report{gap:.4rem}.arena-controls button{padding-inline:.45rem}}
 .person-orders{display:flex;gap:.45rem;flex-wrap:wrap;margin:.38rem 0}
 .person-orders [aria-pressed="true"]{color:#ffdab4;border-color:#c08a66;background:#4a382b}
