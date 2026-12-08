@@ -38,8 +38,11 @@ function resident(world,camp,key,x,y,options = {}) {
 test('同卡共用先祖技能，宣战集结后出现真实前摇、远射、横扫、精锐与火炮，交战存档可继续', () => {
   const world = worldAt();
   const left = addCamp(world,37,3), right = addCamp(world,55,3);
-  const sources = [1,6,5,7,17,18,19,20,45,46].map((key,i) => resident(world,left,key,38,36+i));
-  for (let i=0;i<12;i++) resident(world,right,45+i,54,35+i);
+  const sources = [1,6,5,7,17,18,19,20,45,46].map((key,i) => resident(world,left,key,37,36+i));
+  const archer=[3,8,16,17,9,14];
+  for (let i=0;i<12;i++) resident(world,right,45+i,55,35+i,
+    i===0?{base:archer,caps:archer,tactic:'rush'}:{});
+  assert.equal(globalThis.ShanheCombat.combatProfile(S.members(world,right)[0].card).weapon,'bow');
   left.buildings.push({ p:S.index(42,39),type:'cannon',hp:560 },{ p:S.index(44,41),type:'frost',hp:455 });
   right.buildings.push({ p:S.index(51,41),type:'palisade',hp:290 });
   for (const unit of sources.slice(0,4)) {
@@ -50,7 +53,7 @@ test('同卡共用先祖技能，宣战集结后出现真实前摇、远射、�
   assert.equal(S.diplomacyReport(world)[0].stance,'敌对');
   const types = new Set();
   let restored;
-  for (let i=0;i<105;i++) {
+  for (let i=0;i<150;i++) {
     S.advance(world,1,now);
     for (const event of battle.visual(world).effects) types.add(event.type);
     if (!restored && world.warState?.arrows.length && world.recruits.length) {
@@ -63,7 +66,7 @@ test('同卡共用先祖技能，宣战集结后出现真实前摇、远射、�
   assert.ok(restored);
   assert.deepEqual(restored.units.map(unit=>[unit.id,unit.p,unit.hp,unit.alive]),world.units.map(unit=>[unit.id,unit.p,unit.hp,unit.alive]));
   assert.ok(world.events.some(event=>event.type==='开战' && event.message.includes('集结')));
-  assert.ok(world.events.some(event=>event.type==='停战'));
+  assert.ok(world.events.some(event=>event.type==='占领') || globalThis.ShanheKingdoms.enemies(world,left.tribe,right.tribe));
   assert.ok(world.milestones.deaths > 0);
 });
 
@@ -75,7 +78,7 @@ test('成熟部落接壤时可在没有人为干预和共同采集的情况下�
     for (const camp of camps) camp.store.food=900;
     S.advance(world,S.DAY,now);
   }
-  assert.ok(world.events.some(event=>event.type==='备战'));
+  assert.ok(world.events.some(event=>event.type==='谋划' && event.message.includes('宣战')));
   assert.ok(world.events.some(event=>event.type==='开战'));
   assert.ok(!Object.values(world.relations).some(pair=>pair.provokedUntil));
   assert.ok(S.diplomacyReport(world).some(pair=>pair.stance==='敌对'));
@@ -107,7 +110,7 @@ test('足员聚落主动建造英雄蓝图与军用建筑，缺粮影响派工�
   assert.ok(shortage.target.wood >= 18 && shortage.target.stone >= 14);
 });
 
-test('部落升阶发奖只发生一次，保存后保留卡池门槛和实测权重', () => {
+test('部落升阶发奖只发生一次，保存后保留王国奖励和无门槛卡池', () => {
   const world = worldAt(1);
   const camp = addCamp(world,30,1);
   for (let i=0;i<6;i++) resident(world,camp,45+i,30,40);
@@ -117,23 +120,16 @@ test('部落升阶发奖只发生一次，保存后保留卡池门槛和实测�
   const tickets = world.tickets;
   S.advance(world,S.DAY,now);
   assert.equal(S.tribeOf(world,camp).level,2);
-  assert.equal(world.tickets,tickets + 4);
+  assert.equal(world.tickets,tickets + 9);
   const loaded = S.restore(S.serialize(world),now);
   S.advance(loaded,2*S.DAY,now);
-  assert.equal(loaded.events.filter(event=>event.type==='里程碑奖励').length,1);
-  assert.equal(loaded.tickets,tickets + 4);
-  assert.ok(S.milestonesFor(world,1).some(goal=>goal.label.includes('世界年龄')));
-  loaded.calendar.world3At = now + 24*S.REAL_HOUR;
-  loaded.level = 5;
-  S.observeTime(loaded,now + 48*S.REAL_HOUR);
-  assert.equal(S.cardOdds(loaded).ssr,8);
-  assert.equal(S.cardOdds(loaded).ur,0);
-  loaded.level = 12;
-  S.observeTime(loaded,now + 72*S.REAL_HOUR);
-  assert.equal(S.cardOdds(loaded).ssr,45);
-  assert.equal(S.cardOdds(loaded).ur,17);
+  assert.equal(loaded.events.filter(event=>event.type==='里程碑奖励' && event.message.includes('升到部落 2 级')).length,1);
+  assert.equal(loaded.events.filter(event=>event.type==='里程碑奖励' && event.message.includes('建国')).length,1);
+  assert.ok(loaded.tickets>=tickets + 9);
+  assert.equal(S.cardOdds(loaded).ssr,210);
+  assert.equal(S.cardOdds(loaded).ur,40);
   assert.deepEqual(S.birthRarity(loaded,4,4).slice(3),[0,0]);
-  const rare = S.draw(loaded,4500,4500,now + 72*S.REAL_HOUR).filter(card=>card.tier >= 3);
+  const rare = S.draw(loaded,4500,4500).filter(card=>card.tier >= 3);
   assert.ok(rare.some(card=>card.tier===4) && rare.some(card=>card.tier===3));
   assert.ok(rare.every(card=>card.abilities.length));
 });

@@ -13,7 +13,7 @@ function start() {
     for (let i = 0; i < 8; i++) {
       const match = hand.findIndex(card => card.sex === (i % 2 ? '女' : '男'));
       assert.ok(match >= 0);
-      assert.ok(S.deploy(world,hand.splice(match,1)[0].id,S.fordLandings[bank],world.calendar.seenAt));
+      assert.ok(S.deploy(world,hand.splice(match,1)[0].id,S.fordLandings[bank]));
     }
   };
   land(0);
@@ -23,7 +23,7 @@ function start() {
 function advanceUntil(world, condition, days) {
   const limit = world.tick + days * S.DAY;
   while (!condition() && world.tick < limit) {
-    S.advance(world,1,START + Math.floor(world.tick/S.DAY) * 24 * S.REAL_HOUR);
+    S.advance(world,1);
   }
   assert.ok(condition(), '在第 ' + S.dayOf(world) + ' 日观察到预期的渡口状态');
 }
@@ -38,7 +38,7 @@ test('两岸同时投放后，居民亲自经过渡口并把粮换来的木材�
   assert.ok(courier.task.path.includes(world.ford.p));
   assert.equal(trip.cargo.key,'food');
   assert.equal(trip.payment.key,'wood');
-  world = S.restore(S.serialize(world),world.calendar.seenAt);
+  world = S.restore(S.serialize(world));
   advanceUntil(world,() => world.ford.stage === 'market',15);
   assert.equal(world.ford.trades,1);
   assert.ok(world.ford.path.includes(world.ford.p));
@@ -55,25 +55,25 @@ test('同一批卡晚投 30 日引出争夺、实际驻守和封渡，读档后�
   land(1);
   advanceUntil(world,() => world.ford.stage === 'dispute',32);
   advanceUntil(world,() => world.units.some(unit => unit.alive && unit.guard?.conflict === 'ford:main' && unit.p === world.ford.p),12);
-  world = S.restore(S.serialize(world),world.calendar.seenAt);
+  world = S.restore(S.serialize(world));
   advanceUntil(world,() => world.ford.stage === 'truce',16);
   assert.ok(world.ford.owner);
   const end = world.ford.until;
   assert.equal(end-S.dayOf(world),20);
-  const trespass = S.restore(S.serialize(world),world.calendar.seenAt);
+  const trespass = S.restore(S.serialize(world));
   const wood = S.index(57,42);
   const worker = trespass.units.find(unit => unit.alive && !unit.trip && !unit.guard && !unit.cargo &&
     S.reportCamp(trespass,unit.camp)?.tribe !== world.ford.owner);
   assert.ok(worker);
   assert.equal(trespass.map.resource[wood],S.RESOURCE.wood);
   worker.task = { type:'gather', kind:S.RESOURCE.wood, target:wood, path:[wood], cursor:0, progress:0 };
-  S.advance(trespass,1,trespass.calendar.seenAt);
+  S.advance(trespass,1);
   assert.match(S.personWork(worker).notes[0].message,/渡口林地已有管辖/);
   assert.notEqual(worker.task?.target,wood);
   advanceUntil(world,() => S.dayOf(world) === end-1,20);
   assert.equal(world.ford.trades,0);
   assert.equal(world.ford.stage,'truce');
-  advanceUntil(world,() => world.ford.stage === 'market',24);
+  advanceUntil(world,() => world.ford.stage === 'market',32);
   assert.ok(world.ford.trades > 0);
   assert.equal(world.map.tiles[world.ford.p],S.T.ford);
   assert.ok(world.events.some(event => event.message.includes('封渡期结束')));

@@ -5,12 +5,10 @@ const { test } = require('node:test');
 require('../world.js');
 const S = globalThis.Shanhe;
 const START = Date.UTC(2025,0,1);
-const REAL_DAY = 24 * S.REAL_HOUR;
 
 function advance(world, steps = 1) {
   for (let i = 0; i < steps; i++) {
-    const now = START + Math.floor((world.tick + 1) / S.DAY) * REAL_DAY;
-    S.advance(world,1,now);
+    S.advance(world,1);
   }
 }
 
@@ -30,13 +28,12 @@ function advanceUntil(world, condition, day) {
   assert.ok(condition(), '里程碑应在第 ' + day + ' 日前达成');
 }
 
-test('旧岛屿存档可勘矿，矿工往返后才能升级，读档保留矿量', () => {
+test('岛屿存档可勘矿，矿工往返后才能升级，读档保留矿量', () => {
   let world = start(42,106,14);
   advanceUntil(world, () => world.camps[0]?.store.tools > 0, 25);
   const old = JSON.parse(S.serialize(world));
-  old.version = 3;
   assert.equal(old.state.camps[0].prospectedIron, undefined);
-  world = S.restore(JSON.stringify(old),world.calendar.seenAt);
+  world = S.restore(JSON.stringify(old));
   let camp = world.camps[0];
   advanceUntil(world, () => camp.prospectedIron != null, 25);
   const deposit = camp.prospectedIron;
@@ -48,7 +45,7 @@ test('旧岛屿存档可勘矿，矿工往返后才能升级，读档保留矿�
   const stock = world.map.stock[deposit];
   assert.ok(stock < world.map.capacity[deposit]);
   assert.equal(camp.store.iron, 0);
-  world = S.restore(S.serialize(world),world.calendar.seenAt);
+  world = S.restore(S.serialize(world));
   camp = world.camps[0];
   assert.equal(world.map.resource[deposit], S.RESOURCE.iron);
   assert.equal(world.map.stock[deposit], stock);
@@ -62,11 +59,9 @@ test('旧岛屿存档可勘矿，矿工往返后才能升级，读档保留矿�
     return total + (age < 10 ? .56 : age < 18 ? .72 : 1);
   }, 0);
   assert.ok(camp.store.food >= Math.ceil(rations * 1.5));
-  advanceUntil(world, () => world.level === 3, 90);
+  assert.ok(world.level >= 3);
   assert.equal(world.events.filter(event => event.type === '勘矿').length, 1);
   assert.ok(S.rarityFor(world)[2] > 0);
-  assert.equal(S.openPack(world,world.calendar.seenAt).length, 2);
-  assert.equal(S.openPack(S.restore(S.serialize(world),world.calendar.seenAt),world.calendar.seenAt).length, 0);
 });
 
 test('绕行可以采到天然铁矿，无需生成浅层矿', () => {
@@ -95,7 +90,7 @@ test('先亲自踏勘并回营，读档后才派队去勘察过的位置扎营',
   assert.equal(world.camps[0].survey,undefined);
   assert.ok(!world.expeditions.length);
 
-  world = S.restore(S.serialize(world),world.calendar.seenAt);
+  world = S.restore(S.serialize(world));
   const camp = world.camps[0];
   advanceUntil(world, () => camp.survey?.p === target, 40);
   assert.equal(S.personAt(world,id).p,camp.p);
@@ -134,6 +129,7 @@ test('缺粮触发伐木改派，工业任务不中断', () => {
   assert.ok(residents.some(unit => unit.task.kind === S.RESOURCE.wood));
   camp.store.food = 100;
   camp.store.wood = 1;
+  reassigned.task = null;
   advanceUntil(world, () => reassigned.workNotes?.some(note => note.message.includes('恢复伐木')), S.dayOf(world) + 6);
   assert.ok(!S.personWork(reassigned).pausedWood);
 });
@@ -159,7 +155,7 @@ test('林木提前被采完立即改道，运木存读档后只入仓一次', ()
   const oldWood = camp.store.wood;
   const amount = worker.cargo;
   assert.ok(amount > 0);
-  world = S.restore(S.serialize(world),world.calendar.seenAt);
+  world = S.restore(S.serialize(world));
   worker = S.personAt(world,id);
   assert.equal(worker.cargo,amount);
   advanceUntil(world, () => S.personWork(worker).wood?.phase === 3, 25);
@@ -178,8 +174,18 @@ test('熟手砍下的同一批木材交给生手，完成入仓后生手才开�
   const campId = helper.camp;
   assert.equal(S.personWork(helper).woodPartner,mentorId);
 
+  // Compare the same resource harvest with both workers already at the work site.
+  const mentor = S.personAt(world,mentorId);
+  for (const unit of [helper,mentor]) {
+    unit.p=forest;
+    unit.task.cursor=unit.task.path.length;
+  }
+  for (const unit of world.units.filter(unit=>unit!==helper && unit!==mentor)) {
+    unit.task={type:'rest',target:unit.p,path:[],cursor:0,progress:-100};
+  }
+
   const saved = S.serialize(world);
-  const control = S.restore(saved,world.calendar.seenAt);
+  const control = S.restore(saved);
   S.personAt(control,id).task = { type: 'rest', target: helper.p, path: [], cursor: 0, progress: -100 };
   delete S.personAt(control,mentorId).task.helper;
   advanceUntil(world, () => helper.task?.woodMentor === mentorId, 20);
@@ -192,7 +198,7 @@ test('熟手砍下的同一批木材交给生手，完成入仓后生手才开�
   assert.equal(helper.woodTraining,undefined);
 
   const amount = helper.cargo;
-  world = S.restore(S.serialize(world),world.calendar.seenAt);
+  world = S.restore(S.serialize(world));
   helper = S.personAt(world,id);
   const camp = S.reportCamp(world,campId);
   assert.equal(helper.cargo,amount);

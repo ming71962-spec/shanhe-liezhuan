@@ -320,7 +320,7 @@ test('双方同一逻辑帧致死时判平局', () => {
   assert.equal(battle.result,'draw');
 });
 
-test('两种模式从同一个目录读取人物，生涯抽卡仍遵循稀有度门槛', () => {
+test('两种模式从同一个目录读取人物，生涯开局即可获得高阶卡', () => {
   const catalog = S.cardCatalog();
   assert.throws(() => P.create(catalog.filter(card => card.tier !== 4)),/UR.*2/);
   assert.throws(() => P.create([...catalog,catalog[0]]),/重复/);
@@ -330,7 +330,8 @@ test('两种模式从同一个目录读取人物，生涯抽卡仍遵循稀有�
     const shared = new Map(S.cardCatalog().map(card => [card.key,card]));
     const career = S.create();
     const draws = S.draw(career,30);
-    assert.ok(draws.every(card => card.tier < 2 && card.name === shared.get(card.key).name));
+    assert.ok(draws.some(card => card.tier >= 2));
+    assert.ok(draws.every(card => card.name === shared.get(card.key).name));
     const match = P.create(S.cardCatalog(),() => 0);
     for (let i = 0; i < 15; i++) {
       for (const card of match.offer) assert.equal(card.name,shared.get(card.key).name);

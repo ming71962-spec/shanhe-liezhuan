@@ -4,13 +4,12 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 require('../world.js');
 const S = globalThis.Shanhe;
+const K = globalThis.ShanheKingdoms;
 const START = Date.UTC(2025,0,1);
-const REAL_DAY = 24 * S.REAL_HOUR;
 
 function advance(world, steps = 1) {
   for (let i = 0; i < steps; i++) {
-    const now = START + Math.floor((world.tick + 1) / S.DAY) * REAL_DAY;
-    S.advance(world,1,now);
+    S.advance(world,1);
   }
 }
 
@@ -60,7 +59,7 @@ test('黄金树在挑战中继续计时，首次结算、入仓使用和下一�
   advance(world,25 * S.DAY - 1);
   assert.equal(world.fruits.length,0);
   assert.equal(world.tree.since,began);
-  world = S.restore(S.serialize(world),world.calendar.seenAt);
+  world = S.restore(S.serialize(world));
   advance(world);
   assert.equal(world.level,6);
   assert.equal(world.fruits.length,1);
@@ -89,27 +88,20 @@ test('部落撤空当步清零，另一方从零开始', () => {
   assert.equal(world.fruits.length,0);
 });
 
-test('黄金果已经入仓时仍须等满 72 小时及首胜后 24 小时', () => {
+test('黄金果入仓后按模拟日消耗并开启下一轮', () => {
   let world = lateWorld();
   const [first,second] = world.camps;
   const defender = S.members(world,first)[0];
   stand(defender,world.tree.p);
   stand(S.members(world,second)[0],second.p);
-  const wonAt = START + 48 * S.REAL_HOUR + 1;
-  world.calendar.seenAt = wonAt;
-  world.calendar.world3At = START + REAL_DAY;
-  S.advance(world,50 * S.DAY + 1,wonAt);
+  S.advance(world,50 * S.DAY + 1);
   assert.equal(world.level,6);
-  assert.equal(world.calendar.firstFruitAt,wonAt);
-  S.advance(world,30 * S.DAY,START + 72 * S.REAL_HOUR);
+  assert.equal(world.fruits.length,1);
+  world = S.restore(S.serialize(world));
+  S.advance(world,30 * S.DAY);
   assert.equal(world.fruits[0].warehouse,first.id);
-  assert.equal(world.fruits[0].used,null);
-  assert.equal(world.tree.round,1);
-  assert.equal(world.tribes[first.tribe].level,5);
-  world = S.restore(S.serialize(world),START + 50 * S.REAL_HOUR);
-  S.advance(world,S.DAY,wonAt + REAL_DAY);
-  assert.equal(world.tribes[first.tribe].level,6);
   assert.equal(world.fruits[0].used,first.tribe);
+  assert.equal(world.tribes[first.tribe].level,6);
   assert.equal(world.tree.round,2);
 });
 
@@ -130,16 +122,13 @@ test('联盟胜利时果实先进入分配，较强的部落可以获得果实',
   assert.equal(world.fruits[0].recipient,first.tribe);
 });
 
-test('四版存档可恢复黄金树及外交的新状态默认值', () => {
-  const old = JSON.parse(S.serialize(S.create()));
-  old.version = 4;
-  delete old.state.tree;
-  delete old.state.fruits;
-  delete old.state.relations;
-  const world = S.restore(JSON.stringify(old),START);
+test('当前存档保留黄金树与外交的初始状态，旧版结构安全拒绝', () => {
+  const original = JSON.parse(S.serialize(S.create()));
+  const world = S.restore(JSON.stringify(original));
   assert.equal(world.tree,null);
   assert.deepEqual(world.fruits,[]);
   assert.deepEqual(world.relations,{});
+  assert.throws(()=>S.restore(JSON.stringify({ ...original,version:4 })),/不匹配/);
 });
 
 test('孤岛的守卫携带本部落口粮并乘渡船进入争夺区', () => {
@@ -179,7 +168,7 @@ test('盟内双方都坚持本部落领果时，会从僵持进入公开备战',
   assert.ok(world.events.some(event => event.type === '开战' && event.message.includes('退出联盟')));
 });
 
-test('相邻势力先公开共同采集点的争夺计划，再交战并停战', () => {
+test('相邻势力先公开共同采集点的争夺计划，再出动军团交战', () => {
   const world = lateWorld(false,{ locations: [[34,35],[35,60]], minimal: false });
   const site = S.index(34,47);
   const camps = world.camps;
@@ -190,16 +179,17 @@ test('相邻势力先公开共同采集点的争夺计划，再交战并停战',
   world.tree = null;
   world.level = 4;
   let dispatched = false;
-  for (let day = 0; day < 50; day++) {
+  for (let day = 0; day < 50 && !dispatched; day++) {
     for (const camp of camps) {
       camp.store.food = 1000;
       camp.workingGround = { [site]: S.dayOf(world) };
     }
     advance(world,S.DAY);
-    dispatched ||= world.units.some(unit => unit.alive && unit.guard?.conflict);
+    dispatched ||= world.camps.some(camp=>['march','besiege','defend'].includes(camp.army?.stage));
   }
   assert.ok(dispatched);
-  for (const type of ['备战','开战','停战']) assert.ok(world.events.some(event => event.type === type && event.at === site),type);
+  for (const type of ['谋划','开战']) assert.ok(world.events.some(event => event.type === type && event.at === site),type);
+  assert.ok(K.enemies(world,camps[0].tribe,camps[1].tribe));
 });
 
 test('自然开局有可定位的林地争议，另一处投放保持和平', () => {
@@ -231,7 +221,7 @@ test('自然开局有可定位的林地争议，另一处投放保持和平', ()
   }
 });
 
-test('自然开局的采集争议引出普通人交手，存读档继续到受伤撤离', () => {
+test('自然开局的采集争议引出普通人交手，存读档继续至分开或撤离', () => {
   let world = S.create(20261206);
   const hand = S.draw(world,30,0,START).filter(card=>card.tier===0);
   for (const y of [35,51]) for (const sex of ['女','男','女','男','女','男','女','男']) {
@@ -245,12 +235,12 @@ test('自然开局的采集争议引出普通人交手，存读档继续到受�
   assert.ok(winding());
   assert.equal(fight.exchanges,0);
   const prior = fight.people.map(id=>S.personAt(world,id).hp);
-  world = S.restore(S.serialize(world),world.calendar.seenAt);
+  world = S.restore(S.serialize(world));
   const people = fight.people.map(id=>S.personAt(world,id));
   for (let i=0;i<30 && !people.some((unit,j)=>unit.hp<prior[j]);i++) advance(world);
   assert.ok(people.some((unit,j)=>unit.hp<prior[j]));
   advance(world,31);
-  assert.ok(world.events.some(item=>item.type==='退让' && fight.people.includes(item.unit)));
+  assert.ok(!world.quarrels.some(current=>current.started===fight.started));
   assert.ok(fight.people.every(id=>S.personAt(world,id).alive));
   assert.ok(!world.events.some(item=>item.type==='开战'));
 });
@@ -323,7 +313,7 @@ test('手动攻击可点任意年龄的同聚落人物，实际追到并交手�
   advance(world);
   assert.notEqual(a.p,start);
   assert.equal(b.hp,b.maxHp);
-  world=S.restore(S.serialize(world),world.calendar.seenAt);
+  world=S.restore(S.serialize(world));
   const attacker=S.personAt(world,a.id), target=S.personAt(world,b.id);
   for(let i=0;i<20 && target.hp===target.maxHp;i++)advance(world);
   assert.ok(target.hp<target.maxHp);
@@ -378,7 +368,7 @@ test('同部落木材装货、在途和送达只各修改一次库存，读档�
   waitForRoute(world,() => world.expeditions.some(trip => trip.loaded),step);
   assert.equal(source.store.wood,25);
   assert.equal(destination.store.wood,0);
-  world = S.restore(S.serialize(world),world.calendar.seenAt);
+  world = S.restore(S.serialize(world));
   destination = world.camps[1];
   waitForRoute(world,() => world.milestones.deliveries === 1,step);
   assert.equal(destination.store.wood,5);
@@ -405,7 +395,8 @@ test('易货有实物回程，备战时未交付的物资退回原仓', () => {
     assert.equal(world.expeditions.filter(trip => trip.kind === 'exchange').length,1);
     const manifest = world.expeditions.find(trip => trip.kind === 'exchange');
     if (interrupted) {
-      Object.values(world.relations)[0].planUntil = S.dayOf(world) + 40;
+      const [a,b]=[source.tribe,destination.tribe];
+      K.plot(world,'war',a,b,destination.p,40,true);
       waitForRoute(world,() => world.events.some(event => event.type === '返程' && event.message.includes('行旅')),step);
     }
     waitForRoute(world,() => !world.expeditions.includes(manifest),step);
@@ -436,26 +427,27 @@ test('已经分居的伴侣会在粮食与床位允许时移居团聚', () => {
 test('成熟边地先公开自治计划，再带着原有居民与物资独立', () => {
   const { world, source, destination } = routeWorld(true);
   world.level = 5;
-  world.frontierSince = S.dayOf(world) - 36;
+  const king=S.leaderOf(world,source);
+  king.attrs[3]=king.attrs[5]=2;
   const site = S.index(34,67);
   assert.ok(S.isWalkable(world.map,site));
   destination.p = site;
-  for (const card of S.draw(world,7,0,world.calendar.seenAt)) {
-    const unit = S.deploy(world,card.id,site,world.calendar.seenAt);
+  for (const card of S.draw(world,7,0)) {
+    const unit = S.deploy(world,card.id,site);
     unit.camp = destination.id;
     unit.joinedDay = S.dayOf(world) - 5;
     stand(unit,site);
   }
   const residents = S.members(world,destination);
   destination.leader = residents[0].id;
-  residents[0].card.temper = ['冒险'];
+  residents[0].card.temper = ['冒险','好战'];
   destination.stableDays = 30;
   for (let i = 0; i < 3; i++) destination.buildings.push({ p: site + i, type: 'house', crop: 0 });
   advance(world,S.DAY);
-  assert.equal(world.frontierPlan?.camp,destination.id);
-  assert.equal(S.frontierReport(world,destination)?.days,12);
+  assert.equal(world.plots['city:'+destination.id]?.target,destination.id);
+  assert.equal(S.frontierReport(world,destination)?.days,8);
   assert.equal(destination.tribe,source.tribe);
-  advance(world,12 * S.DAY);
+  advance(world,8 * S.DAY);
   assert.equal(destination.tribe,destination.id);
   assert.ok(residents.every(unit => unit.camp === destination.id));
   assert.ok(destination.store.food > 100);

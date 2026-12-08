@@ -3,14 +3,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { createRequire } = require('node:module');
 
 const source = process.argv[2] ?? path.join(__dirname, '..', 'world.js');
 const days = Number(process.argv[3] ?? 420);
 const targetLevel = Number(process.env.SHANHE_TARGET_LEVEL ?? 3);
-const startTime = Date.UTC(2025,0,1);
-const wallHoursPerDay = Number(process.env.SHANHE_WALL_HOURS_PER_DAY ?? 24);
-require('../historical-cards.js');
-const sim = vm.runInThisContext(fs.readFileSync(source === '-' ? 0 : source, 'utf8') + '\nShanhe');
+const load = createRequire(path.join(__dirname,'..','world.js'));
+if (source === '-') vm.runInThisContext('(function(require,module){' + fs.readFileSync(0,'utf8') + '\n})')(load,{exports:{}});
+else require(path.resolve(source));
+const sim = globalThis.Shanhe;
 const seeds = process.argv.length > 4 ? process.argv.slice(4).map(Number) : [71283, 42, 20261206, 918273];
 const plans = [
   ['west-4', [[34, 35, 4]]],
@@ -56,7 +57,7 @@ function mineRange(map, p, kind, radius) {
 function run(seed, plan) {
   const [name, groups] = plan;
   const world = sim.create(seed);
-  const hand = sim.draw(world,30,0,startTime).filter(card => card.tier === 0);
+  const hand = sim.draw(world,50,50).filter(card => card.tier === 0);
   const origin = [];
   for (const [x, y, n] of groups) {
     const p = dropPoint(world.map, x, y);
@@ -64,7 +65,7 @@ function run(seed, plan) {
     for (let i = 0; i < n; i++) {
       const sex = i % 2 ? '女' : '男';
       const card = hand.find(item => item.sex === sex) ?? hand[0];
-      if (!card || !sim.deploy(world,card.id,p,startTime)) throw Error('开荒手牌不足或落点不可投放');
+      if (!card || !sim.deploy(world,card.id,p)) throw Error('开荒手牌不足或落点不可投放');
       hand.splice(hand.indexOf(card), 1);
     }
   }
@@ -73,8 +74,7 @@ function run(seed, plan) {
   let observed = null;
   const record = (key, event) => { if (!events.has(key)) events.set(key, event.tick); };
   while (world.tick < days * sim.DAY && world.units.some(unit => unit.alive) && world.level < targetLevel) {
-    const now = startTime + Math.floor((world.tick + 1) / sim.DAY) * wallHoursPerDay * 3_600_000;
-    sim.advance(world,1,now);
+    sim.advance(world,1);
     for (const event of world.events) {
       if (event === observed) break;
       if (event.type === '部落升级') record('t' + event.message.match(/ (\d+) 级/)?.[1], event);
@@ -124,7 +124,7 @@ function run(seed, plan) {
     deliveries: world.milestones.deliveries ?? 0, exchanges: world.milestones.exchanges ?? 0,
     households: world.milestones.households ?? 0,
     endDay: sim.dayOf(world), births: world.milestones.births,
-    worldLevel: world.level, missing: world.level < targetLevel ? sim.milestonesFor(world).filter(goal => !goal.passed).map(goal => goal.label) : [],
+    worldLevel: world.level, revealed: world.ironRevealed, kingdoms: world.discoveries?.kingdoms.length ?? 0,
     camps: campResults };
 }
 
