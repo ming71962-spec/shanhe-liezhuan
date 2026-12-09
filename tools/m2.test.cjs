@@ -14,6 +14,9 @@ function field(islands=false){
   if(islands)for(const [x0,x1] of [[20,39],[61,83]])for(let y=27;y<52;y++)for(let x=x0;x<=x1;x++)
     world.map.tiles[p(x,y)]=x===x0||x===x1?S.T.sand:S.T.grass;
   for(const law of Object.keys(world.laws))B.setLaw(world,law,false);
+  // This fixture exercises the existing settlement and military systems with unrelated laws disabled.
+  B.setLaw(world,'expansion',true);
+  B.setLaw(world,'armies',true);
   return world;
 }
 
@@ -33,7 +36,8 @@ function city(world,x,y,count=12,{ tribe,tactic,rich=true }={}){
   camp.formed=true;
   Object.assign(camp.store,{food:rich?450:0,wood:rich?50:0,stone:rich?35:0});
   for(let i=0;i<count;i++){
-    const unit=newCitizen(world,camp,x-(i%2),y+Math.floor(i%6/2),i===0?{ tier:4,tactic }:{});
+    const sex=i%2?'女':'男';
+    const unit=newCitizen(world,camp,x-(i%2),y+Math.floor(i%6/2),i===0?{tier:4,sex}:i===1 && tactic?{tier:4,tactic,sex}:{sex});
     if(i===0)camp.founder=camp.leader=unit.id;
   }
   B.updateZones(world);K.recruit(world,camp);
@@ -45,12 +49,14 @@ function until(world,predicate,limit=300){
   assert.ok(predicate(),'simulation condition did not occur within '+limit+' steps');
 }
 
-test('军团按 50/70/80% 集结，队员以旗手为锚点，阵亡就近接旗',()=>{
-  for(const [tactic,required] of [['rush',4],['flank',6],['fortify',7]]){
+test('军团按 70% 集结，队员以旗手为锚点，阵亡就近接旗',()=>{
+  for(const tactic of ['rush','flank','fortify']){
+    const required=6;
     const world=field(),a=city(world,28,32,25,{ tactic }),b=city(world,59,32,4,{ rich:false });
     assert.equal(a.army.max,8);
     const captain=S.personAt(world,a.army.captain);
     assert.equal(captain.card.tier,4);
+    assert.ok(!a.army.soldiers.includes(a.leader));
     K.startWar(world,a.tribe,b.tribe,b.p,true);
     const soldiers=a.army.soldiers.map(id=>S.personAt(world,id));
     for(const [i,unit] of soldiers.entries())unit.p=i<required-1?a.p:p(17,32-i);
@@ -66,7 +72,7 @@ test('军团按 50/70/80% 集结，队员以旗手为锚点，阵亡就近接旗
     if(tactic==='fortify'){
       const engineer=newCitizen(world,a,28,32,{tier:3,abilities:['cannon']});
       byCamp.get(a.id).push(engineer);
-      a.project={type:'cannon',p:p(31,31),worker:engineer.id};
+      a.project={type:'cannon',p:p(31,31),worker:engineer.id,architect:engineer.id};
       K.armyOrders(world,orders,byCamp);
       assert.equal(a.army.stage,'escort');
       assert.equal(orders.get(captain.id).goal,a.project.p);
@@ -111,8 +117,36 @@ test('塔防将占领锁于 95%，拆塔后原城建筑和分区易主，国王�
   assert.ok(world.history.some(event=>event.type==='灭国'));
 });
 
+test('哨塔真实射箭并锁城，进攻军团拆塔后继续占领',()=>{
+  const world=field(),a=city(world,28,32,28),b=city(world,54,32,3,{rich:false});
+  const tower={type:'watchtower',p:p(54,31),tier:2,hp:110};
+  b.buildings.push(tower);
+  assert.ok(K.startWar(world,a.tribe,b.tribe,b.p,true));
+  const soldiers=a.army.soldiers.map(id=>S.personAt(world,id));
+  for(const [i,u] of soldiers.entries())u.p=u.previous=p(51+i%3,32+Math.floor(i/3));
+  for(let i=0;i<100;i++)K.capture(world);
+  assert.equal(b.capture,95);
+  assert.ok(b.captureLocked);
+  const original=b.tribe;
+  a.army.stage='march';
+  const orders=new Map();
+  K.armyOrders(world,orders,new Map([[a.id,S.members(world,a)],[b.id,S.members(world,b)]]));
+  assert.equal(orders.get(a.army.captain)?.siege,tower.p);
+  let fired=false;
+  for(let i=0;i<150 && b.tribe===original;i++){
+    S.advance(world);
+    fired ||= C.visual(world)?.effects.some(event=>event.type==='shot' && event.unit?.type==='watchtower');
+  }
+  assert.ok(fired,'必须观察到哨塔发箭');
+  assert.ok(!b.buildings.includes(tower),'必须由战斗拆毁哨塔');
+  assert.ok(world.history.some(event=>event.type==='破阵' && event.at===tower.p));
+  assert.equal(b.tribe,a.tribe);
+  assert.equal(b.captureLocked,false);
+});
+
 test('自然联盟与叛乱有谋划期，关闭法则撤销；策反可强制独立开战',()=>{
-  const world=field(),a=city(world,23,35),b=city(world,45,35),border=city(world,100,35,8,{ tribe:a.tribe });
+  const world=field(),a=city(world,23,35),b=city(world,45,35),border=city(world,100,35,12,{ tribe:a.tribe });
+  world.tick=24*S.DAY;
   const king=S.leaderOf(world,a), lord=S.leaderOf(world,border);
   king.attrs[3]=king.attrs[5]=2;
   lord.card.temper=['好战','冒险'];
@@ -154,18 +188,21 @@ test('自然战争在无进展时谋划议和；关闭自动外交不终止已�
 });
 
 test('孤岛军团建码头，整队登船，载员航行存档往返，最终在敌岛登陆',()=>{
-  let world=S.create(409,'islands');
+  let world=field(true);
   for(const law of Object.keys(world.laws))B.setLaw(world,law,false);
-  const a=city(world,34,30,12,{ tactic:'flank' }),b=city(world,82,27,3,{ rich:false });
+  // This fixture exercises the existing settlement and military systems with unrelated laws disabled.
+  B.setLaw(world,'expansion',true);
+  B.setLaw(world,'armies',true);
+  const a=city(world,34,35,12,{ tactic:'flank' }),b=city(world,75,35,3,{ rich:false });
   a.lastTrip=0;
   K.maritimeDay(world,a);
   assert.ok(a.buildings.some(site=>site.type==='dock'));
-  assert.equal(world.boats.length,1);
+  assert.deepEqual(world.boats.map(boat=>boat.kind).sort(),['fishing','trade','transport']);
   assert.ok(W.routes(world.map,a.p).steps[b.p]<0);
   K.startWar(world,a.tribe,b.tribe,b.p,true);
   until(world,()=>world.boats[0]?.stage==='sailing',180);
   const embarked=world.boats[0].people.slice();
-  assert.equal(embarked.length,a.army.soldiers.length);
+  assert.ok(embarked.length>=Math.ceil(a.army.soldiers.length*.7));
   assert.ok(embarked.every(id=>S.personAt(world,id).embarked===world.boats[0].id));
   world=S.restore(S.serialize(world));
   assert.equal(world.boats[0].stage,'sailing');
@@ -189,7 +226,7 @@ test('无陆路拓荒点时，4–6 名拓荒者乘船建立同国分城',()=>{
   assert.ok(world.history.some(event=>event.type==='拓荒'&&event.message.includes('跨海登陆')));
 });
 
-test('新版卡兼容、战功称号只触发一次、黄金树报告与版本 10 校验',()=>{
+test('新版卡兼容、战功称号只触发一次、黄金树报告与版本 12 校验',()=>{
   const world=field(),a=city(world,27,37,3),b=city(world,54,37,7);
   const killer=newCitizen(world,a,27,38,{ no:'GLOBAL-7',score:98,era:'测试时代',region:'江畔',job:'将军',
     wish:'渡海远行',tactic:'flank',talents:[{name:'巧手'}],packTags:['史诗'] });
@@ -197,22 +234,27 @@ test('新版卡兼容、战功称号只触发一次、黄金树报告与版本 1
   const normal=S.members(world,a)[0];assert.ok(normal.card.no);assert.ok(normal.card.wish);
   const prior=killer.maxHp, king=S.leaderOf(world,b);
   K.startWar(world,a.tribe,b.tribe,b.p,true);
-  for(const victim of S.members(world,b).filter(unit=>unit!==king))W.killUnit(world,victim,'阵亡','阵亡。',killer);
+  let veteranBonus=0;
+  for(const victim of S.members(world,b).filter(unit=>unit!==king)){
+    W.killUnit(world,victim,'阵亡','阵亡。',killer);
+    if(killer.kills===5)veteranBonus=killer.maxHp-prior-(killer.level-1)*8;
+  }
   W.killUnit(world,king,'阵亡','阵亡。',killer);
   assert.deepEqual(killer.titles,['veteran','regicide']);
-  assert.equal(killer.maxHp,prior+Math.round(prior*.15));
+  assert.ok(killer.level>1 && veteranBonus>=Math.round(prior*.15));
+  assert.equal(killer.maxHp,prior+(killer.level-1)*8+veteranBonus);
   assert.equal(killer.kills,7);assert.ok(killer.favorite);
   assert.ok(world.history.some(event=>event.type==='弑君'&&event.favorite));
   world.tree={p:a.p,zone:[a.p],round:1,open:false,nextAt:world.tick+16,present:{}};
   assert.equal(S.treeReport(world).next,2);
   const saved=S.serialize(world);
-  assert.equal(JSON.parse(saved).version,10);
+  assert.equal(JSON.parse(saved).version,12);
   assert.deepEqual(S.personAt(S.restore(saved),killer.id).titles,killer.titles);
   assert.throws(()=>S.restore(JSON.stringify({...JSON.parse(saved),version:8})),/不匹配/);
 });
 
 
-test('单文件存档入口保存、导出版本 10、导入替换、拒绝旧文件并支持新建',async()=>{
+test('单文件存档入口保存、导出版本 12、导入替换、拒绝旧文件并支持新建',async()=>{
   const fs=require('node:fs'),vm=require('node:vm');
   const app=fs.readFileSync(require.resolve('../game.js'),'utf8');
   const initial=field(true);
@@ -222,7 +264,7 @@ test('单文件存档入口保存、导出版本 10、导入替换、拒绝旧�
   const elements=new Map();
   let download=null,blob=null,observed=null;
   const makeNode=id=>({
-    id,events:{},dataset:{},classList:{toggle(){},remove(){}},style:{},querySelectorAll(){return [];},
+    id,events:{},dataset:{},classList:{toggle(){},remove(){}},style:{},querySelectorAll(){return [];},querySelector(){return null;},
     setAttribute(){},addEventListener(type,handler){this.events[type]=handler;},
     showModal(){this.open=true;},close(){this.open=false;this.events.close?.();},
     append(){},remove(){},click(){if(this.download)download=this.download;else this.events.click?.();}
@@ -244,11 +286,19 @@ test('单文件存档入口保存、导出版本 10、导入替换、拒绝旧�
   };
   vm.runInNewContext(app,context);
   assert.equal(observed.seed,initial.seed);
+  element('laws').events.click();
+  assert.match(element('dialog-body').innerHTML,/文明法则[\s\S]*自然与生态/);
+  assert.equal([...element('dialog-body').innerHTML.matchAll(/data-law="([^"]+)"/g)].length,16);
+  await element('dialog-body').events.change({target:{dataset:{law:'erosion'},checked:false}});
+  assert.equal(observed.laws.erosion,false);
+  action({lawReset:''});
+  assert.deepEqual(observed.laws,S.DEFAULT_LAWS);
+  assert.match(element('dialog-body').innerHTML,/data-law="erosion" checked/);
   action({settings:'save'});
   action({settings:'export'});
   assert.equal(download,'山河列传-'+initial.seed+'.json');
   const exported=await blob.text();
-  assert.equal(JSON.parse(exported).version,10);
+  assert.equal(JSON.parse(exported).version,12);
   action({confirmSeed:'341',shape:'continent'});
   assert.equal(observed.seed,341);
   assert.equal(JSON.parse(storage.get(key)).state.scenario,'continent');

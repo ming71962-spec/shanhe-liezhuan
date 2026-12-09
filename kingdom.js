@@ -1,6 +1,8 @@
 (function (root) {
   'use strict';
 
+  const {Math,Number,Object,Array,Map,Set}=root;
+
   const S = root.Shanhe, W = S.settlementSim, B = root.ShanheSandbox;
   const TACTICS = {
     rush: { name:'猛攻锋矢', muster:.50, pace:.93 },
@@ -11,9 +13,37 @@
   const TITLES = { veteran:'百战老兵', regicide:'弑君者' };
   const PLOTS = { war:['宣战','⚔',5], alliance:['结盟','🤝',6], peace:['议和','⚐',6], rebellion:['叛乱','⚑',8] };
   const water = (map,p) => p >= 0 && (map.tiles[p] === S.T.sea || map.tiles[p] === S.T.shallow);
+  const boatSpecs={transport:{hp:180,wood:5,label:'运输船'},fishing:{hp:100,wood:4,label:'渔船'},
+    trade:{hp:140,wood:6,label:'商船'}};
+  const transports=(world,camp)=>world.boats.find(boat=>boat.camp===camp && (!boat.kind || boat.kind==='transport'));
+  const cityDocks=new WeakMap();
+  function dockFor(camp,boat) {
+    if (!camp) return undefined;
+    const {buildings}=camp;
+    let cached=cityDocks.get(camp);
+    if (!cached || cached.buildings!==buildings || cached.count!==buildings.length) {
+      const docks=buildings.filter(b=>b.type==='dock');
+      cached={buildings,count:buildings.length,first:docks[0],byTile:new Map(docks.map(dock=>[dock.p,dock]))};
+      cityDocks.set(camp,cached);
+    }
+    return boat.dock==null ? cached.first : cached.byTile.get(boat.dock);
+  }
+
+  function normalizeBoat(boat,camp) {
+    boat.kind ??= 'transport';
+    boat.maxHp ??= boatSpecs[boat.kind].hp;
+    boat.hp ??= boat.maxHp;
+    boat.ownerTribe ??= camp?.tribe ?? 0;
+    boat.passengers ??= boat.people ?? [];
+    boat.dock ??= dockFor(camp,boat)?.p ?? null;
+    delete boat.people;
+    Object.defineProperty(boat,'people',{configurable:true,
+      get(){return this.passengers;},set(ids){this.passengers=ids;}});
+    return boat;
+  }
   const land = (world,p) => S.isWalkable(world.map,p) && !water(world.map,p) && world.map.tiles[p] !== S.T.ford;
   const siegeTowers = camp => camp.buildings.filter(building =>
-    ['cannon','frost'].includes(building.type) && (building.hp ?? S.structures[building.type].hp)>0);
+    ['watchtower','cannon','frost'].includes(building.type) && (building.hp ?? S.structures[building.type].hp)>0);
   const city = (world,id) => S.reportCamp(world,id);
   const ruler = (world,id) => S.leaderOf(world,city(world,world.tribes[id]?.seat));
   const name = (world,id) => world.tribes[id]?.name ?? city(world,world.tribes[id]?.seat)?.name ?? '王国 '+id;
@@ -44,30 +74,318 @@
       packTags:Array.isArray(packTags)?structuredClone(packTags):undefined };
   }
 
+  function demobilize(world,camp,people=S.members(world,camp)) {
+    const army=camp.army;
+    const boat=world.boats.find(item=>item.camp===camp.id && item.mode==='army');
+    if(boat && !boat.armyReturning){
+      if(boat.stage==='sailing'){
+        const dock=dockFor(camp,boat);
+        if(turnBoatHome(world,boat,dock))boat.armyReturning=true;
+      }else abortBoat(world,boat);
+    }
+    const retained=[], returning=army && army.stage!=='patrol' && army.stage!=='muster';
+    for(const unit of people)if(unit.militia){
+      if(unit.inCombat || unit.embarked || returning && S.distance(unit.p,camp.p)>7 &&
+        (boat?.mode==='army' || search(world,camp.p).steps[unit.p]>=0)){
+        retained.push(unit.id);
+      }else{
+        unit.militia=false;
+        if(unit.task?.type==='patrol')W.interrupt(world,unit);
+      }
+    }
+    if(army){
+      army.soldiers=retained;
+      if(!retained.includes(army.captain))army.captain=retained[0] ?? null;
+      army.max=retained.length;
+      army.stage=retained.length?'return':'patrol';
+      army.target=null;
+    }
+  }
+
   function recruit(world,camp,people=S.members(world,camp)) {
     if(!camp.formed)return;
+    if(!world.laws.armies){demobilize(world,camp,people);return;}
+    if(besieged(world,camp))return;
     const army = camp.army ??= { soldiers:[],captain:null,max:0,stage:'patrol',target:null };
     const adults = people.filter(unit=>adult(world,unit));
-    const open = adults.filter(unit=>!unit.trip && !unit.expeditionBoat && !unit.embarked && !unit.guard && !unit.quarrel && unit.hp>unit.maxHp*.35);
-    const limit = adults.length<4?0:Math.min(18,Math.max(2,Math.floor(adults.length*.32))+Number(camp.buildings.some(building=>building.type==='barracks'))*2);
+    const common = adults.filter(unit=>unit.id!==camp.leader);
+    const pool = common.length ? common : adults;
+    const open = pool.filter(unit=>unit.task?.type!=='forgeHaul' && !unit.trip && !unit.expeditionBoat && !unit.embarked && !unit.guard && !unit.quarrel && unit.hp>unit.maxHp*.35 && unit.hungry<2);
+    const barracks=camp.buildings.some(building=>building.type==='barracks');
+    const reserve=adults.length<4?0:Math.min(18,Math.max(2,Math.floor(adults.length*.32))+Number(barracks && adults.length>=9)*2);
+    const limit = common.length ? Math.min(reserve,Math.max(0,common.length-2)) : 0;
     const mobilized = Object.values(world.relations).some(pair=>war(pair)&&pair.tribes.includes(camp.tribe));
     const serving = new Set(army.soldiers);
-    const retained = mobilized ? adults.filter(unit=>serving.has(unit.id)) : [];
+    const retained = mobilized ? pool.filter(unit=>serving.has(unit.id)) :
+      pool.filter(unit=>serving.has(unit.id) && open.includes(unit)).slice(0,limit);
     army.max=Math.max(limit,retained.length);
-    const eligible = open.filter(unit=>!retained.includes(unit));
-    const captain = retained.find(unit=>unit.id===army.captain) ?? open.slice().sort((a,b)=>
-      Number(b.card.tier>=2)-Number(a.card.tier>=2) || (a.card.tier>=2?b.card.tier-a.card.tier:0) ||
-      score(b)-score(a) || a.id-b.id)[0];
+    let captain = pool.find(unit=>unit.id===army.captain && (retained.includes(unit) || open.includes(unit)));
+    if (!captain) for (const unit of open) {
+      if (!captain || (Number(captain.card.tier>=2)-Number(unit.card.tier>=2) ||
+          (unit.card.tier>=2?captain.card.tier-unit.card.tier:0) || score(captain)-score(unit) || unit.id-captain.id)<0) captain=unit;
+    }
     if(captain && limit && !retained.includes(captain))retained.unshift(captain);
-    eligible.sort((a,b)=>enlistScore(b)-enlistScore(a) || Number(serving.has(b.id))-Number(serving.has(a.id)) || a.id-b.id);
-    for(const unit of eligible)if(retained.length<limit && unit!==captain && (!mobilized || nearby(world,unit,camp.p,8) || !army.captain))retained.push(unit);
+    if (retained.length<limit) {
+      const eligible=open.filter(unit=>unit!==captain && !retained.includes(unit) &&
+        (!mobilized || nearby(world,unit,camp.p,8) || !army.captain));
+      eligible.sort((a,b)=>enlistScore(b)-enlistScore(a) || Number(serving.has(b.id))-Number(serving.has(a.id)) || a.id-b.id);
+      for (const unit of eligible) {
+        retained.push(unit);
+        if (retained.length>=limit) break;
+      }
+    }
     army.soldiers = retained.map(unit=>unit.id);
     army.captain = captain && army.soldiers.includes(captain.id)?captain.id:null;
     army.tactic = tacticsOf(army.captain?captain:null);
     const soldiers = new Set(army.soldiers);
     for(const unit of people)if(Boolean(unit.militia)!==soldiers.has(unit.id)){
       unit.militia = soldiers.has(unit.id);
-      if(!unit.militia && unit.task?.type==='patrol')unit.task=null;
+      if(!unit.militia && unit.task?.type==='patrol' || unit.militia && (!unit.inCombat || unit.task?.type==='gather' || unit.task?.type==='hunt')) W.interrupt(world,unit);
+    }
+  }
+
+  function pickCapital(world,tribeId,excludeCampId=null) {
+    let best=null,pop=0;
+    for (const camp of world.camps) {
+      if (!camp.formed || camp.tribe!==tribeId || camp.id===excludeCampId) continue;
+      const living=S.members(world,camp).length;
+      if (living && (living>pop || living===pop &&
+          (camp.opened<best.opened || camp.opened===best.opened && camp.id<best.id))) {
+        best=camp;pop=living;
+      }
+    }
+    return best;
+  }
+
+  function replaceCapital(world,tribeId) {
+    const next=pickCapital(world,tribeId);
+    if (next) world.tribes[tribeId].seat=next.id;
+    return next;
+  }
+
+  const materials = Object.freeze({wood:'木',stone:'石',copper:'铜',iron:'铁',steel:'精钢',darkiron:'玄铁',mythril:'秘银',starfall:'星陨'});
+  const weaponKinds = ['长剑','战刀','长枪','长戈','重斧'];
+  const qualities = ['凡','良','珍','绝','传世'];
+  const slots = ['weapon','armor'];
+  const materialKeys = Object.keys(materials);
+  const xpToNext = level => 100+(level-1)*40;
+  const limit = 12;
+  const guardScore = unit => (unit.kills??0)*8+(unit.renown??0)+(unit.level??1);
+  const strength = item => item?.power ?? 0;
+
+  function maxForgingTier(world, camp) {
+    const level = world.tribes[camp?.tribe]?.level ?? 1;
+    const civic = camp ? W.hallTier(camp) : 1;
+    const hasForge = Boolean(camp?.buildings.some(b => b.type === 'forge'));
+    if (!hasForge || level < 3) return level <= 1 && (camp?.store.stone ?? 0) < 1 ? 0 : 1;
+    if (level === 3) return 2;
+    if (level === 4) return civic >= 3 ? 4 : 3;
+    if (level === 5) return civic >= 3 ? 5 : 4;
+    return civic >= 3 ? 6 : 5;
+  }
+
+  function gainXP(world,unit,amount) {
+    if (!unit?.alive || !unit.id) return;
+    if(unit.level<limit)unit.xp+=amount;
+    while (unit.level<limit && unit.xp>=xpToNext(unit.level)) {
+      unit.xp-=xpToNext(unit.level++);
+      unit.maxHp+=8;
+      unit.hp=Math.min(unit.maxHp,unit.hp+8);
+      W.log(world,'升级',unit.card.name+'升至 Lv.'+unit.level+'。',unit.p,unit.id);
+    }
+    if (unit.level===limit) unit.xp=0;
+    if (unit.level>=8 && unit.kills>=8) foundRelic(world,unit);
+  }
+
+  function makeGear(world,slot,tier,quality,unit=null,kindOverride=null) {
+    const material=materialKeys[tier];
+    const kind=slot==='armor'?'铠甲':(kindOverride && weaponKinds.includes(kindOverride) ? kindOverride : weaponKinds[(unit ? unit.id : world.nextGear) % weaponKinds.length]);
+    const relic=Boolean(unit);
+    return {id:world.nextGear++,slot,kind,material,quality:qualities[quality],power:tier*2+quality+1,
+      name:relic?unit.card.name+'·'+materials[material]+kind:materials[material]+kind,
+      relic,origin:unit?{unit:unit.id,name:unit.card.name,tick:world.tick}:null,kills:0,owners:[]};
+  }
+
+  function storeGear(camp,item) {
+    if (!camp || !item) return;
+    const armory=camp.armory??=[];
+    armory.push(item);
+    if (armory.length>12) {
+      let weakest=0;
+      for(let i=1;i<armory.length;i++) {
+        const priority=gear=>strength(gear)+(gear.relic?100:0);
+        if(priority(armory[i])<priority(armory[weakest]))weakest=i;
+      }
+      armory.splice(weakest,1);
+    }
+  }
+
+  function equipGear(world,unit,item) {
+    const previous=unit.gear[item.slot];
+    if (strength(previous)>=item.power) return false;
+    unit.gear[item.slot]=item;
+    if (item.relic) {
+      item.owners.push({unit:unit.id,name:unit.card.name,tick:world.tick});
+      if (item.owners.length>32) item.owners.shift();
+      W.log(world,'名器',unit.card.name+'执掌传世名器「'+item.name+'」。',unit.p,unit.id);
+    }
+    storeGear(city(world,unit.camp),previous);
+    return true;
+  }
+
+  function foundRelic(world,unit) {
+    if (unit.relicForged || (unit.level ?? 1) < 8 || (unit.kills ?? 0) < 8) return;
+    unit.relicForged=true;
+    const camp=city(world,unit.camp);
+    const heldTier=unit.gear?.weapon ? materialKeys.indexOf(unit.gear.weapon.material) : -1;
+    const eraTier=maxForgingTier(world,camp);
+    const tier=Math.min(materialKeys.length-1, Math.max(0, Math.max(heldTier, eraTier) + 1));
+    const kind=unit.gear?.weapon?.kind && weaponKinds.includes(unit.gear.weapon.kind) ? unit.gear.weapon.kind : weaponKinds[unit.id % weaponKinds.length];
+    const item=makeGear(world,'weapon',tier,4,unit,kind);
+    if (!equipGear(world,unit,item)) storeGear(camp,item);
+  }
+
+  function inheritEquipment(world,unit,killer,inBattle) {
+    for (const slot of slots) {
+      const item=unit.gear[slot];
+      if (!item) continue;
+      unit.gear[slot]=null;
+      if (inBattle && killer?.alive && killer!==unit && equipGear(world,killer,item)) {
+        if (item.relic) W.log(world,'名器',killer.card.name+'从'+unit.card.name+'手中缴获「'+item.name+'」。',unit.p,killer.id);
+      } else storeGear(city(world,unit.camp),item);
+    }
+  }
+
+  function armoryDay(world,camp,people) {
+    const level=world.tribes[camp.tribe]?.level??1;
+    const civic=W.hallTier(camp);
+    const hasForge=camp.buildings.some(b => b.type==='forge');
+    const cityArsenal=hasForge && level>=3;
+    const military=u=>u.militia || u.id===camp.leader;
+    const roster=people.filter(u=>adult(world,u) && !u.embarked && (cityArsenal || military(u)));
+    if (!roster.length) return;
+    const armory=camp.armory??=[];
+    for(let i=armory.length-1;i>=0;i--) {
+      const item=armory[i], candidates=roster.filter(u=>strength(u.gear[item.slot])<item.power);
+      const receiver=candidates.sort((a,b)=>Number(military(b))-Number(military(a)) ||
+        (item.relic?guardScore(b)-guardScore(a):strength(a.gear[item.slot])-strength(b.gear[item.slot]))||a.id-b.id)[0];
+      if (receiver) {armory.splice(i,1);equipGear(world,receiver,item);}
+    }
+    const hasWorkshop=hasForge || camp.buildings.some(b=>b.type==='workshop');
+    if (!hasWorkshop) return;
+    const ironAvailable=civic>=3 || W.reachableIron(world,camp).deposits.length>0;
+    const reserve=ironAvailable?0:level<3?3:4;
+    const fittings=camp.store.fittings??0;
+    let tier=-1, cost=null;
+    if (hasForge && level>=6 && civic>=3 && camp.store.iron>=8 && camp.store.wood>=3 && fittings>=10) {
+      tier=7; cost={ iron:3, wood:3, fittings:2 };
+    } else if (hasForge && level>=6 && civic>=3 && camp.store.iron>=reserve+1.5 && camp.store.wood>=1.5 && fittings>=4) {
+      tier=6; cost={ iron:1.5, wood:1.5, fittings:1 };
+    } else if (hasForge && level>=5 && civic>=3 && camp.store.iron>=reserve+1.2 && camp.store.wood>=1.2) {
+      tier=5; cost={ iron:1.2, wood:1.2 };
+    } else if (hasForge && (level>=5 || level>=4 && civic>=3) && camp.store.iron>=reserve+.9 && camp.store.wood>=1) {
+      tier=4; cost={ iron:.9, wood:1 };
+    } else if (hasForge && level>=4 && camp.store.iron>=reserve+.65 && camp.store.wood>=1) {
+      tier=3; cost={ iron:.65, wood:1 };
+    } else if (hasForge && level>=3 && camp.store.iron>=reserve+.65 && camp.store.wood>=1) {
+      tier=2; cost={ iron:.65, wood:1 };
+    } else if (camp.store.stone>=1 && camp.store.wood>=1) {
+      tier=1; cost={ stone:1, wood:1 };
+    } else if (camp.store.wood>=1.5) {
+      tier=0; cost={ wood:1.5 };
+    }
+    if (tier<0) return;
+    const quality=Math.min(3,Math.floor(level/2));
+    const slot=(S.dayOf(world)+camp.id)%2?slots[0]:slots[1];
+    const power=tier*2+quality+1;
+    const receiver=roster.filter(unit=>strength(unit.gear[slot])<power).sort((a,b)=>
+      Number(military(b))-Number(military(a))||strength(a.gear[slot])-strength(b.gear[slot])||a.id-b.id)[0];
+    if (!receiver) return;
+    // Civilian upgrades keep the basic construction and smithing reserve available.
+    if (!military(receiver) && (camp.store.wood-(cost.wood??0)<8 ||
+        cost.stone && camp.store.stone-cost.stone<5 || cost.iron && camp.store.iron-cost.iron<2)) return;
+    if (cost.iron) camp.store.iron-=cost.iron;
+    if (cost.stone) camp.store.stone-=cost.stone;
+    if (cost.wood) camp.store.wood-=cost.wood;
+    if (cost.fittings) camp.store.fittings=(camp.store.fittings??0)-cost.fittings;
+    const item=makeGear(world,slot,tier,quality);
+    equipGear(world,receiver,item);
+    W.log(world,'配装',camp.name+'将新锻造的'+item.name+'配发给'+receiver.card.name+'。',camp.p,receiver.id);
+  }
+
+  function clanFound(world,unit,camp) {
+    if (unit.clan!=null && world.clans[unit.clan]) return unit.clan;
+    const id=world.nextClan++;
+    const place=Array.from(camp.name)[0]??'石';
+    world.clans[id]={id,name:place+'氏',founderId:unit.id,founded:S.dayOf(world),
+      color:S.realmColorIndex(world,camp.tribe),originTribe:camp.tribe};
+    unit.clan=id;
+    W.log(world,'氏族',unit.card.name+'建立'+world.clans[id].name+'。',camp.p,unit.id);
+    return id;
+  }
+
+  const clanCounts=new WeakMap();
+  function inheritClan(world,camp,child,parents) {
+    if(child.clan!=null)return;
+    let cache=clanCounts.get(world);
+    if (!cache || cache.tick!==world.tick) {
+      cache={tick:world.tick,counts:new Map()};
+      for(const unit of world.units)if(unit.alive && unit.clan!=null)
+        cache.counts.set(unit.clan,(cache.counts.get(unit.clan)??0)+1);
+      clanCounts.set(world,cache);
+    }
+    const royal=world.tribes[camp.tribe]?.royalClan;
+    const eligible=parents.filter(u=>world.clans[u.clan] && (cache.counts.get(u.clan)??0)<24)
+      .sort((a,b)=>Number(b.clan===royal)-Number(a.clan===royal)||b.level-a.level||b.card.tier-a.card.tier||a.id-b.id);
+    if (eligible.length) {
+      child.clan=eligible[0].clan;
+      cache.counts.set(child.clan,(cache.counts.get(child.clan)??0)+1);
+    }
+  }
+
+  function succession(world,camp,former) {
+    if (world.tribes[camp.tribe]?.seat!==camp.id) return;
+    const clan=former.clan, candidates=[];
+    for (const site of world.camps) if(site.formed && site.tribe===camp.tribe) {
+      for(const unit of S.members(world,site))if(adult(world,unit) && !unit.embarked)
+        candidates.push({unit,site,kin:clan!=null && unit.clan===clan,office:unit.id===site.leader});
+    }
+    const merit=u=>u.level*2+u.attrs[3]+u.attrs[5]+u.renown;
+    candidates.sort((a,b)=>Number(b.kin)-Number(a.kin)||(!a.kin?Number(b.office)-Number(a.office):0)||
+      merit(b.unit)-merit(a.unit)||a.unit.id-b.unit.id);
+    const next=candidates[0];
+    if (!next) return;
+    if (!S.members(world,camp).length) camp=replaceCapital(world,camp.tribe)??camp;
+    if (next.site!==camp) {
+      if(next.site.leader===next.unit.id)next.site.leader=null;
+      resettle(world,next.unit,camp,camp.p);
+    }
+    camp.leader=next.unit.id;
+    W.interrupt(world,next.unit);
+    const royal=clanFound(world,next.unit,camp);
+    world.tribes[camp.tribe].royalClan=royal;
+    W.log(world,clan!=null && royal!==clan?'易姓':'继位',
+      next.unit.card.name+'继承'+name(world,camp.tribe)+'王位，王室为'+world.clans[royal].name+'。',camp.p,next.unit.id);
+  }
+
+  function developmentDay(world) {
+    const living=new Set();
+    for (const camp of world.camps) if(camp.formed) {
+      const people=S.members(world,camp), leader=S.leaderOf(world,camp), realm=world.tribes[camp.tribe];
+      if (leader) {
+        gainXP(world,leader,realm?.seat===camp.id?5:3);
+        if (realm?.seat===camp.id) realm.royalClan=clanFound(world,leader,camp);
+        else if(people.length>=12)clanFound(world,leader,camp);
+      }
+      const cadence=camp.buildings.some(b=>b.type==='forge')?1:3;
+      if((S.dayOf(world)+camp.id)%cadence===0)armoryDay(world,camp,people);
+    }
+    for(const unit of world.units)if(unit.alive && unit.clan!=null)living.add(unit.clan);
+    const retired=new Set(Object.keys(world.clans).map(Number).filter(id=>!living.has(id)));
+    if(retired.size){
+      for(const id of retired)delete world.clans[id];
+      for(const realm of Object.values(world.tribes))if(retired.has(realm.royalClan))delete realm.royalClan;
+      for(const unit of world.units)if(retired.has(unit.clan))unit.clan=null;
     }
   }
 
@@ -105,10 +423,12 @@
     if(loser===winner || !world.tribes[winner])return false;
     const old = world.tribes[loser], seat = old?.seat===camp.id, king = seat?S.leaderOf(world,camp):null;
     if(old)old.name ??= name(world,loser);
-    const remaining = world.camps.filter(other=>other!==camp && other.formed && other.tribe===loser)
-      .sort((a,b)=>S.members(world,b).length-S.members(world,a).length || a.id-b.id);
-    const retreat = remaining[0], former = S.members(world,camp);
-    abortBoat(world,world.boats.find(boat=>boat.camp===camp.id));
+    const retreat = pickCapital(world,loser,camp.id), former = S.members(world,camp);
+    for (const boat of world.boats) if (boat.camp===camp.id) {
+      if (boat.kind==='trade') stopTrade(world,boat,camp);
+      else if (!boat.kind || boat.kind==='transport') abortBoat(world,boat);
+      boat.ownerTribe=winner;
+    }
     if(retreat && seat){
       old.seat=retreat.id;
       retreat.loyalty=1000;
@@ -120,12 +440,16 @@
     }
     const previousSoldiers = new Set(camp.army?.soldiers);
     for(const unit of former){
+      W.moodEvent(world,unit,-25,'城池失守了','sad');
       if(unit===king && retreat)continue;
       if(retreat && previousSoldiers.has(unit.id))resettle(world,unit,retreat,unit.p);
       else { resetOrders(world,unit);unit.militia=false; }
     }
+    for(const unit of world.units) if(unit.alive && (unit.militia || unit.inCombat) &&
+      city(world,unit.camp)?.tribe===winner && nearby(world,unit,camp.p,12)) W.moodEvent(world,unit,15,'打赢了攻城战','happy');
     camp.tribe=winner;camp.zoneFounded=winner;camp.capture=0;camp.captureBy=null;camp.captureLocked=false;camp.army=null;camp.loyalty=0;
     delete world.plots['city:'+camp.id];
+    camp.rebellionAfter=Math.max(camp.rebellionAfter ?? 0,S.dayOf(world)+60);
     camp.leader=former.filter(unit=>unit.camp===camp.id && unit!==king && adult(world,unit)).sort((a,b)=>score(b)-score(a))[0]?.id ?? null;
     if(camp.leader==null){
       const candidate = world.units.find(unit=>unit.alive && city(world,unit.camp)?.tribe===winner && unit.camp!==camp.id &&
@@ -133,33 +457,115 @@
       if(candidate){ resettle(world,candidate,camp,camp.p);camp.leader=candidate.id; }
     }
     B.transferZones(world,camp,loser);
+    if(retreat)evacuate(world,camp,loser);
     W.log(world,'占领',name(world,winner)+'夺取了'+camp.name+'，城内建筑归胜方接管。',camp.p,camp.leader);
     if(!retreat){
+      for(const outpost of world.camps)if(outpost.tribe===loser)outpost.tribe=winner;
       delete world.tribes[loser];
       for(const [key,pair] of Object.entries(world.relations))if(pair.tribes.includes(loser))delete world.relations[key];
       for(const [key,plot] of Object.entries(world.plots))if(plot.tribe===loser || plot.target===loser)delete world.plots[key];
+      for(const other of world.camps)if(other.captureBy===loser || other.tribe===loser){
+        other.capture=0;other.captureBy=null;other.captureLocked=false;
+      }
       W.log(world,'灭国',(old?.name ?? camp.name)+'失去最后一座城池。',camp.p);
     }
     return true;
   }
 
+  const captureCenters=new WeakMap();
+  function captureCenterTiles(world,camps) {
+    let cache=captureCenters.get(world);
+    if (!cache || cache.camps.length!==camps.length ||
+        camps.some((camp,i)=>camp!==cache.camps[i] || camp.p!==cache.positions[i])) {
+      const tiles=new Int32Array(S.WIDTH*S.HEIGHT);
+      for (const camp of camps) {
+        const x=S.xOf(camp.p),y=S.yOf(camp.p);
+        for (let dy=-4;dy<=4;dy++) for (let dx=-4;dx<=4;dx++) {
+          if (dx*dx+dy*dy>16 || x+dx<0 || y+dy<0 || x+dx>=S.WIDTH || y+dy>=S.HEIGHT) continue;
+          const p=S.index(x+dx,y+dy);
+          tiles[p] ||= camp.id;
+        }
+      }
+      cache={camps,positions:camps.map(camp=>camp.p),tiles};
+      captureCenters.set(world,cache);
+    }
+    return cache.tiles;
+  }
+
   function capture(world) {
-    if(!Object.values(world.relations).some(war))return;
+    if(!Object.values(world.relations).some(war)){
+      for(const camp of world.camps)if(camp.capture || camp.captureBy!=null || camp.captureLocked){
+        camp.capture=0;camp.captureBy=null;camp.captureLocked=false;
+      }
+      world.borderSteal=null;
+      return;
+    }
     const camps = world.camps.filter(camp=>camp.formed), powers=new Map(), byId=new Map(camps.map(camp=>[camp.id,camp]));
+    const centers=captureCenterTiles(world,camps);
+    const zonePowers=world.laws.borderStealing?new Map():null;
     for(const camp of camps)powers.set(camp.id,new Map());
-    for(const unit of world.units)if(unit.alive && !unit.embarked && (unit.militia||unit.legend) && adult(world,unit)){
+    const alive = S.aliveUnits ? S.aliveUnits(world) : world.units.filter(u => u.alive);
+    for(const unit of alive)if(!unit.embarked && (unit.militia||unit.inCombat) && adult(world,unit)){
       const home=byId.get(unit.camp);
       if(!home)continue;
-      const district=byId.get(world.zoneCamps[B.zoneAt(unit.p)]);
-      const center=camps.find(camp=>S.distance(camp.p,unit.p)<=4);
-      const local=center ?? district;
+      const z=B.zoneAt(unit.p);
+      const strength=home.army?.captain===unit.id || unit.legend?3:1;
+      if(zonePowers){
+        let zp=zonePowers.get(z);
+        if(!zp){zp=new Map();zonePowers.set(z,zp);}
+        const prev=zp.get(home.tribe);
+        if(prev)prev.power+=strength;
+        else zp.set(home.tribe,{ power:strength,unit });
+      }
+      const district=byId.get(world.zoneCamps[z]);
+      const local=byId.get(centers[unit.p]) ?? district;
       if(!local || local.tribe!==home.tribe && !enemies(world,local.tribe,home.tribe))continue;
       const sides=powers.get(local.id);
-      sides.set(home.tribe,(sides.get(home.tribe)??0)+(home.army?.captain===unit.id || unit.legend?3:1));
+      sides.set(home.tribe,(sides.get(home.tribe)??0)+strength);
+    }
+    if(zonePowers){
+      const activeSteals=new Set();
+      world.borderSteal ??= {};
+      for(const [z,zp] of zonePowers){
+        const ownerTribe=world.zones[z];
+        if(!ownerTribe)continue;
+        if((zp.get(ownerTribe)?.power??0)>0){delete world.borderSteal[z];continue;}
+        const [attack]=[...zp].filter(([id])=>id!==ownerTribe && enemies(world,id,ownerTribe))
+          .sort((a,b)=>b[1].power-a[1].power||a[0]-b[0]);
+        if(!attack)continue;
+        const [attackerTribe,info]=attack;
+        const candidates=camps.filter(c=>c.tribe===attackerTribe && B.canStealBorder(world,c,z))
+          .sort((a,b)=>S.distance(a.p,B.zoneCenter(z))-S.distance(b.p,B.zoneCenter(z))||a.id-b.id);
+        const attackerCamp=candidates[0];
+        if(!attackerCamp)continue;
+        activeSteals.add(String(z));
+        const rec=world.borderSteal[z];
+        if(!rec || rec.tribe!==attackerTribe || rec.camp!==attackerCamp.id){
+          world.borderSteal[z]={ tribe:attackerTribe, camp:attackerCamp.id, ticks:1 };
+        }else{
+          rec.ticks++;
+          if(rec.ticks>=2 && B.stealBorderZone(world,attackerCamp,z,info.unit)){
+            delete world.borderSteal[z];
+            const rel=world.relations[keyFor(attackerTribe,ownerTribe)];
+            const day=S.dayOf(world);
+            if(rel)rel.lastProgress=day;
+            if(day-(attackerCamp.lastStealLog??-20)>=10){
+              attackerCamp.lastStealLog=day;
+              W.log(world,'拓疆',attackerCamp.name+'军团抢占了'+name(world,ownerTribe)+'的一处边境领地。',B.zoneCenter(z),info.unit?.id);
+            }
+          }
+        }
+      }
+      for(const key of Object.keys(world.borderSteal)) if(!activeSteals.has(key)) delete world.borderSteal[key];
+    }else if(world.borderSteal){
+      world.borderSteal=null;
     }
     for(const camp of camps){
       const power=powers.get(camp.id), towers=siegeTowers(camp);
-      const [attack] = [...power].filter(([id])=>id!==camp.tribe).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
+      const [attack] = [...power].filter(([id])=>id!==camp.tribe && enemies(world,id,camp.tribe)).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
+      if(camp.captureBy!=null && !enemies(world,camp.captureBy,camp.tribe)){
+        camp.capture=0;camp.captureBy=null;camp.captureLocked=false;
+      }
       camp.captureLocked=Boolean(towers.length && (attack || camp.capture));
       const current=camp.capture??0;
       if(attack && camp.captureBy==null)camp.captureBy=attack[0];
@@ -168,12 +574,15 @@
         if(!camp.capture)camp.captureBy=attack[0];
         continue;
       }
-      const defense=(power.get(camp.tribe)??0)+10*towers.length;
+      const defense=(power.get(camp.tribe)??0)+2*towers.length;
       const difference=(attack?.[1]??0)-defense;
       const move=attack?Math.max(-1.25,Math.min(4,difference*.24)):-1;
       camp.capture=Math.max(0,Math.min(towers.length?95:100,current+move));
-      if(!camp.capture && !attack)camp.captureBy=null;
-      if(camp.capture>current && attack)world.relations[keyFor(attack[0],camp.tribe)].lastProgress=S.dayOf(world);
+      if(!camp.capture && !attack){camp.captureBy=null;camp.captureLocked=false;}
+      if(camp.capture>current && attack){
+        const rel=world.relations[keyFor(attack[0],camp.tribe)];
+        if(rel)rel.lastProgress=S.dayOf(world);
+      }
       if(camp.capture===100 && attack)transfer(world,camp,attack[0]);
     }
   }
@@ -185,13 +594,15 @@
       const resource=['','food','wood','stone','iron'][unit.cargoKind];
       if(resource)home.store[resource]+=unit.cargo;
     }
-    Object.assign(unit,{ task:null,guard:null,trip:null,home:null,quarrel:null,attackTarget:null,rejoinTask:null,cargo:0,cargoKind:0,pausedWood:null });
+    W.setTask(world,unit,null);
+    Object.assign(unit,{ guard:null,trip:null,home:null,insideBuilding:null,quarrel:null,attackTarget:null,rejoinTask:null,cargo:0,cargoKind:0,pausedWood:null });
     if(world.warState)delete world.warState.actors['p:'+unit.id];
   }
 
   function resettle(world,unit,camp,p) {
     resetOrders(world,unit);
-    Object.assign(unit,{ camp:camp.id,p,previous:p,joinedDay:S.dayOf(world),militia:false });
+    W.moveMember(world,unit,camp.id);
+    Object.assign(unit,{ p,previous:p,joinedDay:S.dayOf(world),militia:false });
   }
 
   function startWar(world,a,b,p,forced=false) {
@@ -199,8 +610,13 @@
     const key=keyFor(a,b), pair=world.relations[key]??={ tribes:[a,b].sort((x,y)=>x-y) };
     if(war(pair))return false;
     const day=S.dayOf(world);
+    if(!forced && pair.truceUntil>day)return false;
     if(world.tribes[a].alliance && world.tribes[a].alliance===world.tribes[b].alliance)world.tribes[a].alliance=null;
     Object.assign(pair,{ warSince:day,lastProgress:day,target:p,truceUntil:null,tension:100,highDays:0,peaceful:0,forced,unreachable:false });
+    for (const boat of world.boats.slice()) if (boat.kind==='trade' && boat.stage==='sailing') {
+      const merchant=city(world,boat.camp), partner=city(world,boat.partner);
+      if (merchant && partner && enemies(world,merchant.tribe,partner.tribe)) stopTrade(world,boat,merchant);
+    }
     delete world.plots[key];
     W.log(world,'开战',name(world,a)+'向'+name(world,b)+'宣战，军团开始集结。',p,ruler(world,a)?.id);
     return true;
@@ -208,7 +624,8 @@
 
   function peace(world,pair,forced=false) {
     const [a,b]=pair.tribes;
-    Object.assign(pair,{ warSince:null,tension:0,highDays:0,peaceful:0,truceUntil:S.dayOf(world)+24,forced:false,
+    if (!forced) pair.settledWars = (pair.settledWars ?? 0) + 1;
+    Object.assign(pair,{ warSince:null,tension:0,highDays:0,peaceful:0,truceUntil:S.dayOf(world)+36,forced:false,
       disputed:false,yielding:null,provokedUntil:null });
     delete world.plots[keyFor(a,b)];
     for(const camp of world.camps)if(pair.tribes.includes(camp.tribe)&&pair.tribes.includes(camp.captureBy)){
@@ -219,13 +636,43 @@
 
   const capacity = king => 2+Math.floor(((king?.attrs[5]??3)*2+(king?.attrs[3]??3))/9);
 
+  const siegeCache=new WeakMap();
+  function besieged(world,camp) {
+    if (camp.capture>0) return true;
+    let cache=siegeCache.get(world);
+    if(cache?.tick!==world.tick) {
+      const fighters=[];
+      for(const unit of world.units)if(unit.alive && !unit.embarked && unit.inCombat)
+        fighters.push({p:unit.p,tribe:city(world,unit.camp)?.tribe});
+      cache={tick:world.tick,fighters,camps:new Map()};
+      siegeCache.set(world,cache);
+    }
+    if(!cache.camps.has(camp.id)){
+      const hostile=cache.fighters.some(f=>enemies(world,camp.tribe,f.tribe) && S.distance(f.p,camp.p)<=8) ||
+        world.raids.some(r=>r.camp===camp.id && S.dayOf(world)>=r.breakthrough && r.people.some(u=>u.hp>0 && S.distance(u.p,camp.p)<=8));
+      cache.camps.set(camp.id,hostile);
+    }
+    return cache.camps.get(camp.id);
+  }
+
   function loyalty(world,camp,count) {
     const realm=world.tribes[camp.tribe], capital=city(world,realm?.seat);
-    if(!capital || capital===camp)return 1000;
+    if(!capital || capital===camp)return {total:1000,factors:{}};
     const king=S.leaderOf(world,capital), lord=S.leaderOf(world,camp);
-    const temper=lord?.card.temper ?? [];
-    return Math.round(39+(king?.attrs[5]??3)*3+(king?.attrs[3]??3)*1.3-S.distance(capital.p,camp.p)*1.65-
-      Math.max(0,count-realm.maxCities)*22-Number(temper.includes('好战'))*13-Number(temper.includes('冒险'))*10);
+    const temper=lord?.card.temper??[];
+    const size=S.members(world,camp).length, center=S.members(world,capital).length;
+    const factors={
+      '基础与君主魅力':Math.round(39+(king?.attrs[5]??3)*3+(king?.attrs[3]??3)*1.3),
+      '氏族':lord?.clan!=null && king?.clan!=null ? (lord.clan===king.clan?20:-5) : 0,
+      '距首都':-Math.round(S.distance(capital.p,camp.p)*1.65),
+      '超额城池':-Math.max(0,(count??world.camps.filter(c=>c.formed&&c.tribe===camp.tribe).length)-(realm.maxCities??2))*28,
+      '相对实力':-Math.min(25,Math.round(Math.max(0,size/Math.max(1,center)-1)*25)),
+      '建城保护':S.dayOf(world)-camp.opened<15?15:0,
+      '城主性情':-Number(temper.includes('好战'))*13-Number(temper.includes('冒险'))*10,
+      '城主心情':-Math.round(Math.max(0,-(lord?.mood??20))*.2),
+      '缺粮与战事':-(camp.low?12:0)-(besieged(world,camp)?12:0)
+    };
+    return {total:Object.values(factors).reduce((sum,value)=>sum+value,0),factors};
   }
 
   function plot(world,type,tribe,target,p,duration=PLOTS[type][2],forced=false) {
@@ -238,12 +685,22 @@
   }
 
   function plotLeader(world,plan){
+    if(!plan)return null;
     return plan.type==='rebellion'?S.leaderOf(world,city(world,plan.target)):ruler(world,plan.tribe);
+  }
+
+  function canRebel(world,camp) {
+    const realm=world.tribes[camp?.tribe], day=S.dayOf(world);
+    return Boolean(camp?.formed && realm && realm.seat!==camp.id && day-(realm.founded ?? city(world,realm.seat)?.opened ?? day)>=24 &&
+      day>=(camp.rebellionAfter ?? 0) && camp.loyalty<0 &&
+      ((camp.army?.soldiers ?? []).filter(id=>{const unit=S.personAt(world,id);return unit?.alive && adult(world,unit) && unit.camp===camp.id && !unit.embarked && nearby(world,unit,camp.p,12);}).length>=2 || S.members(world,camp).length>=8) &&
+      S.leaderOf(world,camp));
   }
 
   function revolt(world,id,forced=false) {
     const camp=city(world,id), parent=camp?.tribe, realm=world.tribes[parent];
     if(!camp?.formed || !realm || realm.seat===id)return '请选择一座非首都分城。';
+    if(!forced && (!world.laws.rebellion || !canRebel(world,camp)))return '这座城还不具备自然叛乱的条件。';
     let leader=S.leaderOf(world,camp);
     if(!leader){
       leader=S.members(world,camp).filter(unit=>adult(world,unit)).sort((a,b)=>score(b)-score(a))[0];
@@ -252,13 +709,88 @@
     }
     let faction=id;
     while(world.tribes[faction])faction=world.nextCamp++;
-    world.tribes[faction]={ seat:id,level:Math.max(1,realm.level-1),name:camp.name,maxCities:2 };
+    world.tribes[faction]={ seat:id,level:Math.max(1,realm.level-1),name:camp.name,maxCities:2,founded:S.dayOf(world),colorIndex:S.newRealmColor(world,faction,camp.p,camp.id) };
     Object.assign(camp,{ tribe:faction,zoneFounded:faction,loyalty:1000,capture:0,captureBy:null,captureLocked:false });
+    camp.rebellionAfter=S.dayOf(world)+36;
+    W.moodEvent(world,leader,45,'登基称王','happy');
     B.transferZones(world,camp,parent);
     delete world.plots['city:'+id];
     W.log(world,'独立',leader.card.name+'率'+camp.name+'脱离'+name(world,parent)+'，加冕称王。',camp.p,leader.id);
-    startWar(world,faction,parent,camp.p,forced);
+    if(forced || world.laws.diplomacy)startWar(world,faction,parent,camp.p,forced);
     return null;
+  }
+
+  function pruneExtinctRealms(world) {
+    let zoneChanged = false;
+    const removedCamps = [];
+    const lastPosByTribe = new Map();
+    const hasLivingAtSea = campId => world.boats.some(boat =>
+      boat.camp === campId && boat.people.some(id => S.personAt(world, id)?.alive));
+
+    const joinTargets = new Set(world.units.filter(unit => unit.alive && unit.task?.type === 'join').map(unit => unit.task.site));
+    for (const camp of [...world.camps]) {
+      if (!camp.formed && (S.dayOf(world) <= camp.opened || joinTargets.has(camp.id))) continue;
+      const aliveMembers = S.members(world, camp).length;
+      if (aliveMembers > 0 || hasLivingAtSea(camp.id)) continue;
+      lastPosByTribe.set(camp.tribe, camp.p);
+      removedCamps.push(camp);
+      for (let z = 0; z < world.zones.length; z++) {
+        if (world.zoneCamps[z] === camp.id) {
+          world.zones[z] = 0;
+          world.zoneCamps[z] = 0;
+          zoneChanged = true;
+        }
+      }
+      world.boats = world.boats.filter(boat => boat.camp !== camp.id);
+      delete world.plots['city:' + camp.id];
+      for (const building of camp.buildings.slice()) B.removeBuilding(world,camp,building);
+      if (camp.project) B.removeBuilding(world,camp,camp.project);
+      camp.army = null;
+      world.camps = world.camps.filter(item => item.id !== camp.id);
+      if (camp.formed) W.log(world, '毁灭', camp.name + '无人存续，城池荒废。', camp.p);
+    }
+
+    for (const rawId of Object.keys(world.tribes)) {
+      const id = Number(rawId);
+      const realm = world.tribes[id];
+      if (!realm) continue;
+      const realmCamps = world.camps.filter(c => c.tribe === id);
+      const formedCamps = realmCamps.filter(c => c.formed);
+      const realmAlive = realmCamps.some(c=>S.members(world,c).length) || world.boats.some(b=>
+        realmCamps.some(c=>c.id===b.camp) && (b.passengers ?? b.people).some(uid=>S.personAt(world,uid)?.alive));
+
+      if (formedCamps.length > 0 && realmAlive) {
+        if (!formedCamps.some(c => c.id === realm.seat)) {
+          const next=replaceCapital(world,id);
+          if (next) realm.name=next.name;
+        }
+        continue;
+      }
+      // Keep newly initialized unformed camp while it still has living founders.
+      if (formedCamps.length === 0 && realmCamps.length > 0) continue;
+
+      const oldName = name(world, id);
+      const lastPos = lastPosByTribe.get(id) ?? realmCamps[0]?.p ?? 0;
+      delete world.tribes[id];
+      for (const [key, pair] of Object.entries(world.relations)) {
+        if (pair.tribes.includes(id)) delete world.relations[key];
+      }
+      for (const [key, plan] of Object.entries(world.plots)) {
+        if (plan.tribe === id || (plan.type !== 'rebellion' && plan.target === id)) delete world.plots[key];
+      }
+      for (let z = 0; z < world.zones.length; z++) {
+        if (world.zones[z] === id) {
+          world.zones[z] = 0;
+          world.zoneCamps[z] = 0;
+          zoneChanged = true;
+        }
+      }
+      if (realm.founded != null || removedCamps.some(camp => camp.formed && camp.tribe === id)) W.log(world, '灭国', oldName + '国祚断绝，宣告覆灭。', lastPos);
+    }
+
+    if (removedCamps.length) W.membersChanged(world);
+    if (zoneChanged) world.zoneRevision = (world.zoneRevision ?? 0) + 1;
+    return removedCamps.length;
   }
 
   function politicsDay(world) {
@@ -267,48 +799,77 @@
     for(const camp of world.camps)if(camp.formed)counts.set(camp.tribe,(counts.get(camp.tribe)??0)+1);
     for(const id of counts.keys())if(world.tribes[id])world.tribes[id].maxCities=capacity(ruler(world,id));
     for(const camp of world.camps)if(camp.formed){
-      camp.loyalty=loyalty(world,camp,counts.get(camp.tribe));
-      if(world.laws.rebellion && camp.loyalty<0 && camp.army?.soldiers.length>=2 && S.leaderOf(world,camp))
+      camp.loyalty=loyalty(world,camp,counts.get(camp.tribe)).total;
+      if(world.laws.rebellion && canRebel(world,camp))
         plot(world,'rebellion',camp.tribe,camp.id,camp.p);
     }
     for(const [key,plan] of Object.entries(world.plots)){
       const target=plan.type==='rebellion'?city(world,plan.target):world.tribes[plan.target], realm=world.tribes[plan.tribe];
       const pair=world.relations[key];
-      const permitted=plan.type==='rebellion'?world.laws.rebellion && target?.tribe===plan.tribe && target.loyalty<0 && target.army?.soldiers.length>=2:
-        (world.laws.diplomacy || plan.forced) && (plan.type==='war'? !war(pair) && (plan.forced || pair?.tension>=55):
+      const permitted=plan.type==='rebellion'?world.laws.rebellion && target?.tribe===plan.tribe && canRebel(world,target):
+        (world.laws.diplomacy || plan.forced && !plan.opening) && (plan.type==='war'? !war(pair) && (plan.forced || pair?.tension>=55):
           plan.type==='alliance'?!war(pair)&&!realm?.alliance&&!target?.alliance&&(pair?.tension??100)<25:war(pair));
       if(!target || !realm || !permitted){delete world.plots[key];continue;}
       if(day<plan.end)continue;
       delete world.plots[key];
       if(plan.type==='rebellion')revolt(world,plan.target);
-      else if(plan.type==='war')startWar(world,plan.tribe,plan.target,plan.p,plan.forced);
+      else if(plan.type==='war')startWar(world,plan.tribe,plan.target,plan.p,plan.forced && !plan.opening);
       else if(plan.type==='peace')peace(world,pair);
       else {
         realm.alliance=target.alliance=Math.min(plan.tribe,plan.target);
         W.log(world,'结盟',name(world,plan.tribe)+'与'+name(world,plan.target)+'缔结盟约。',plan.p,ruler(world,plan.tribe)?.id);
       }
     }
-    if(world.laws.diplomacy)for(const pair of Object.values(world.relations))if(war(pair) && !pair.forced &&
-      day-(pair.lastProgress??pair.warSince)>=18){
+    if(world.laws.diplomacy)for(const pair of Object.values(world.relations)){
+      if(!war(pair) || pair.forced)continue;
       const [a,b]=pair.tribes;
-      // An offensive still advancing or sailing keeps the war active.
-      if(world.camps.some(camp=>pair.tribes.includes(camp.tribe)&&
-        ['boarding','sailing','march'].includes(camp.army?.stage) && day-(camp.army.departed??day)<12))continue;
-      if(world.tribes[a] && world.tribes[b])plot(world,'peace',a,b,pair.target);
+      const involved=world.camps.filter(camp=>pair.tribes.includes(camp.tribe));
+      const mood=((ruler(world,a)?.mood ?? 20)+(ruler(world,b)?.mood ?? 20))/2;
+      const patience=Math.max(9,18-Math.floor(Math.max(0,mood-30)/8));
+      const days=day-pair.warSince;
+      const siege=involved.some(camp=>camp.capture>0 || camp.army?.stage==='besiege' ||
+        camp.army?.landedDay>=pair.warSince);
+      const exhausted=days>=20 && siege && involved.some(camp=>camp.low);
+      if(!exhausted && day-(pair.lastProgress??pair.warSince)<patience)continue;
+      if(!exhausted && involved.some(camp=>{
+        const army=camp.army;
+        return ['boarding','sailing','march'].includes(army?.stage) &&
+          day-(army.departed??pair.warSince)<(army.stage==='sailing'?25:12);
+      }))continue;
+      if(world.tribes[a] && world.tribes[b])plot(world,'peace',a,b,pair.target,exhausted?3:PLOTS.peace[2]);
     }
   }
 
 
   const paths = new WeakMap();
   function search(world,p,navigable=false) {
+    if (!navigable) return W.landRoute(world,p);
     let cache=paths.get(world);
-    if(!cache || cache.revision!==world.map.revision)paths.set(world,cache={ revision:world.map.revision,routes:new Map() });
-    const key=(navigable?'water:':'land:')+p;
+    if(!cache || cache.revision!==W.traversalRevision(world.map))paths.set(world,cache={ revision:W.traversalRevision(world.map),routes:new Map() });
+    const key=p;
     if(cache.routes.has(key))return cache.routes.get(key);
-    const result=W.routes(world.map,p,Infinity,null,navigable?water:S.isWalkable);
+    const result=W.routes(world.map,p,Infinity,null,water);
     if(cache.routes.size>=24)cache.routes.delete(cache.routes.keys().next().value);
     cache.routes.set(key,result);
     return result;
+  }
+
+  function landContact(world,first,second) {
+    return first.some(camp => {
+      const steps = search(world,camp.p).steps;
+      return second.some(other => steps[other.p] >= 0);
+    });
+  }
+
+  function seaContact(world,first,second) {
+    const ports = cities => cities.flatMap(camp => transports(world,camp.id)
+      ? camp.buildings.filter(dock => dock.type === 'dock' && water(world.map,dock.sea)).map(dock=>({camp,dock})) : []);
+    const targets = ports(second);
+    return targets.length > 0 && ports(first).some(({camp,dock}) => {
+      const sea = search(world,dock.sea,true).steps;
+      const land = search(world,camp.p).steps;
+      return targets.some(other => land[other.camp.p] < 0 && sea[other.dock.sea] >= 0);
+    });
   }
 
   function stepsTo(result,target){
@@ -329,10 +890,31 @@
   }
 
   function dockSite(world,camp) {
+    const occupied=new Set(world.ruins.map(b=>b.p)), solid=new Set();
+    for (const other of world.camps) {
+      occupied.add(other.p);
+      solid.add(other.p);
+      for (const b of [...other.buildings,other.project].filter(Boolean)) {
+        occupied.add(b.p);
+        if (!['field','ruin'].includes(b.type)) solid.add(b.p);
+      }
+    }
+    const clearance=p=>{
+      const x=S.xOf(p),y=S.yOf(p);
+      let score=4;
+      for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+        const steps=Math.max(Math.abs(dx),Math.abs(dy));
+        if(steps>=score || x+dx<0 || y+dy<0 || x+dx>=S.WIDTH || y+dy>=S.HEIGHT) continue;
+        if(solid.has(S.index(x+dx,y+dy))) score=steps;
+      }
+      return score;
+    };
     return shoreline(world,search(world,camp.p),35)
-      .filter(site=>world.zones[B.zoneAt(site.p)]===camp.tribe || site.distance<=10)
-      .filter(site=>!camp.buildings.some(building=>building.p===site.p) && camp.project?.p!==site.p)
-      .sort((a,b)=>a.distance-b.distance || Number(world.map.tiles[b.sea]===S.T.shallow)-Number(world.map.tiles[a.sea]===S.T.shallow))[0];
+      .filter(site=>(world.zones[B.zoneAt(site.p)]===camp.tribe || site.distance<=10) && !occupied.has(site.p))
+      .map(site=>({...site,space:clearance(site.p)}))
+      .filter(site=>site.space>=2)
+      .sort((a,b)=>Number(b.space>=3)-Number(a.space>=3) || a.distance-b.distance || b.space-a.space ||
+        Number(world.map.tiles[b.sea]===S.T.shallow)-Number(world.map.tiles[a.sea]===S.T.shallow))[0];
   }
 
   function bestPort(world,destination,result,coastLimit=32) {
@@ -342,61 +924,322 @@
 
   function abortBoat(world,boat) {
     if(!boat)return;
-    const camp=city(world,boat.camp), shore=B.nearestLand(world,boat.p), safe=shore<0?camp?.p:shore;
-    for(const id of boat.people){
+    const camp=city(world,boat.camp);
+    let safe;
+    for(const id of boat.passengers ?? boat.people){
       const unit=S.personAt(world,id);
       if(!unit)continue;
-      if(unit.embarked===boat.id && unit.alive && land(world,safe))Object.assign(unit,{ p:safe,previous:safe });
+      if(unit.embarked===boat.id && unit.alive) {
+        if (safe===undefined) {
+          safe=B.nearestLand(world,boat.p);
+          if (safe<0) safe=W.neighbors(boat.p).find(p=>world.map.tiles[p]===S.T.shallow) ?? camp?.p ?? boat.p;
+        }
+        W.interrupt(world,unit);
+        Object.assign(unit,{p:safe,previous:safe,priorTile:safe,moveVia:null,moveBudget:0});
+      }
       if(unit.embarked===boat.id)unit.embarked=null;
       if(unit.expeditionBoat===boat.id)unit.expeditionBoat=null;
     }
     Object.assign(boat,{ people:[],mode:null,path:[],stage:'idle',loading:null,landing:null,settlement:null,target:null });
+    delete boat.armyReturning;
+    delete boat.targetRealm;
+    delete boat.colonyReturning;
+    delete boat.colonyFood;
+    delete boat.colonyWood;
+  }
+
+  function damageBoat(world,boat,amount,source=null) {
+    if (!world.boats.includes(boat) || !Number.isFinite(amount) || amount<=0) return false;
+    if (!boat.kind) normalizeBoat(boat,city(world,boat.camp));
+    boat.hp=Math.max(0,boat.hp-amount);
+    if (boat.hp>0) return false;
+    const at=boat.p, camp=city(world,boat.camp);
+    if (boat.mode==='army' && camp?.army) camp.army.stage='return';
+    abortBoat(world,boat);
+    world.boats.splice(world.boats.indexOf(boat),1);
+    const cause=typeof source==='string'?source:source?.card?.name;
+    W.log(world,'沉船',(camp?.name ?? '')+'的'+boatSpecs[boat.kind].label+'沉没'+(cause?'（'+cause+'）':'')+'。',at);
+    return true;
+  }
+
+  function turnBoatHome(world,boat,dock) {
+    if(!dock || !land(world,dock.p) || !water(world.map,dock.sea))return false;
+    const route=search(world,boat.p,true);
+    if(route.steps[dock.sea]<0)return false;
+    Object.assign(boat,{landing:dock,target:dock.p,path:stepsTo(route,dock.sea),revision:W.traversalRevision(world.map)});
+    return true;
+  }
+
+  function refundColony(camp,boat) {
+    if(!camp)return;
+    camp.store.food+=boat.colonyFood ?? boat.people.length*3;
+    camp.store.wood+=boat.colonyWood ?? 0;
+  }
+
+  function cancelColonization(world) {
+    for(const boat of world.boats)if(boat.mode==='colony' && !boat.colonyReturning){
+      const camp=city(world,boat.camp);
+      if(boat.stage==='sailing'){
+        const dock=dockFor(camp,boat);
+        if(turnBoatHome(world,boat,dock))boat.colonyReturning=true;
+        boat.settlement=null;
+      }else{
+        refundColony(camp,boat);
+        for(const id of boat.people){
+          const unit=S.personAt(world,id);
+          if(unit?.expeditionBoat===boat.id && unit.task?.type==='travel')W.interrupt(world,unit);
+        }
+        abortBoat(world,boat);
+      }
+    }
   }
 
   function buildFleet(world,camp) {
-    const dock=camp.buildings.find(building=>building.type==='dock');
-    let boat=world.boats.find(item=>item.camp===camp.id);
-    if(!dock)return;
-    const sea=water(world.map,dock.sea)?dock.sea:W.neighbors(dock.p).find(p=>water(world.map,p));
-    if(sea==null || !land(world,dock.p)){
-      if(boat){abortBoat(world,boat);world.boats=world.boats.filter(item=>item!==boat);}
-      camp.buildings=camp.buildings.filter(building=>building!==dock);
+    for (const dock of camp.buildings.filter(b=>b.type==='dock')) {
+      const sea=water(world.map,dock.sea)?dock.sea:W.neighbors(dock.p).find(p=>water(world.map,p));
+      if(sea==null || !S.isWalkable(world.map,dock.p) || S.isWater(world.map.tiles[dock.p])){
+        B.removeBuilding(world,camp,dock);
+        continue;
+      }
+      dock.sea=sea;
+      for (const [kind,spec] of Object.entries(boatSpecs)) {
+        if (world.boats.some(b=>b.camp===camp.id && b.dock===dock.p && b.kind===kind) || camp.store.wood<spec.wood) continue;
+        camp.store.wood-=spec.wood;
+        const boat=normalizeBoat({id:world.nextBoat++,camp:camp.id,dock:dock.p,p:sea,previous:sea,
+          kind,passengers:[],stage:'idle',path:[],mode:null},camp);
+        world.boats.push(boat);
+        W.log(world,'造船',camp.name+'的'+spec.label+'下水。',dock.p);
+      }
+    }
+  }
+
+  const commercialReady = new WeakMap();
+  const recentPort = new WeakMap();
+
+  function tradeAllowed(world,camp,partner) {
+    if (!partner?.formed || !camp.formed || partner===camp) return false;
+    if (camp.tribe===partner.tribe) return true;
+    const a=world.tribes[camp.tribe],b=world.tribes[partner.tribe];
+    const key=keyFor(camp.tribe,partner.tribe), pair=world.relations[key];
+    if (!a || !b || war(pair) || world.plots[key]?.type==='war') return false;
+    return Boolean(a.alliance && a.alliance===b.alliance ||
+      (pair?.tension ?? 0)<=25 && ((pair?.peaceful ?? 0)>=4 || a.level>=3 && b.level>=3));
+  }
+
+  function tradeOffer(world,from,to,skip=null) {
+    const source=S.members(world,from).length, receiving=S.members(world,to).length;
+    const stock=[['food',Math.max(14,source*4),Math.max(24,receiving*7),10],
+      ['wood',from.project?20:14,32,6],['stone',from.project?8:5,16,5],['iron',4,9,4],['gold',3,7,2]];
+    let best=null;
+    for (const [key,reserve,goal,limit] of stock) {
+      if (key===skip) continue;
+      const held=from.store[key] ?? 0, destination=to.store[key] ?? 0;
+      const demand=Math.max(0,goal-destination);
+      const amount=Math.floor(Math.min(held-reserve,demand,limit));
+      if (amount<1) continue;
+      const score=amount/limit + demand/goal + (key==='food' && to.low ? 2 : 0);
+      if (!best || score>best.score) best={key,amount,score};
+    }
+    return best;
+  }
+
+  function moveCargo(camp,cargo,sign) {
+    camp.store[cargo.key]=(camp.store[cargo.key] ?? 0)+sign*cargo.amount;
+  }
+
+  function landImports(camp,cargo) {
+    moveCargo(camp,cargo,1);
+    const receipts=camp.seaImports??={};
+    receipts[cargo.key]=(receipts[cargo.key] ?? 0)+cargo.amount;
+  }
+
+  function commercialCourse(world,boat,target,stage) {
+    if (!water(world.map,target)) return false;
+    const nav=search(world,boat.p,true);
+    if (nav.steps[target]<0) return false;
+    Object.assign(boat,{target,path:stepsTo(nav,target),stage,revision:W.traversalRevision(world.map)});
+    return true;
+  }
+
+  function stopTrade(world,boat,camp) {
+    const dock=dockFor(camp,boat);
+    if (!dock || !commercialCourse(world,boat,dock.sea,'returning')) {
+      damageBoat(world,boat,boat.hp,'返航水道中断');
       return;
     }
-    dock.sea=sea;
-    if(!boat){
-      if(camp.store.wood<5)return;
-      camp.store.wood-=5;
-      boat={ id:world.nextBoat++,camp:camp.id,p:sea,previous:sea,people:[],stage:'idle',path:[],mode:null };
-      world.boats.push(boat);
-      W.log(world,'造船',camp.name+'的运兵船下水。',dock.p);
+    boat.partner=null;
+    W.log(world,'停航',camp.name+'的商船取消卸货并返港。',boat.p);
+  }
+
+  function commercialDepart(world,boat,camp,dock) {
+    if (boat.p!==dock.sea || world.tick<(commercialReady.get(boat)??0) ||
+        (world.tick+boat.id)%S.DAY!==0) return;
+    const nav=search(world,boat.p,true);
+    commercialReady.set(boat,world.tick+S.DAY);
+    if (boat.kind==='fishing') {
+      const near=[], offshore=[], bay=[];
+      for (let i=1;i<nav.size;i++) {
+        const p=nav.queue[i], span=nav.steps[p];
+        if (span>12) break;
+        if (span>=3) offshore.push(p);
+        else bay.push(p);
+        if (span>=4 && world.map.tiles[p]===S.T.shallow) near.push(p);
+      }
+      const spots=near.length ? near : offshore.length ? offshore : bay;
+      if (spots.length) {
+        const spot=spots[Math.floor(S.hash(world.seed+boat.id*61+world.tick*1949)*spots.length)];
+        commercialCourse(world,boat,spot,'sailing');
+      }
+      return;
     }
+    let route=null;
+    for (const partner of world.camps) {
+      if (!tradeAllowed(world,camp,partner)) continue;
+      const cargo=tradeOffer(world,camp,partner);
+      if (!cargo) continue;
+      const payment=tradeOffer(world,partner,camp,cargo.key);
+      for (const berth of partner.buildings) {
+        if (berth.type!=='dock' || !water(world.map,berth.sea) || nav.steps[berth.sea]<1) continue;
+        const score=cargo.score+(payment?0.65:0)-nav.steps[berth.sea]*.009-
+          (recentPort.get(boat)===partner.id ? .24 : 0);
+        if (!route || score>route.score) route={partner,berth,cargo,score};
+      }
+    }
+    if (!route) return;
+    const {partner,berth,cargo}=route;
+    if (!commercialCourse(world,boat,berth.sea,'sailing')) return;
+    const freight={key:cargo.key,amount:cargo.amount};
+    moveCargo(camp,freight,-1);
+    Object.assign(boat,{cargo:freight,partner:partner.id,partnerDock:berth.p});
+    recentPort.set(boat,partner.id);
+  }
+
+  function commercialTick(world,boat,camp,dock) {
+    const partner=boat.kind==='trade' ? city(world,boat.partner) : null;
+    if (boat.kind==='trade' && boat.stage==='sailing' &&
+        (!tradeAllowed(world,camp,partner) || !partner.buildings.some(b=>b.type==='dock' && b.p===boat.partnerDock && b.sea===boat.target))) {
+      stopTrade(world,boat,camp);
+      return;
+    }
+    if (boat.stage==='idle') {
+      if (boat.p!==dock.sea) {
+        if (!commercialCourse(world,boat,dock.sea,'returning')) damageBoat(world,boat,boat.hp,'失去航道');
+        return;
+      }
+      commercialDepart(world,boat,camp,dock);
+      return;
+    }
+    const revision=W.traversalRevision(world.map);
+    const destination=boat.stage==='returning'?dock.sea:boat.target;
+    if (boat.revision!==revision || destination!==boat.target) {
+      if (!commercialCourse(world,boat,destination,boat.stage)) {
+        if (!commercialCourse(world,boat,dock.sea,'returning')) damageBoat(world,boat,boat.hp,'失去航道');
+        return;
+      }
+    }
+    if (boat.path.length) boat.p=boat.path.shift();
+    if (boat.path.length) return;
+    if (boat.stage==='returning') {
+      if (boat.kind==='fishing' && boat.catch) {
+        camp.foods.fish+=boat.catch;
+        camp.today.gain+=boat.catch;
+        world.milestones.fishLandings=(world.milestones.fishLandings ?? 0)+1;
+        boat.catch=0;
+      }
+      if (boat.cargo) {
+        if (boat.tradeSettled) landImports(camp,boat.cargo);
+        else moveCargo(camp,boat.cargo,1);
+      }
+      boat.cargo=null;boat.partner=null;boat.partnerDock=null;
+      delete boat.tradeSettled;
+      boat.stage='idle';
+      if (boat.hp<boat.maxHp && camp.store.wood>=9) {
+        const timber=Math.min(2,Math.ceil((boat.maxHp-boat.hp)/20));
+        camp.store.wood-=timber;
+        boat.hp=Math.min(boat.maxHp,boat.hp+20*timber);
+      }
+      const wellFed=camp.store.food>=Math.max(42,S.members(world,camp).length*10);
+      commercialReady.set(boat,world.tick+(boat.kind==='fishing' && wellFed?S.DAY*2:2));
+    } else if (boat.kind==='fishing') {
+      boat.catch=(boat.catch ?? 0)+(world.map.tiles[boat.p]===S.T.shallow?4:3);
+      boat.stage='fishing';
+      if (boat.catch>=18 && !commercialCourse(world,boat,dock.sea,'returning')) damageBoat(world,boat,boat.hp,'失去航道');
+    } else {
+      const shipped=boat.cargo;
+      if (shipped) {
+        const payment=tradeOffer(world,partner,camp,shipped.key);
+        landImports(partner,shipped);
+        boat.cargo=null;
+        if (payment) {
+          boat.cargo={key:payment.key,amount:payment.amount};
+          moveCargo(partner,boat.cargo,-1);
+          boat.tradeSettled=true;
+        }
+        world.milestones.seaTrades=(world.milestones.seaTrades ?? 0)+1;
+        const names={food:'粮',wood:'木',stone:'石',iron:'铁',gold:'金'};
+        W.log(world,'海贸',camp.name+'向'+partner.name+'送达 '+shipped.amount+' '+names[shipped.key]+
+          (payment?'，返航装载 '+payment.amount+' '+names[payment.key]:'')+'。',boat.p);
+      }
+      if (!commercialCourse(world,boat,dock.sea,'returning')) damageBoat(world,boat,boat.hp,'失去航道');
+    }
+  }
+
+  function fragileOutpost(world,tribe) {
+    const seat=world.tribes[tribe]?.seat;
+    return world.camps.some(camp => camp.formed && camp.tribe===tribe && camp.id!==seat && S.members(world,camp).length<=4);
   }
 
   function maritimeDay(world,camp) {
     let dock=camp.buildings.find(building=>building.type==='dock');
     const people=S.members(world,camp), day=S.dayOf(world);
-    if(!dock && camp.store.wood>=31 && people.length>=4 && (camp.dockSurveyDay??-12)<=day-6){
+    const island=search(world,camp.p);
+    const dockWood=island.size<1200 ? 20 : 31;
+    if(!dock && camp.store.wood>=dockWood && people.length>=4 && (camp.dockSurveyDay??-12)<=day-4){
       camp.dockSurveyDay=day;
       const site=dockSite(world,camp);
       if(site){
         dock={ p:site.p,sea:site.sea,type:'dock' };
         camp.store.wood-=8;camp.buildings.push(dock);
-        root.ShanheLiving.connect(world,camp,dock);
+        world.map.fieldRevision=(world.map.fieldRevision ?? 0)+1;
+        root.ShanheLiving.repairRoads(world,[dock.p]);
         W.log(world,'码头',camp.name+'在海岸建成了码头。',dock.p);
       }
     }
     buildFleet(world,camp);
-    const boat=world.boats.find(item=>item.camp===camp.id);
-    if(!boat || boat.stage!=='idle' || !dock || people.length<10 || camp.store.food<people.length*3+20 ||
-      day-(camp.lastTrip??0)<24 || world.expeditions.some(trip=>trip.source===camp.id) ||
+    const boat=transports(world,camp.id);
+    dock=boat && dockFor(camp,boat);
+    const realm=world.tribes[camp.tribe];
+    const realmCities=world.camps.filter(c=>c.formed && c.tribe===camp.tribe).length;
+    const maxCities=realm?.maxCities ?? 2;
+    const minPop=island.size<1200 ? (realmCities>=3 ? 18 : realmCities>=2 ? 14 : 10) : realm?.seat===camp.id ? (realmCities>=3 ? 22 : realmCities>=2 ? 16 : 12) : 12;
+    if(!world.laws.expansion || !boat || boat.stage!=='idle' || !dock || people.length<minPop || camp.store.food<people.length*3+18 ||
+      realmCities>=maxCities+2 || world.scenario==='islands' && fragileOutpost(world,camp.tribe) || day-(camp.lastTrip??0)<10 || world.expeditions.some(trip=>trip.source===camp.id) ||
       Object.values(world.relations).some(pair=>war(pair)&&pair.tribes.includes(camp.tribe)))return;
-    if(camp.survey || camp.lastSurvey?.outcome!=='noSite' && W.frontierSite(world,W.routes(world.map,camp.p,31))>=0)return;
-    const party=people.filter(unit=>unit.id!==camp.leader && !unit.militia && !unit.legend && adult(world,unit) &&
+    if(camp.survey && day-camp.survey.day<10)return;
+    if(island.size>=1200 && camp.lastSurvey?.outcome!=='noSite' && W.frontierSite(world,island)>=0)return;
+    const youngAdult=unit=>{
+      const age=S.ageOf(world,unit);
+      return age>=18 && age<=38 && ((unit.ageLimit??70)-age)>=20;
+    };
+    const candidates=people.filter(unit=>unit.id!==camp.leader && !unit.militia && youngAdult(unit) &&
       W.canTravel(unit) && !unit.attackTarget && !unit.expeditionBoat && !unit.embarked && unit.hungry<2)
-      .sort((a,b)=>b.attrs[2]-a.attrs[2]||a.id-b.id).slice(0,Math.min(6,Math.floor(people.length/2)));
-    if(party.length<4)return;
-    const map=world.map, nav=search(world,dock.sea,true), island=search(world,camp.p);
+      .sort((a,b)=>Number(Boolean(a.legend))-Number(Boolean(b.legend))||Number(!S.personAt(world,b.spouse)?.alive)-Number(!S.personAt(world,a.spouse)?.alive)||b.attrs[2]-a.attrs[2]||a.id-b.id);
+    const size=realm?.seat===camp.id && realmCities>=2 ? 2 : Math.max(2,Math.min(4,Math.floor((people.length-4)/2)));
+    const sameParents=(a,b)=>Boolean(a.parents?.length && b.parents?.length && a.parents.some(id=>b.parents.includes(id)));
+    const singles=candidates.filter(u=>!S.personAt(world,u.spouse)?.alive);
+    let party=null;
+    for(const a of singles){
+      const b=singles.find(other=>other!==a && other.card.sex!==a.card.sex && !sameParents(a,other));
+      if(b){party=[a,b,...singles.filter(u=>u!==a && u!==b)].slice(0,size);break;}
+    }
+    if(!party){
+      for(const a of candidates){
+        const sp=S.personAt(world,a.spouse);
+        if(sp && candidates.includes(sp) && sp.spouse===a.id){party=[a,sp,...singles].slice(0,size);break;}
+      }
+    }
+    if(!party || party.length<2)return;
+    const map=world.map, nav=search(world,dock.sea,true);
     let destination=null, best=Infinity;
     for(let i=0;i<nav.size;i++){
       const sea=nav.queue[i];
@@ -405,16 +1248,20 @@
         if(!land(world,p) || island.steps[p]>=0 || world.zones[B.zoneAt(p)] || world.camps.some(other=>S.distance(other.p,p)<14) ||
           world.boats.some(other=>other.settlement!=null && S.distance(other.settlement,p)<14))continue;
         const inland=W.routes(map,p,6);
-        const site=inland.queue.slice(0,inland.size).find(tile=>W.viableFrontier(world,tile) && inland.steps[tile]>=2 && !world.zones[B.zoneAt(tile)]);
+        const site=inland.queue.slice(0,inland.size).find(tile=>W.viableFrontier(world,tile) && inland.steps[tile]>=1 && !world.zones[B.zoneAt(tile)] && B.freeLandZonesAround(world,tile)>=3)
+          ?? inland.queue.slice(0,inland.size).find(tile=>W.viableFrontier(world,tile) && inland.steps[tile]>=1 && !world.zones[B.zoneAt(tile)] && B.freeLandZonesAround(world,tile)>=2);
         if(site==null)continue;
-        const value=nav.steps[sea]+inland.steps[site]*2;
+        const freeZones=B.freeLandZonesAround(world,site);
+        const value=nav.steps[sea]+inland.steps[site]*2+(freeZones>=3?0:24);
         if(value<best){best=value;destination={ p,sea,site };}
       }
       if(nav.steps[sea]>best)break;
     }
     if(!destination)return;
-    camp.lastTrip=day;camp.store.food-=party.length*3;camp.store.wood-=Math.min(4,camp.store.wood);
     if(launch(world,boat,dock,destination,party.map(unit=>unit.id),'colony',destination.site)){
+      const food=party.length*3, wood=Math.min(4,camp.store.wood);
+      boat.colonyFood=food;boat.colonyWood=wood;
+      camp.lastTrip=day;camp.store.food-=food;camp.store.wood-=wood;
       for(const unit of party){unit.expeditionBoat=boat.id;W.order(world,unit,'travel',dock.p);}
       W.log(world,'远航',camp.name+'派 '+party.length+' 名拓荒者前往无人岛。',dock.p,party[0].id);
     }
@@ -425,19 +1272,19 @@
     const approach=search(world,boat.p,true), route=search(world,loading.sea,true);
     if(approach.steps[loading.sea]<0 || route.steps[landing.sea]<0)return false;
     Object.assign(boat,{ loading,landing,people:[...people],mode,settlement,path:stepsTo(approach,loading.sea),
-      stage:boat.p===loading.sea?'boarding':'approaching',target:landing.p,started:world.tick,revision:world.map.revision });
+      stage:boat.p===loading.sea?'boarding':'approaching',target:landing.p,started:world.tick,revision:W.traversalRevision(world.map) });
     return true;
   }
 
   function armyVoyage(world,camp,destination,army,returning=false) {
     const captain=S.personAt(world,army.captain);
-    const boat=world.boats.find(item=>item.camp===camp.id);
-    const dock=camp.buildings.find(building=>building.type==='dock');
-    if(!captain || !boat || !dock)return null;
+    const boat=transports(world,camp.id);
+    const dock=boat && dockFor(camp,boat);
+    if((!returning && !world.laws.armies) || !captain || !boat || !dock)return null;
     if(boat.mode==='army' && ['approaching','boarding','sailing'].includes(boat.stage))return boat;
     if(boat.mode==='colony')return null;
     const source=search(world,captain.p);
-    const where=returning?bestPort(world,captain.p,search(world,boat.p,true),12):source.steps[dock.p]>=0?dock:null;
+    const where=returning?bestPort(world,captain.p,search(world,boat.p,true),32):source.steps[dock.p]>=0?dock:null;
     if(!where)return null;
     const nav=search(world,where.sea,true);
     const shore=returning && nav.steps[dock.sea]>=0?dock:bestPort(world,destination.p,nav);
@@ -445,6 +1292,8 @@
       const unit=S.personAt(world,id);
       return unit?.alive && source.steps[unit.p]>=0;
     }),'army'))return null;
+    boat.armyReturning=returning;
+    if (!returning) boat.targetRealm=destination.tribe;
     return boat;
   }
 
@@ -452,55 +1301,76 @@
     const camp=city(world,boat.camp), { landing,mode,settlement }=boat;
     const party=boat.people.map(id=>S.personAt(world,id)).filter(unit=>unit?.alive&&unit.embarked===boat.id);
     let colony=null;
-    if(mode==='colony' && camp?.formed && party.length>=4 && W.viableFrontier(world,settlement) &&
+    if(mode==='colony' && world.laws.expansion && !boat.colonyReturning && settlement!=null && camp?.formed && party.length>=2 && W.viableFrontier(world,settlement) &&
       land(world,settlement) && !world.zones[B.zoneAt(settlement)] && search(world,landing.p).steps[settlement]>=0){
       colony=W.makeCamp(world,settlement,camp.tribe);
-      colony.formed=true;colony.store.food=party.length*3;colony.store.wood=4;
+      colony.formed=true;colony.store.food=Math.max(party.length*4,boat.colonyFood??party.length*3);colony.store.wood=Math.max(10,boat.colonyWood??4);
       colony.leader=party[0].id;colony.founder=party[0].id;
     }
+    const partyIds=new Set(party.map(unit=>unit.id));
     for(const unit of party){
       unit.embarked=null;unit.expeditionBoat=null;unit.p=unit.previous=landing.p;
-      if(colony){resettle(world,unit,colony,landing.p);W.order(world,unit,'travel',settlement);}
+      if(colony){
+        if(unit.spouse && !partyIds.has(unit.spouse)){
+          const former=S.personAt(world,unit.spouse);
+          if(former && former.spouse===unit.id) former.spouse=null;
+          unit.spouse=null;
+        }
+        resettle(world,unit,colony,landing.p);W.order(world,unit,'travel',settlement);
+      }
     }
     if(colony){
       B.updateZones(world);
       W.log(world,'拓荒',party.length+' 名拓荒者跨海登陆，建立分城'+colony.name+'。',settlement,colony.leader);
     }else if(mode==='army'){
-      if(camp?.army){camp.army.stage='march';camp.army.landedDay=S.dayOf(world);}
+      if(camp?.army){camp.army.stage=boat.armyReturning?'return':'march';camp.army.landedDay=S.dayOf(world);}
       W.log(world,'登陆',camp.name+'的军团在海岸登陆，兵力 '+party.length+'。',landing.p,camp.army?.captain);
     }else if(party.length){
+      if(boat.colonyReturning)refundColony(camp,boat);
       for(const unit of party){
         resetOrders(world,unit);
         // A lost colony berth leaves settlers ashore to establish or join a settlement normally.
-        if(search(world,landing.p).steps[camp?.p]<0)unit.camp=null;
+        if(search(world,landing.p).steps[camp?.p]<0)W.moveMember(world,unit,null);
       }
     }
     abortBoat(world,boat);
   }
 
   function boatsTick(world) {
+    if(!world.laws.expansion && world.boats.some(boat=>boat.mode==='colony'))cancelColonization(world);
     const busy=new Set();
     for(const boat of [...world.boats]){
       boat.previous=boat.p;
-      const camp=city(world,boat.camp), dock=camp?.buildings.find(building=>building.type==='dock');
-      if(!dock || !water(world.map,boat.p)){
-        abortBoat(world,boat);
-        world.boats=world.boats.filter(item=>item!==boat);
+      const camp=city(world,boat.camp);
+      if (!boat.kind) normalizeBoat(boat,camp);
+      const dock=dockFor(camp,boat);
+      if(!dock || !water(world.map,boat.p) || !water(world.map,dock.sea)){
+        damageBoat(world,boat,boat.hp,'码头或航道失效');
         continue;
+      }
+      boat.ownerTribe=camp.tribe;
+      if (boat.kind!=='transport') {
+        commercialTick(world,boat,camp,dock);
+        continue;
+      }
+      if (boat.mode==='army' && !boat.armyReturning &&
+          (!world.laws.armies || (boat.targetRealm!=null && !enemies(world,camp.tribe,boat.targetRealm)))) {
+        if (boat.stage==='sailing' && turnBoatHome(world,boat,dock)) boat.armyReturning=true;
+        else abortBoat(world,boat);
       }
       if(boat.stage==='idle' && boat.p!==dock.sea && water(world.map,dock.sea)){
         const home=search(world,boat.p,true);
         if(home.steps[dock.sea]>=0){
-          boat.path=stepsTo(home,dock.sea);boat.stage='returning';boat.revision=world.map.revision;
+          boat.path=stepsTo(home,dock.sea);boat.stage='returning';boat.revision=W.traversalRevision(world.map);
         }
       }
-      if(boat.revision!==world.map.revision && boat.stage!=='idle'){
+      if(boat.revision!==W.traversalRevision(world.map) && boat.stage!=='idle'){
         const sea=boat.stage==='returning'?dock.sea:boat.stage==='sailing'?boat.landing.sea:boat.loading.sea;
         const nav=search(world,boat.p,true);
         if(nav.steps[sea]<0 || boat.landing && !land(world,boat.landing.p) || boat.loading && !land(world,boat.loading.p)){
           abortBoat(world,boat);continue;
         }
-        boat.path=stepsTo(nav,sea);boat.revision=world.map.revision;
+        boat.path=stepsTo(nav,sea);boat.revision=W.traversalRevision(world.map);
       }
       if(boat.stage==='approaching' || boat.stage==='sailing' || boat.stage==='returning'){
         if(boat.path.length)boat.p=boat.path.shift();
@@ -513,7 +1383,12 @@
         boat.people=boat.people.filter(id=>S.personAt(world,id)?.alive);
         const ready=boat.people.map(id=>S.personAt(world,id)).filter(unit=>nearby(world,unit,boat.loading.p,2));
         const captain=camp.army?.captain;
-        if(ready.length && ready.length===boat.people.length && (boat.mode!=='army'||ready.some(unit=>unit.id===captain))){
+        const wait=world.tick-boat.started;
+        const enough=boat.mode==='army'
+          ? ready.some(unit=>unit.id===captain) && (ready.length>=Math.ceil(boat.people.length*.70) || wait>=S.DAY*12)
+          : ready.length>0 && ready.length===boat.people.length;
+        if(enough){
+          boat.people=ready.map(unit=>unit.id);
           const nav=search(world,boat.p,true);
           if(nav.steps[boat.landing.sea]<0){abortBoat(world,boat);continue;}
           for(const unit of ready){resetOrders(world,unit);unit.embarked=boat.id;if(boat.mode==='colony')unit.expeditionBoat=boat.id;}
@@ -532,7 +1407,7 @@
     const current=city(world,army.target);
     if(current?.formed && hostiles.includes(current.tribe))return current;
     const targets=world.camps.filter(other=>other.formed && hostiles.includes(other.tribe));
-    const reachable=search(world,camp.p), boat=world.boats.find(item=>item.camp===camp.id),
+    const reachable=search(world,camp.p), boat=transports(world,camp.id),
       dock=camp.buildings.find(building=>building.type==='dock');
     const naval=boat && dock && water(world.map,dock.sea)?search(world,dock.sea,true):null;
     const ranked=[];
@@ -566,7 +1441,7 @@
     return waypoints.sort((a,b)=>a[1]-b[1])[0]?.[0] ?? -1;
   }
 
-  function armyOrders(world,missions,byCamp) {
+  function armyOrders(world,missions,byCamp,warSides) {
     const camps=world.camps.filter(camp=>camp.formed && camp.army?.captain);
     const troopByTribe=new Map();
     for(const camp of camps){
@@ -578,30 +1453,67 @@
       const army=camp.army, captain=S.personAt(world,army.captain);
       if(!captain?.alive)continue;
       const soldiers=(byCamp.get(camp.id)??[]).filter(unit=>army.soldiers.includes(unit.id) && !unit.trip && !unit.quarrel);
-      const hostiles=Object.values(world.relations).filter(pair=>war(pair)&&pair.tribes.includes(camp.tribe))
-        .map(pair=>pair.tribes.find(id=>id!==camp.tribe));
+      const hostiles=warSides ? [...(warSides.get(camp.tribe) ?? [])] :
+        Object.values(world.relations).filter(pair=>war(pair)&&pair.tribes.includes(camp.tribe))
+          .map(pair=>pair.tribes.find(id=>id!==camp.tribe));
       const fleet=world.boats.find(boat=>boat.camp===camp.id && boat.mode==='army');
-      const target=hostiles.length?chooseTarget(world,camp,army,hostiles):null;
+      const target=world.laws.armies && hostiles.length?chooseTarget(world,camp,army,hostiles):null;
       const defending=hostiles.some(id=>troopByTribe.get(id)?.some(unit=>nearby(world,unit,camp.p,8)));
+      // Finish the encounter already at the enemy seat instead of making two armies swap homes again.
+      const pressing=target && ['march','besiege'].includes(army.stage) && nearby(world,captain,target.p,10);
       const tactic=TACTICS[army.tactic]??TACTICS.standard;
       army.target=target?.id??null;
-      let goal=camp.p, assault=false, follow=false, leash=9, anchored=false, activeBoat=fleet;
+      let goal=camp.p, assault=false, follow=false, leash=9, anchored=false, activeBoat=fleet, siege=null;
       if(fleet?.stage==='sailing'){
-        army.stage='sailing';continue;
+        army.stage='sailing';
+        for(const unit of soldiers){
+          if(unit.embarked) continue;
+          const step=W.neighbors(unit.p).find(p=>land(world,p));
+          if(step!=null && unit.p===unit.previous && (!unit.task || unit.task.target===unit.p)) W.order(world,unit,'patrol',step);
+        }
+        continue;
       }
-      if(defending){
+      const homeland=search(world,camp.p);
+      const overseas=homeland.steps[captain.p]<0;
+      if(overseas){
+        const shore=search(world,captain.p);
+        const local=world.laws.armies && (target && shore.steps[target.p]>=0 ? target : world.camps
+          .filter(site=>site.formed && hostiles.includes(site.tribe) && shore.steps[site.p]>=0)
+          .sort((a,b)=>shore.steps[a.p]-shore.steps[b.p] || a.id-b.id)[0]);
+        if(local){
+          if(activeBoat)abortBoat(world,activeBoat);
+          activeBoat=null;
+          army.target=local.id;
+          siege=siegeTowers(local)[0]?.p ?? null;
+          goal=siege ?? local.p;
+          army.stage=S.distance(captain.p,goal)<=7?'besiege':'march';
+          assault=follow=true;
+        }else{
+          activeBoat=armyVoyage(world,camp,camp,army,true);
+          army.stage='return';
+          if(!activeBoat){
+            goal=shore.queue[Math.min(shore.size-1,1+Math.floor(world.tick/8)%Math.min(shore.size,12))];
+            follow=true;
+          }
+        }
+      }else if(defending && !pressing){
         if(activeBoat)abortBoat(world,activeBoat);
+        activeBoat=null;
         army.stage='defend';
       }else if(!target){
-        if(activeBoat && army.stage!=='return')abortBoat(world,activeBoat);
-        if(search(world,camp.p).steps[captain.p]<0)activeBoat=armyVoyage(world,camp,camp,army,true);
+        if(activeBoat)abortBoat(world,activeBoat);
+        activeBoat=null;
         army.stage=soldiers.some(unit=>!nearby(world,unit,camp.p,6))?'return':'patrol';
       }else{
         const gathered=soldiers.filter(unit=>unit.hp>unit.maxHp*.35 && nearby(world,unit,camp.p,6)).length;
         if(!['march','boarding','sailing','besiege','escort'].includes(army.stage)){
+          const day=S.dayOf(world);
+          if(army.stage!=='muster')army.musterSince=day;
           army.stage='muster';
-          if(gathered>=Math.max(1,Math.ceil(army.max*tactic.muster)) && nearby(world,captain,camp.p,6)){
-            army.stage='march';army.departed=S.dayOf(world);army.flankPoint=null;
+          army.musterSince??=day;
+          if((gathered>=Math.max(1,Math.ceil(army.max*.70)) || gathered>0 && day-army.musterSince>=12) &&
+              nearby(world,captain,camp.p,6)){
+            army.stage='march';army.departed=day;army.flankPoint=null;
           }
         }
         if(army.stage!=='muster'){
@@ -610,8 +1522,8 @@
             army.stage=activeBoat?'boarding':'muster';
           }else{
             army.stage='march';assault=true;follow=true;
-            const tower=siegeTowers(target)[0];
-            goal=tower?.p??target.p;
+            siege=siegeTowers(target)[0]?.p ?? null;
+            goal=siege??target.p;
             if(army.tactic==='fortify'){
               const engineer=byCamp.get(camp.id)?.find(unit=>unit.card.abilities?.some(id=>id==='cannon'||id==='frost') && !unit.embarked);
               const construction=camp.project && ['cannon','frost'].includes(camp.project.type)?camp.project:null;
@@ -629,24 +1541,45 @@
         }
       }
       if(activeBoat && ['approaching','boarding'].includes(activeBoat.stage)){
-        goal=activeBoat.loading.p;follow=false;assault=false;leash=0;anchored=true;
+        goal=activeBoat.loading.p;follow=false;assault=false;
+        leash=activeBoat.stage==='approaching'?2:0;
+        anchored=activeBoat.stage!=='approaching';
       }
       if(army.stage==='patrol')continue;
-      for(const unit of soldiers){
+      const boarding=activeBoat && ['approaching','boarding'].includes(activeBoat.stage);
+      const flow=search(world,goal);
+      const rosterTotal = Math.max(1, soldiers.length);
+      for(let idx = 0; idx < soldiers.length; idx++){
+        const unit = soldiers[idx];
+        if(world.map.tiles[unit.p]===S.T.shallow)continue;
         if(unit.attackTarget || unit.embarked || unit.guard || army.stage==='escort' && camp.project?.worker===unit.id)continue;
         if(army.stage==='return' && nearby(world,unit,camp.p,6) && !activeBoat)continue;
         const leader=unit.id===army.captain;
-        const lag=follow && leader && soldiers.some(other=>other!==unit && other.hp>other.maxHp*.45 &&
-          !other.embarked && !other.guard && !other.attackTarget && S.distance(unit.p,other.p)>5 && S.distance(unit.p,goal)>6 &&
-          search(world,goal).steps[other.p]>=0);
-        missions.set(unit.id,{ goal,camp,assault,army:true,captain:leader,anchor:follow && !leader?captain.id:null,
-          pace:leader && follow?tactic.pace:1, wait:lag, hold:anchored, leash:army.stage==='muster'?3:leash, tactic:army.tactic });
+        if(defending && (overseas || pressing && nearby(world,unit,camp.p,8)) && homeland.steps[unit.p]>=0) {
+          const defSlot = leader ? camp.p : W.ringSlot(world, camp.p, idx, rosterTotal, 1, 3);
+          const defGoal = homeland.steps[defSlot] >= 0 ? defSlot : camp.p;
+          missions.set(unit.id,{goal:defGoal,camp,assault:false,army:true,leash:9,tactic:army.tactic});
+          continue;
+        }
+        if(boarding && !activeBoat.people.includes(unit.id) || flow.steps[unit.p]<0) continue;
+        let unitGoal = goal;
+        if (!boarding && !leader && !assault) {
+          const slot = W.ringSlot(world, goal, idx, rosterTotal, 1, 3);
+          if (flow.steps[slot] >= 0) unitGoal = slot;
+        }
+        missions.set(unit.id,{ goal:unitGoal,camp,assault,siege:assault && goal===siege?siege:null,army:true,captain:leader,anchor:follow && !leader?captain.id:null,
+          pace:leader && follow?tactic.pace:1, hold:anchored, boarding:Boolean(boarding),
+          leash:army.stage==='muster'?3:leash, tactic:army.tactic });
       }
     }
   }
 
   function daily(world) {
-    for(const camp of world.camps)if(camp.formed)maritimeDay(world,camp);
+    const day=S.dayOf(world);
+    for(const camp of world.camps)if(camp.formed && ((day+camp.id)%3===0 || !camp.maritimeInit)){
+      camp.maritimeInit=true;
+      maritimeDay(world,camp);
+    }
     politicsDay(world);
   }
 
@@ -661,6 +1594,7 @@
       row.strength+=8+S.members(world,camp).length+(camp.army?.soldiers.length??0)*3+siegeTowers(camp).length*5+realm.level;
       countries.set(camp.tribe,row);
     }
+    for(const [id,row] of [...countries.entries()]) if(row.population<=0) countries.delete(id);
     for(const row of countries.values()){
       row.wars=[...countries.values()].filter(other=>enemies(world,row.id,other.id)).map(other=>other.name);
       row.allies=[...countries.values()].filter(other=>other.id!==row.id && world.tribes[row.id].alliance &&
@@ -677,12 +1611,67 @@
     return unit.militia?'士兵':'平民';
   }
 
-  function validState(state,position){
+  function evacuate(world,camp,formerTribe=camp.tribe) {
+    const own=world.tribes[formerTribe], eligible=world.camps.filter(site=>{
+      const realm=world.tribes[site.tribe];
+      const relation=world.relations[keyFor(formerTribe,site.tribe)];
+      return site!==camp && site.formed && S.members(world,site).length>=2 && !besieged(world,site) &&
+        (site.tribe===formerTribe || own?.alliance && own.alliance===realm?.alliance ||
+          relation?.peaceful>=10 && !war(relation));
+    });
+    if(!eligible.length)return 0;
+    const route=search(world,camp.p).steps;
+    const dest=eligible.filter(site=>route[site.p]>=0 && route[site.p]<=52)
+      .sort((a,b)=>route[a.p]-route[b.p]||a.id-b.id)[0];
+    if(!dest)return 0;
+    const home=S.members(world,camp), refugees=home.filter(u=>adult(world,u)&&!u.militia&&!u.embarked&&!u.trip&&!u.expeditionBoat&&
+      !u.guard&&!u.attackTarget&&!u.inCombat&&u.id!==camp.leader&&camp.project?.worker!==u.id&&u.task?.type!=='join');
+    let moved=0;
+    for(const unit of refugees.slice(0,Math.min(4,Math.max(0,home.length-2)))){
+      if(W.order(world,unit,'join',dest.p,{site:dest.id})){
+        moved++;
+      }
+    }
+    if(moved)W.log(world,'迁居',camp.name+'的'+moved+'名幸存者开始撤往'+dest.name+'。',camp.p);
+    return moved;
+  }
+
+  function validDevelopment(state) {
+    const id=n=>Number.isSafeInteger(n)&&n>0;
+    const time=n=>Number.isSafeInteger(n)&&n>=0;
+    const record=value=>value && typeof value==='object' && !Array.isArray(value);
+    const trace=value=>record(value)&&id(value.unit)&&typeof value.name==='string'&&time(value.tick)&&value.tick<=state.tick;
+    if(!record(state.clans) || !id(state.nextClan) || !id(state.nextGear))return false;
+    if(!Object.entries(state.clans).every(([key,c])=>record(c)&&String(c.id)===key&&id(c.id)&&c.id<state.nextClan&&
+      id(c.founderId)&&id(c.originTribe)&&time(c.founded)&&c.founded<=S.dayOf(state)&&Number.isInteger(c.color)&&
+      c.color>=0&&c.color<S.realmColors.length&&typeof c.name==='string'))return false;
+    const itemIds=new Set();
+    const item=(value,bySlot)=> {
+      if(!record(value)||!id(value.id)||value.id>=state.nextGear||itemIds.has(value.id)||
+        !slots.includes(value.slot)||bySlot&&value.slot!==bySlot||!Object.hasOwn(materials,value.material)||
+        !qualities.includes(value.quality)||!Number.isInteger(value.power)||value.power<1||value.power>19||
+        typeof value.name!=='string'||typeof value.kind!=='string'||typeof value.relic!=='boolean'||
+        !time(value.kills)||!(value.relic?trace(value.origin):value.origin===null)||
+        !Array.isArray(value.owners)||value.owners.length>32||!value.owners.every(trace))return false;
+      itemIds.add(value.id);
+      return true;
+    };
+    return state.units.every(u=>Number.isInteger(u.level)&&u.level>=1&&u.level<=limit&&time(u.xp)&&
+      (u.level===limit?u.xp===0:u.xp<xpToNext(u.level))&&record(u.gear)&&
+      slots.every(slot=>u.gear[slot]===null||item(u.gear[slot],slot))&&
+      (u.clan===null||id(u.clan)&&Object.hasOwn(state.clans,u.clan))) &&
+      state.camps.every(c=>Array.isArray(c.armory)&&c.armory.length<=12&&c.armory.every(value=>item(value))) &&
+      Object.values(state.tribes).every(t=>t.royalClan==null||id(t.royalClan)&&Object.hasOwn(state.clans,t.royalClan));
+  }
+
+  function validState(state,position,version=11){
     const integer=id=>Number.isSafeInteger(id)&&id>0;
     const roster=ids=>Array.isArray(ids)&&ids.every(integer)&&new Set(ids).size===ids.length;
-    const boatStages=['idle','approaching','boarding','sailing','returning'];
+    const boatStages=['idle','approaching','boarding','sailing','returning','fishing'];
     const port=value=>value && position(value.p) && position(value.sea);
     return state.plots && typeof state.plots==='object' && !Array.isArray(state.plots) &&
+      Object.values(state.tribes).every(realm=>realm && (!Object.hasOwn(realm,'colorIndex') ||
+        Number.isInteger(realm.colorIndex) && realm.colorIndex>=0 && realm.colorIndex<S.realmColors.length)) &&
       Object.values(state.plots).every(plan=>plan && Object.hasOwn(PLOTS,plan.type) && integer(plan.tribe) &&
         integer(plan.target) && position(plan.p) && Number.isInteger(plan.start) && plan.end>plan.start) &&
       state.camps.every(camp=>Number.isFinite(camp.capture)&&camp.capture>=0&&camp.capture<=100&&
@@ -690,11 +1679,15 @@
           roster(camp.army.soldiers)&&Number.isInteger(camp.army.max)&&camp.army.max>=0&&
           (camp.army.captain==null||camp.army.soldiers.includes(camp.army.captain)))) &&
       state.boats.every(boat=>boat && integer(boat.id)&&integer(boat.camp)&&position(boat.p)&&position(boat.previous)&&
-        roster(boat.people)&&boatStages.includes(boat.stage)&&Array.isArray(boat.path)&&boat.path.every(position)&&
-        (['idle','returning'].includes(boat.stage)||port(boat.loading)&&port(boat.landing)));
+        roster(boat.passengers ?? boat.people)&&boatStages.includes(boat.stage)&&Array.isArray(boat.path)&&boat.path.every(position)&&
+        (version<12 || Object.hasOwn(boatSpecs,boat.kind) && Number.isFinite(boat.hp) && boat.hp>0 &&
+          Number.isFinite(boat.maxHp) && boat.hp<=boat.maxHp && Number.isInteger(boat.ownerTribe) && boat.ownerTribe>=0 &&
+          (boat.dock==null || position(boat.dock))) &&
+        (boat.kind && boat.kind!=='transport' || ['idle','returning'].includes(boat.stage)||port(boat.loading)&&port(boat.landing)));
   }
 
   root.ShanheKingdoms = { TACTICS,TITLES,PLOTS,war,enemies,keyFor,name,office,overview,cardFields,tacticsOf,
-    recruit,onDeath,capture,transfer,loyalty,plot,plotLeader,politicsDay,startWar,peace,revolt,daily,
-    armyOrders,boatsTick,maritimeDay,validState };
+    recruit,onDeath,pickCapital,replaceCapital,gainXP,xpToNext,materials,foundRelic,inheritEquipment,inheritClan,succession,developmentDay,evacuate,capture,transfer,loyalty,besieged,plot,plotLeader,pruneExtinctRealms,politicsDay,startWar,peace,revolt,daily,
+    armyOrders,boatsTick,landContact,seaContact,maritimeDay,fragileOutpost,cancelColonization,demobilize,
+    damageBoat,normalizeBoat,validState,validDevelopment };
 })(globalThis);

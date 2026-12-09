@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
 
+  const { Math } = root;
   const { RealtimeBattleSim, STEP, distance, gapTo, direction, calculateDamage } = root.ShanheCombat;
   const { ABILITIES, DEFENSES } = root.ShanheAbilities;
   const eliteCard = { name: '精锐部曲', tier: 1, base: [8,8,8,4,3,8], caps: [13,13,13,10,9,12], skills: [], temper: ['忠诚'] };
@@ -65,7 +66,19 @@
 
     advanceArtillery(living) {
       const spec = DEFENSES.cannon;
-      for (const tower of this.structures) if (tower.hp && tower.type === 'cannon' && this.elapsed >= tower.ready) this.fireCannon(tower,living);
+      for (const tower of this.structures) if (tower.hp && this.elapsed>=tower.ready) {
+        if (tower.type==='cannon') this.fireCannon(tower,living);
+        if (tower.type==='watchtower') {
+          const range=tower.building?.tier>=2?6.5:5.5;
+          let target=null,best=range;
+          for (const unit of living) if (unit.hp && this.hostile(tower,unit)) {
+            const gap=distance(tower,unit);
+            if (gap<=best) { target=unit;best=gap; }
+          }
+          tower.ready=this.elapsed+(target?1.45:.25);
+          if (target) this.launch(tower,target);
+        }
+      }
       this.shells = this.shells.filter(shell => {
         shell.progress = Math.min(1,shell.progress + STEP / shell.flight);
         if (shell.progress < 1) return true;

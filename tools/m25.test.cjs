@@ -14,6 +14,9 @@ function flat(){
   world.map.resource.fill(0);world.map.stock.fill(0);world.map.capacity.fill(0);
   world.map.deposits=[];world.animals=[];
   for(const key of Object.keys(world.laws))B.setLaw(world,key,false);
+  // This fixture exercises the existing settlement and military systems with unrelated laws disabled.
+  B.setLaw(world,'expansion',true);
+  B.setLaw(world,'armies',true);
   world.tick=1;
   return world;
 }
@@ -25,7 +28,7 @@ function resident(world,camp,at){
   return person;
 }
 
-test('住房及农田铺开到多个 Zone，每座新建筑由最短陆路接入，三级石板路与挖海清路可往返',()=>{
+test('住房及农田保留空地，主干接入功能建筑，三级石板路与挖海清路可往返',()=>{
   const world=flat(),camp=W.makeCamp(world,p(40,40));
   camp.formed=true;B.updateZones(world);
   const worker=resident(world,camp,camp.p), buildings=[];
@@ -35,17 +38,19 @@ test('住房及农田铺开到多个 Zone，每座新建筑由最短陆路接入
     camp.project={p:at,type,worker:worker.id,materials:true,progress:100};
     worker.p=at;worker.task={type:'build',target:at,path:[],cursor:0,progress:0};
     W.taskTick(world,worker);
-    assert.equal(world.map.road[at],1);buildings.push(at);
+    assert.equal(world.map.road[at],0);buildings.push(at);
   }
-  const districts=new Set(buildings.map(B.zoneAt));
-  assert.ok(districts.size>=3);
-  assert.ok(buildings.some(at=>S.distance(at,camp.p)>8));
+  assert.equal(new Set(buildings).size,18);
+  assert.ok(buildings.every(at=>S.distance(at,camp.p)<=12),'道路相连的街区应集中在中心周围');
+  const forge={type:'forge',p:p(46,40)};
+  camp.buildings.push(forge);
+  assert.ok(L.connect(world,camp,forge));
   const paved=W.routes(world.map,camp.p,Infinity,null,(map,at)=>at>=0&&Boolean(map.road[at])).steps;
-  for(const at of buildings)assert.ok(paved[at]>=0);
+  assert.ok(paved[forge.p]>=0);
   world.tribes[camp.tribe].level=3;
   L.connectTown(world,camp);
-  assert.ok(buildings.every(at=>world.map.road[at]===2));
-  const flooded=world.map.road.findIndex((road,i)=>road===2&&i!==camp.p&&!buildings.includes(i));
+  assert.equal(world.map.road[forge.p],2);
+  const flooded=world.map.road.findIndex((road,i)=>road===2&&i!==camp.p&&i!==forge.p);
   B.terrain(world,'dredge',[flooded]);
   assert.equal(world.map.road[flooded],0);
   assert.deepEqual(S.restore(S.serialize(world)).map.road,world.map.road);
@@ -54,14 +59,15 @@ test('住房及农田铺开到多个 Zone，每座新建筑由最短陆路接入
 test('三档雨刷能熄灭火焰、复绿焦土，润田与增加森林木材',()=>{
   const world=flat(),at=p(45,45),other=p(49,45),char=p(46,45),wood=p(44,46);
   const camp=W.makeCamp(world,at);
-  camp.buildings.push({type:'field',p:at,crop:2});
+  const crop={type:'field',p:at,crop:2};
+  camp.buildings.push(crop);
   B.terrain(world,'forest',[wood]);world.map.stock[wood]=7;
   B.thunder(world,at,B.brush(at,3));B.ignite(world,other);
   world.map.burnt[char]=50;world.map.fire[char]=0;
   assert.ok(world.map.fire[at]>0);
   assert.equal(B.rain(world,B.brush(at,1)),1);assert.equal(world.map.fire[at],0);
   assert.equal(B.rain(world,B.brush(at,3)),9);assert.equal(world.map.burnt[char],0);
-  assert.equal(world.map.tiles[char],S.T.meadow);assert.ok(camp.buildings[0].crop>2);
+  assert.equal(world.map.tiles[char],S.T.meadow);assert.ok(crop.crop>2);
   assert.equal(B.rain(world,B.brush(at,5)),25);assert.ok(world.map.stock[wood]>7);
   assert.ok(world.map.fire[other]>0);
 });
@@ -96,7 +102,11 @@ test('缺粮时居民能领到狩猎任务并送回食物',()=>{
   B.setLaw(world,'hunger',true);quarry.hp=5;
   assert.ok(L.assignHunt(world,hunter,camp));
   L.livingTick(world,new Set());
-  assert.equal(quarry.hp,0);assert.equal(camp.store.food,7);
+  assert.equal(quarry.hp,0);
+  assert.equal(hunter.foodKind,'meat');
+  assert.equal(camp.foods.meat,0);
+  W.taskTick(world,hunter);
+  assert.equal(camp.foods.meat,7);assert.equal(camp.store.food,7);
 });
 
 test('大陆和群岛双雄即时建成两个不同王国，初始军团、口粮及谋划齐备',()=>{
@@ -108,12 +118,15 @@ test('大陆和群岛双雄即时建成两个不同王国，初始军团、口�
     for(const camp of camps){
       assert.ok(camp.formed);assert.equal(S.members(world,camp).length,6);
       assert.ok(S.leaderOf(world,camp).card.tier>=3);
-      assert.ok(camp.army.soldiers.includes(camp.leader));
+      assert.ok(!camp.army.soldiers.includes(camp.leader));
+      assert.ok(camp.army.soldiers.includes(camp.army.captain));
+      assert.ok(camp.buildings.some(b=>b.type==='bonfire' && b.p===camp.p));
       assert.ok(camp.store.food>25);assert.ok(camp.buildings.some(b=>b.type==='field'));
     }
     assert.ok(!L.quickStart(world));
-    assert.ok(Object.values(world.plots).some(plan=>plan.type==='war'));
-    S.advance(world,32);
+    const opening=Object.values(world.plots).find(plan=>plan.type==='war');
+    assert.ok(opening);
+    S.advance(world,(opening.end-S.dayOf(world))*S.DAY);
     assert.ok(world.units.filter(u=>u.alive).length>=10);
     assert.ok(world.history.some(event=>event.type==='开战'));
   }

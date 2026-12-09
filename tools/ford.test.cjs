@@ -50,7 +50,7 @@ test('两岸同时投放后，居民亲自经过渡口并把粮换来的木材�
 
 test('同一批卡晚投 30 日引出争夺、实际驻守和封渡，读档后按期开放', () => {
   let { world, land } = start();
-  advanceUntil(world,() => S.dayOf(world) === 30,30);
+  advanceUntil(world,() => world.ford.stage==='held',45);
   assert.equal(world.ford.stage,'held');
   land(1);
   advanceUntil(world,() => world.ford.stage === 'dispute',32);
@@ -62,8 +62,11 @@ test('同一批卡晚投 30 日引出争夺、实际驻守和封渡，读档后�
   assert.equal(end-S.dayOf(world),20);
   const trespass = S.restore(S.serialize(world));
   const wood = S.index(57,42);
-  const worker = trespass.units.find(unit => unit.alive && !unit.trip && !unit.guard && !unit.cargo &&
-    S.reportCamp(trespass,unit.camp)?.tribe !== world.ford.owner);
+  const worker = trespass.units.find(unit => {
+    const camp=S.reportCamp(trespass,unit.camp);
+    return camp && camp.tribe!==world.ford.owner && camp.leader!==unit.id && unit.alive &&
+      S.ageOf(trespass,unit)>=18 && !unit.militia && !unit.trip && !unit.guard && !unit.cargo && !unit.embarked;
+  });
   assert.ok(worker);
   assert.equal(trespass.map.resource[wood],S.RESOURCE.wood);
   worker.task = { type:'gather', kind:S.RESOURCE.wood, target:wood, path:[wood], cursor:0, progress:0 };
@@ -73,6 +76,13 @@ test('同一批卡晚投 30 日引出争夺、实际驻守和封渡，读档后�
   advanceUntil(world,() => S.dayOf(world) === end-1,20);
   assert.equal(world.ford.trades,0);
   assert.equal(world.ford.stage,'truce');
+  const seats=world.camps.filter(c=>c.formed && S.tribeOf(world,c)?.seat===c.id && S.distance(c.p,world.ford.p)<=26);
+  const west=seats.find(c=>S.xOf(c.p)<60),east=seats.find(c=>S.xOf(c.p)>60);
+  assert.ok(west && east);
+  west.store.food=Math.max(west.store.food,S.members(world,west).length*6+20);
+  east.store.wood=Math.max(east.store.wood,36);
+  advanceUntil(world,()=>S.dayOf(world)===end,1);
+  assert.ok(world.events.some(event=>event.type==='渡口' && event.tick===world.tick && event.message.includes('封渡期结束')));
   advanceUntil(world,() => world.ford.stage === 'market',32);
   assert.ok(world.ford.trades > 0);
   assert.equal(world.map.tiles[world.ford.p],S.T.ford);

@@ -13,42 +13,60 @@
     return '第 '+(1+Math.floor(day/S.YEAR))+' 年 · '+(1+day%S.YEAR)+' 日';
   };
   const rarity=card=>S.cardRank(card)==='SR+'?'SR':S.cardRank(card);
-  const terrainNames=['深海','浅滩','草地','森林','山岩','沙滩','草甸','浅海'];
+  const terrainNames=['深海','浅滩','草地','森林','山岩','沙滩','草甸','浅海','丘陵'];
+  const svgIcon=(path,fill=false)=>'<svg class="ic" viewBox="0 0 16 16" '+(fill?'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"')+' aria-hidden="true">'+path+'</svg>';
+  const flagSvg=svgIcon('<path d="M3.5 2.5v11M3.5 3.5h8.5l-2 3 2 3H3.5"/>');
+  const starSvg=filled=>svgIcon('<path d="M8 2.2l1.8 3.6 4 .6-2.9 2.8.7 4L8 11.3 4.4 13.2l.7-4-2.9-2.8 4-.6z"/>',filled);
   const toolGroups={
     land:[
-      ['raise','▴','造陆／抬升','拖动铺画。重复笔触逐级抬升地形。'],
-      ['dredge','≋','挖海／开河','把陆地挖成浅海，再挖可加深。遇水立即熄火。'],
-      ['forest','♣','播撒森林','在可通行陆地生成树木与木材。'],
-      ['ore','◆','投放矿脉','在陆地增加石矿或铁矿。']
+      ['raise',svgIcon('<path d="M2 12.5 6.4 5.2l2.6 4.1 1.6-2.2 3.4 5.4z"/>'),'造陆／抬升','拖动铺画。重复笔触逐级抬升地形。'],
+      ['dredge',svgIcon('<path d="M2 6.5c1.5-1.4 3-1.4 4.5 0s3 1.4 4.5 0 3-1.4 3 0M2 10.5c1.5-1.4 3-1.4 4.5 0s3 1.4 4.5 0 3-1.4 3 0"/>'),'挖海／开河','把陆地挖成浅海，再挖可加深。遇水立即熄火。'],
+      ['forest',svgIcon('<path d="M8 2.2 4.2 7.2h2.2L3.5 11h9L9.6 7.2h2.2zM8 11v2.8"/>'),'播撒森林','在可通行陆地生成树木与木材。'],
+      ['ore',svgIcon('<path d="M8 2.2 13 6.2 11 13H5L3 6.2zM5.6 6.8 8 4.6l2.4 2.2"/>'),'投放矿脉','在陆地增加石矿或铁矿。']
     ],
     civil:[
-      ['magnet','⊃','磁铁抓取','按住抓取范围内居民，拖动到新位置再松开。落到水上会转往适合登陆的岸边。'],
-      ['war','⚔','挑拨宣战','依次点击两个不同王国，立即宣战。'],
-      ['peace','⚐','强制和平','点击王国，立即终止与它有关的交战和敌意。'],
-      ['revolt','⚑','策反独立','点击任意非首都分城，立即独立并向母国宣战。']
+      ['magnet',svgIcon('<path d="M4.5 3.5v5a3.5 3.5 0 0 0 7 0v-5M3.5 3.5h2.4M10.1 3.5h2.4"/>'),'磁铁抓取','按住抓取范围内居民，拖动到新位置再松开。落到水上会转往适合登陆的岸边。'],
+      ['war',svgIcon('<path d="M3 13 12.5 3.5M9.5 3.5h3v3M4.5 9.5 6.5 11.5M13 13 3.5 3.5M6.5 3.5h-3v3M11.5 9.5l-2 2"/>'),'挑拨宣战','依次点击两个不同王国，立即宣战。'],
+      ['peace',svgIcon('<path d="M8 2.5c2.6 2 4.5 3.2 4.5 5.8a4.5 4.5 0 0 1-9 0C3.5 5.7 5.4 4.5 8 2.5zM8 6.5v6.5"/>'),'强制和平','点击王国，立即终止与它有关的交战和敌意。'],
+      ['revolt',svgIcon('<path d="M3.5 2.5v11M3.5 3.5h9l-2.2 3 2.2 3h-9M9.5 11.5l3 2"/>'),'策反独立','点击任意非首都分城，立即独立并向母国宣战。']
     ],
     sky:[
-      ['bless','✦','赐福疗伤','范围内居民回满生命，短时强化战斗与劳作。'],
-      ['thunder','ϟ','天雷轰击','范围内高伤、击退并点火。'],
-      ['raid','⚑','投放流寇','在可通行陆地投放一队敌对流寇。'],
-      ['rain','☂','降雨','按住拖动。熄灭火焰、复绿焦土，并滋润农田和森林。'],
-      ['animal','♞','投放野兽','在可通行陆地投放野鹿或野狼。']
+      ['bless',svgIcon('<path d="M8 2v12M2 8h12M4.3 4.3l7.4 7.4M11.7 4.3l-7.4 7.4"/>'),'赐福疗伤','范围内居民回满生命，短时强化战斗与劳作。'],
+      ['thunder',svgIcon('<path d="M9.2 1.8 4 8.6h4L6.8 14.2 12 7.4H8z"/>'),'天雷轰击','范围内高伤、击退并点火。'],
+      ['raid',svgIcon('<circle cx="8" cy="6.8" r="3.6"/><path d="M6.6 6.6h.1M9.4 6.6h.1M5.5 12.8l5-2.6M10.5 12.8l-5-2.6"/>'),'投放流寇','在可通行陆地投放一队敌对流寇。'],
+      ['rain',svgIcon('<path d="M4.5 9a2.8 2.8 0 0 1 .4-5.6 3.7 3.7 0 0 1 7 .9A2.3 2.3 0 0 1 11.7 9zM5.5 11.4l-.8 2.2M8.4 11.4l-.8 2.2M11.3 11.4l-.8 2.2"/>'),'降雨','按住拖动。熄灭火焰、复绿焦土，并滋润农田和森林。'],
+      ['animal',svgIcon('<path d="M4 12.5V8.5l2.2-2.2h3.6L12 4.2v3l1.2 1.4-1.2 1.2v2.7M6.5 10.5v2M9.5 10.5v2"/>'),'投放野兽','在可通行陆地投放野鹿或野狼。']
     ]
   };
   const toolInfo=new Map(Object.values(toolGroups).flat().map(entry=>[entry[0],entry]));
   const lawInfo=[
-    ['reproduction','自然繁衍','居民能成家并生育后代。'],
-    ['oldAge','自然老死','居民到寿命上限后会自然逝世。'],
-    ['hunger','饥饿消耗','居民消耗口粮，长期缺粮会失去生命。'],
-    ['diplomacy','自动外交与宣战','王国自行建立关系和发动战争。'],
-    ['disasters','自然流寇事件','随着文明发展，野外会出现流寇。'],
-    ['rebellion','自然叛乱','低忠诚且拥有守军的分城可筹备独立。']
+    ['文明法则',[
+      ['reproduction','自然繁衍','居民能成家并生育后代。'],
+      ['oldAge','自然老死','居民达到寿命上限后自然逝世。'],
+      ['hunger','饥饿','居民消耗粮食，长期缺粮会损失生命。'],
+      ['diplomacy','外交与战争','王国自行摩擦、结盟、宣战与和谈。'],
+      ['rebellion','城邦叛乱','低忠诚且有守军的分城可以筹备独立。'],
+      ['angryVillagers','愤怒村民','城池遇袭时成年平民也会拿起武器参战。'],
+      ['expansion','城邦扩张与殖民','允许踏勘、派遣拓荒队、建立分城以及扩张领地。'],
+      ['borderStealing','战时边界抢占','允许对交战王国的接壤地块判定抢占资格。'],
+      ['armies','常备军团','允许征兵和主动出征。关闭后在外部队返城并逐步解甲。']
+    ]],
+    ['自然与生态',[
+      ['vegetationGrowth','植被与森林生长','树林蔓延，野果与木材恢复，冷却的焦土重新长草。'],
+      ['mineralRegen','矿脉再生','石矿或铁矿存量偏低时，山岩旁会形成新矿脉。'],
+      ['fireSpread','火焰蔓延','火可以传播并烧毁地块。关闭后明火只在原地衰减。'],
+      ['erosion','海岸侵蚀','临海的空闲草地会缓慢变为沙滩。'],
+      ['animalSpawn','野生动物繁衍','野鹿与狼可自然繁衍，数量太少时有新兽群迁入。'],
+      ['peacefulMonsters','和平野兽','狼只漫游，村民和护卫也不会主动追杀狼。'],
+      ['disasters','自然灾祸','荒野偶尔发生雷暴与天火，成熟世界也会出现流寇。']
+    ]]
   ];
 
   let world=loadWorld(), speed=0, accumulator=0, lastFrame=null, lastUpdate=0, lastSave=0, toastTimer;
   let dirty=false, tool=null, tab='land', brush=1, oreKind='ore', selectedCard=null, attackPicker=null, warFirst=null;
   let animalKind='deer', audioOn=true, heardBattle=world.warClock;
-  let selected=null, following=false, hover=-1, bounds=true, space=false, drag=null, grab=null, skyEffects=[];
+  const MAP_LAYERS=[['kingdom','王国'],['city','城邦'],['diplomacy','外交'],['terrain','山河']];
+  let selected=null, following=false, hover=-1, mapLayerIndex=0, bounds=true, space=false, drag=null, grab=null, skyEffects=[];
   let modalKind='', historyFilter='all', seen=world.eventSequence??0;
   let loadNotice='';
 
@@ -200,24 +218,37 @@
     const talents=Array.isArray(card.talents)?card.talents.map(talent=>typeof talent==='string'?talent:talent?.name).filter(Boolean):[];
     const identity=[card.no,card.era,card.region,card.job,typeof card.score==='number'?'评分 '+card.score:''].filter(Boolean);
     const labels=Array.isArray(card.packTags)?card.packTags.filter(tag=>typeof tag==='string'):[];
+    const friend=S.personAt(world,unit.bestFriend), mood=unit.mood ?? 20;
+    const moodLabel=mood>=55?'欣喜':mood>=0?'平和':mood>-45?'低落':'悲伤';
+    const thought=unit.insideBuilding==null && unit.thoughtUntil>=world.tick && unit.thought ? unit.thought : S.describe(unit);
     const lifespan=world.laws.oldAge?
-      '<progress aria-label="寿命" max="'+unit.ageLimit+'" value="'+Math.min(age,unit.ageLimit)+'"></progress><p class="quiet">寿命 '+age+' / '+unit.ageLimit+' 岁</p>':
+      '<progress class="bar-life" aria-label="寿命" max="'+unit.ageLimit+'" value="'+Math.min(age,unit.ageLimit)+'"></progress><p class="quiet">寿命 '+age+' / '+unit.ageLimit+' 岁</p>':
       '<p class="quiet">寿命 '+age+' 岁 · ∞ 不老</p>';
     return '<div class="inspect-heading rank-'+rarity(card)+'"><canvas aria-hidden="true"></canvas><div><h2>'+esc(card.name)+'</h2><p><strong>'+S.cardRank(card)+
       '</strong> · '+esc(K.office(world,unit))+(unit.legend?' · '+esc(unit.legend):'')+'</p></div></div>'+
-      (kingdom?'<button type="button" data-camp="'+kingdom.id+'">⚑ '+esc(K.name(world,camp.tribe))+'国</button>':'')+
-      '<div class="quiet">'+esc(S.describe(unit))+' · 击杀 '+num(unit.kills)+' · 子女 '+children+'</div>'+
+      (kingdom?'<button type="button" data-camp="'+kingdom.id+'"><span style="color:'+V.tribeColor(camp.tribe,world)+'">'+flagSvg+'</span>'+esc(K.name(world,camp.tribe))+'国</button>':'')+
+      '<div class="quiet" style="margin-top:.35rem">'+esc(S.describe(unit))+' · Lv.'+num(unit.level)+' · '+(unit.level===12?'满级':num(unit.xp)+' / '+K.xpToNext(unit.level)+' XP')+' · 击杀 '+num(unit.kills)+' · 子女 '+children+'</div>'+
       (honors.length?'<div class="title-badges">'+honors.map(title=>'<span>'+esc(title)+'</span>').join('')+'</div>':'')+
+      '<section class="inspect-section"><p>专职岗位 '+esc(K.office(world,unit)==='平民' ? S.jobs[unit.job] ?? '—' : '—')+
+      ' · 心情 '+moodLabel+' '+(mood>0?'+':'')+num(mood)+'</p><p>心念 '+esc(thought)+'</p>'+
+      '<p>挚友 '+(friend?.alive?'<button type="button" data-person="'+friend.id+'">'+esc(friend.card.name)+'</button>':'—')+'</p></section>'+
+      '<section class="inspect-section"><p>氏族 '+esc(world.clans[unit.clan]?.name??'—')+'</p>'+
+      [['武器','weapon'],['护甲','armor']].map(([label,slot])=>{
+        const item=unit.gear[slot];
+        return '<p>'+label+' '+(item?esc(item.name)+' · '+K.materials[item.material]+' · '+item.quality+
+          ' · 战力 '+item.power+' · 击杀 '+item.kills+
+          (item.origin?' · 原主 '+esc(item.origin.name)+' · 持有履历 '+esc(item.owners.map(owner=>owner.name).join(' → ')):''):'—')+'</p>';
+      }).join('')+'</section>'+
       '<section class="inspect-section">'+lifespan+'</section>'+
       '<section class="inspect-section"><h3>此时的愿望</h3><p>'+esc(card.wish)+'</p>'+
       (identity.length?'<p class="quiet">'+esc(identity.join(' · '))+'</p>':'')+(labels.length?'<p class="quiet">'+esc(labels.join(' · '))+'</p>':'')+'</section>'+
-      '<div class="inspect-section"><progress aria-label="生命" max="'+unit.maxHp+'" value="'+Math.max(0,unit.hp)+'"></progress>'+
+      '<div class="inspect-section"><progress class="bar-hp" aria-label="生命" max="'+unit.maxHp+'" value="'+Math.max(0,unit.hp)+'"></progress>'+
       '<p class="quiet">生命 '+num(unit.hp)+' / '+unit.maxHp+(unit.blessedUntil>world.tick?' · 赐福中':'')+'</p>'+
       stats(S.stats.map((name,i)=>[name,Number(unit.attrs[i].toFixed(1))]))+'</div>'+
       '<section class="inspect-section"><h3>天赋与性格</h3><p>'+esc([...new Set([...card.skills,...talents,...abilities.map(item=>item.name)])].join('、')||'无特殊天赋')+'</p><p class="quiet">'+esc(card.temper.join('、')||'未显现')+'</p></section>'+
       (lineage?'<section class="inspect-section"><h3>'+esc(lineage.name)+'</h3><p>'+esc(lineage.text)+'</p><button type="button" data-person="'+unit.lineage.founder+'">'+esc(unit.lineage.name)+'</button> · 第 '+unit.lineage.generation+' 代</section>':'')+
       (story&&story.source?'<section class="inspect-section"><a href="'+esc(story.source)+'" target="_blank" rel="noopener noreferrer">历史名士资料</a></section>':'')+
-      '<div class="inspect-actions"><button type="button" data-inspect="favorite" aria-pressed="'+Boolean(unit.favorite)+'">'+(unit.favorite?'★ 已星标':'☆ 星标')+'</button>'+
+      '<div class="inspect-actions"><button type="button" data-inspect="favorite" aria-pressed="'+Boolean(unit.favorite)+'">'+starSvg(Boolean(unit.favorite))+(unit.favorite?'已星标':'星标')+'</button>'+
       (unit.alive?'<button type="button" data-inspect="follow" aria-pressed="'+following+'">跟随</button><button type="button" data-inspect="attack" aria-pressed="'+(attackPicker===unit.id)+'">下令攻击</button>'+
       (unit.attackTarget?'<button type="button" data-inspect="retreat">撤回指令</button>':''):'')+'</div>';
   }
@@ -228,19 +259,28 @@
     const army=camp.army, captain=S.personAt(world,army?.captain), kingdom=K.name(world,camp.tribe);
     const relations=S.diplomacyReport(world).filter(item=>item.names.includes(kingdom));
     const buildings=new Map();
-    for(const house of camp.buildings)buildings.set(house.type,1+(buildings.get(house.type)??0));
+    for(const building of camp.buildings){
+      const level=['hall','house','windmill','watchtower'].includes(building.type)?' '+(building.tier??1)+' 级':'';
+      const label=(S.structures[building.type]?.name??building.type)+level;
+      buildings.set(label,1+(buildings.get(label)??0));
+    }
+    const food=Object.entries({berries:'浆果',wheat:'小麦',bread:'面包',meat:'鲜肉',fish:'鲜鱼'})
+      .map(([key,label])=>[label,num(camp.foods?.[key]??0)]);
     const heading=camp.formed?kingdom+'国':camp.name+'营地';
-    return '<div class="inspect-heading"><span class="king-flag" style="color:'+V.tribeColor(camp.tribe)+'" aria-hidden="true">⚑</span><div><h2>'+esc(heading)+'</h2><p>'+
+    const allegiance=K.loyalty(world,camp);
+    return '<div class="inspect-heading"><span class="king-flag" style="color:'+V.tribeColor(camp.tribe,world)+'" aria-hidden="true">'+flagSvg+'</span><div><h2>'+esc(heading)+'</h2><p>'+
       (capital===camp?'首都 · ':esc(camp.name)+' · ')+(tribe?.level?'部落 '+tribe.level+' 级':'')+'</p></div></div>'+
       (leader?'<button type="button" data-person="'+leader.id+'">'+(capital===camp?'国王':'城主')+' · '+esc(leader.card.name)+'</button>':'')+
       stats([['居民',residents.length],['床位',S.beds(world,camp)],['军团',army?(army.soldiers.length+' / '+army.max):'0'],['领地 Zone',count],
-        ['忠诚度',camp.loyalty],['管辖上限',tribe?.maxCities??2],
+        ['忠诚度',allegiance.total],['管辖上限',tribe?.maxCities??2],
         ['粮／木',num(camp.store.food)+' / '+num(camp.store.wood)],['石／铁',num(camp.store.stone)+' / '+num(camp.store.iron)]])+
+      '<section class="inspect-section"><progress class="bar-loyalty" aria-label="忠诚度" max="100" value="'+Math.max(0,Math.min(100,allegiance.total))+'"></progress><p class="quiet">城邦忠诚度 '+num(allegiance.total)+' / 100</p><p class="quiet">'+Object.entries(allegiance.factors).filter(([,value])=>value).map(([label,value])=>esc(label)+' '+(value>0?'+':'')+value).join(' · ')+'</p></section>'+
       (captain?'<section class="inspect-section"><h3>军团将领</h3><button type="button" data-person="'+captain.id+'">'+esc(captain.card.name)+'</button>'+
         '<p class="quiet">'+esc(K.TACTICS[army.tactic]?.name??'整军列阵')+' · '+
         ({patrol:'巡逻',muster:'集结',march:'行军',defend:'回防',escort:'护卫施工',besiege:'攻城',boarding:'登船',sailing:'远征',return:'返营'}[army.stage]??'待命')+'</p></section>':'')+
-      (camp.capture>0?'<section class="inspect-section"><h3>城池争夺</h3><p>'+num(camp.capture)+'%'+(camp.captureLocked?' · 塔防锁定':'')+'</p></section>':'')+
-      '<section class="inspect-section"><h3>建筑</h3><p>'+esc([...buildings].map(([id,n])=>(S.structures[id]?.name??id)+' ×'+n).join(' · ')||'营地仍在建立')+'</p>'+
+      (camp.capture>0?'<section class="inspect-section"><h3>城池争夺</h3><progress class="bar-capture" aria-label="占领进度" max="100" value="'+Math.min(100,num(camp.capture))+'"></progress><p class="quiet">'+num(camp.capture)+'%'+(camp.captureLocked?' · 塔防锁定':'')+'</p></section>':'')+
+      '<section class="inspect-section"><h3>口粮库存</h3>'+stats(food)+'</section>'+
+      '<section class="inspect-section"><h3>建筑</h3><p>'+esc([...buildings].map(([label,n])=>label+' ×'+n).join(' · ')||'营地仍在建立')+'</p>'+
       (camp.project?'<p class="quiet">在建 '+esc(S.structures[camp.project.type]?.name)+'</p>':'')+'</section>'+
       '<section class="inspect-section"><h3>外交</h3>'+ (relations.length?relations.map(item=>'<p>'+esc(item.names.join('／'))+' · '+esc(item.status)+'</p>').join(''):'<p class="quiet">暂无外交往来</p>')+'</section>';
   }
@@ -249,8 +289,11 @@
     modalKind=kind;$('dialog-title').textContent=title;$('dialog-body').innerHTML=body;if(!modal.open)modal.showModal();
   }
   function showLaws(){
-    dialog('laws','世界法则',lawInfo.map(([key,label,info])=>'<label class="law-row"><span><b>'+label+'</b><small>'+info+'</small></span>'+
-      '<input type="checkbox" data-law="'+key+'" '+(world.laws[key]?'checked':'')+'></label>').join(''));
+    const sections=lawInfo.map(([heading,items])=>'<fieldset class="law-group"><legend>'+heading+'</legend>'+
+      items.map(([key,label,info])=>'<label class="law-row"><span><b>'+label+'</b><small>'+info+'</small></span>'+
+        '<input type="checkbox" data-law="'+key+'" '+(world.laws[key]?'checked':'')+'></label>').join('')+'</fieldset>');
+    dialog('laws','世界法则','<div class="law-groups">'+sections.join('')+'</div>'+
+      '<div class="law-actions"><button type="button" data-law-reset>恢复默认法则</button></div>');
   }
   function showHistory(filter=historyFilter){
     historyFilter=filter;
@@ -265,7 +308,7 @@
   function showRealms(){
     const rows=K.overview(world);
     dialog('realms','诸侯总览',rows.length?'<div class="realm-table"><table><thead><tr><th>王国</th><th>国王</th><th>城池</th><th>人口</th><th>兵力</th><th>外交</th></tr></thead><tbody>'+
-      rows.map(realm=>'<tr><td><button type="button" data-realm="'+realm.capital+'"><span style="color:'+V.tribeColor(realm.id)+'">⚑</span> '+esc(realm.name)+'国</button></td>'+
+      rows.map(realm=>'<tr><td><button type="button" data-realm="'+realm.capital+'"><span style="color:'+V.tribeColor(realm.id,world)+'">'+flagSvg+'</span>'+esc(realm.name)+'国</button></td>'+
         '<td>'+esc(realm.king?.card.name??'王位空缺')+'</td><td>'+realm.cities+'</td><td>'+realm.population+'</td><td>'+realm.soldiers+'</td><td>'+
         esc([realm.wars.length?'交战 '+realm.wars.join('、'):'',realm.allies.length?'结盟 '+realm.allies.join('、'):''].filter(Boolean).join(' · ')||'和平')+'</td></tr>').join('')+
         '</tbody></table></div>':'<p>山河尚未建立王国。</p>');
@@ -428,7 +471,13 @@
       drag={ kind:'paint',pointer:event.pointerId,seen:new Set() };paint(p);
     }else if(tool==='magnet'&&p>=0){
       const cells=new Set(B.brush(p,brush)), ids=world.units.filter(unit=>unit.alive&&!unit.embarked&&cells.has(unit.p)).map(unit=>unit.id);
-      if(ids.length){grab={ origin:p,ids,...view.atScreen(point.x,point.y) };drag={kind:'magnet',pointer:event.pointerId};}
+      if(ids.length){
+        for(const id of ids){
+          const unit=S.personAt(world,id);
+          if(unit.insideBuilding!=null)S.settlementSim.interrupt(world,unit);
+        }
+        grab={ origin:p,ids,...view.atScreen(point.x,point.y) };drag={kind:'magnet',pointer:event.pointerId};
+      }
       else toast('画笔内没有居民。');
     }else drag={kind:'click',pointer:event.pointerId};
   });
@@ -510,8 +559,15 @@
       dirty=true;renderHand();$('hand').scrollLeft=$('hand').scrollWidth;toast(cards.map(card=>S.cardRank(card)+' '+card.name).join('、'));
     }
   });
+  function updateTerritoryButton(){
+    const [layer,label]=MAP_LAYERS[mapLayerIndex];
+    bounds=layer!=='terrain';
+    $('territory').setAttribute('aria-pressed',String(bounds));
+    $('territory-label').textContent=label;
+  }
   $('territory').addEventListener('click',()=>{
-    bounds=!bounds;$('territory').setAttribute('aria-pressed',String(bounds));$('territory-label').textContent=bounds?'领地':'山河';
+    mapLayerIndex=(mapLayerIndex+1)%MAP_LAYERS.length;
+    updateTerritoryButton();
   });
   $('laws').addEventListener('click',showLaws);$('history').addEventListener('click',()=>showHistory());
   $('realms').addEventListener('click',showRealms);
@@ -546,7 +602,7 @@
   });
   $('dialog-body').addEventListener('change',async event=>{
     const input=event.target;
-    if(input.dataset.law){B.setLaw(world,input.dataset.law,input.checked);dirty=true;save();}
+    if(input.dataset.law){B.setLaw(world,input.dataset.law,input.checked);dirty=true;save();renderTotals();}
     if(input.id==='import-file'&&input.files?.[0]){
       try{replaceWorld(S.restore(await input.files[0].text()));toast('已导入世界。');}
       catch{toast('存档不兼容，当前世界已保留。');}
@@ -558,6 +614,12 @@
     if(button.dataset.realm){
       const camp=S.reportCamp(world,Number(button.dataset.realm));
       if(camp){modal.close();clearTool();view.focus(camp.p);openInspector('camp',camp.id);}
+      return;
+    }
+    if(Object.hasOwn(button.dataset,'lawReset')){
+      for(const [key,value] of Object.entries(S.DEFAULT_LAWS))B.setLaw(world,key,value);
+      dirty=true;save();showLaws();renderTotals();
+      $('dialog-body').querySelector('[data-law-reset]')?.focus();
       return;
     }
     if(button.dataset.historyFilter){showHistory(button.dataset.historyFilter);return;}
@@ -594,7 +656,7 @@
     skyEffects=skyEffects.filter(item=>now-item.at<(item.type==='rain'?780:540)).slice(-28);
     const activeBrush=hover>=0&&(tool&&!['war','peace','revolt','raid'].includes(tool)||selectedCard!=null) ?
       B.brush(hover,selectedCard!=null?1:brush):[];
-    view.render({now,speed,accumulator,hover,selected,following,showBounds:bounds,selectedCard,attackPicker,activeBrush,grab,skyEffects});
+    view.render({now,speed,accumulator,hover,selected,following,showBounds:bounds,mapLayer:MAP_LAYERS[mapLayerIndex][0],selectedCard,attackPicker,activeBrush,grab,skyEffects});
     requestAnimationFrame(frame);
   }
   window.addEventListener('pagehide',()=>{if(dirty)save();});
@@ -604,7 +666,7 @@
     sound.setEnabled(audioOn);$('sound').setAttribute('aria-pressed',String(audioOn));
   }
   try{audioOn=localStorage.getItem(SOUND_PREF)!=='off';}catch{}
-  updateSound();
+  updateSound();updateTerritoryButton();
   view.setWorld(world);changeSpeed(world.tick===0?1:0);setTools();renderTotals();renderHand();updateHint();checkLegacy();
   requestAnimationFrame(frame);
 })(globalThis);

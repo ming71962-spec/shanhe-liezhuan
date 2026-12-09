@@ -1,34 +1,47 @@
 (function (root) {
   'use strict';
 
+  const {Math,Number,Object,Array,Map,Set}=root;
+
   const S = root.Shanhe, W = S.settlementSim;
-  const { STEP, WEAPONS, distance, gapTo, calculateDamage } = root.ShanheCombat;
+  const { STEP, WEAPONS, distance, gapTo, calculateDamage, combatProfile } = root.ShanheCombat;
   const { AbilityCombatSim, DEFENSES, eliteCard } = root.ShanheBattleAbilities;
   const PULSES = 12, INTERVAL = STEP * PULSES;
   const viewByWorld = new WeakMap(), routesByWorld = new WeakMap();
-  const point = p => ({ x:S.xOf(p) + .5,y:S.yOf(p) + .5 });
+  const actorProfiles = new WeakMap();
+  const ordersByWorld=new WeakMap(), spatialByWorld=new WeakMap(), siegeByWorld=new WeakMap(), alertByWorld=new WeakMap();
+  const KING_PEACE_TASKS=new Set(['gather','haul','farm','build','assistBuild','pickup','repair','craft','forge','forgeHaul','equip','returnTool','helpWood','hunt','fish','scout','reportSurvey','claim_land']);
+  const ENGAGE_RANGE = 12, DISENGAGE_RANGE = 16;
+  const RETREAT_TRIGGER = .35, RETREAT_RECOVER = .65;
+  function underSiege(world, campId) {
+    const entry = siegeByWorld.get(world);
+    return Boolean(entry && entry.tick === world.tick && entry.camps.has(campId));
+  }
+  const noUnits = [];
+  const tileCenters = Array.from({length:S.WIDTH*S.HEIGHT},(_,p) => ({ x:S.xOf(p) + .5,y:S.yOf(p) + .5 }));
+  const point = p => tileCenters[p];
   const tileOf = unit => S.index(Math.floor(unit.x),Math.floor(unit.y));
-  const gridKey = unit => Math.floor(unit.y / 6) * S.WIDTH + Math.floor(unit.x / 6);
-  const crowdKey = unit => Math.floor(unit.y / 2) * S.WIDTH + Math.floor(unit.x / 2);
-  const transient = ['x','y','vx','vy','knockX','knockY','moveX','moveY','motion','stride','facing','stun',
-    'attackCooldown','actionCooldown','windupAt','stamina','hitAt','abilityReady'];
+  const gridStride=Math.ceil(S.WIDTH/6)+4, crowdStride=Math.ceil(S.WIDTH/2)+2;
+  const gridKey = unit => (Math.floor(unit.y / 6)+2)*gridStride+Math.floor(unit.x / 6)+2;
+  const crowdKey = unit => (Math.floor(unit.y / 2)+1)*crowdStride+Math.floor(unit.x / 2)+1;
   const raiderCard = (level,i) => {
-    const step = Math.floor(level / 3);
-    return { name:i === 0 ? '流寇头目' : '流寇', tier:i === 0 ? 2 : 1, base:[5+step,5+step,5+i%3,4,3,6+step], skills:[], temper:['好战'] };
+    const step = Math.min(2, Math.floor(level / 5));
+    if (i === 0) return { name:'流寇头目', tier:1, base:[5+step,5+step,5,4,3,5+step], skills:[], temper:['好战'] };
+    return { name:'流寇', tier:0, base:[4+(i%2),4+(i%2),4+(i%3),3,3,4+(i%2)], skills:[], temper:['好战'] };
   };
 
   function manualBattle(world, source, target) {
-    return Boolean(source?.alive && target?.alive && !source.embarked && !target.embarked && !source.quarrel && !target.quarrel && !source.trip && !target.trip &&
+    return Boolean(source?.alive && target?.alive && S.ageOf(world,source)>=18 && S.ageOf(world,target)>=18 && !source.embarked && !target.embarked && !source.quarrel && !target.quarrel && !source.trip && !target.trip &&
       !source.guard && !target.guard && (source.legend || target.legend || (source.camp && target.camp &&
         S.reportCamp(world,source.camp)?.tribe !== S.reportCamp(world,target.camp)?.tribe)));
   }
 
   function marchFlow(world, to) {
     let flows = routesByWorld.get(world);
-    if (!flows || flows.revision !== world.map.revision) routesByWorld.set(world,flows = { revision:world.map.revision,paths:new Map() });
+    if (!flows || flows.revision !== W.traversalRevision(world.map)) routesByWorld.set(world,flows = { revision:W.traversalRevision(world.map),paths:new Map() });
     let flow = flows.paths.get(to);
     if (!flow) {
-      flow = W.routes(world.map,to).previous;
+      flow = W.landRoute(world,to).previous;
       if (flows.paths.size >= 24) flows.paths.delete(flows.paths.keys().next().value);
       flows.paths.set(to,flow);
     }
@@ -42,7 +55,13 @@
         if (!raid.camp || !S.members(world,{ id:raid.camp }).length) raid.camp = raidTarget(world,raid.p)?.id ?? null;
         return true;
       }
-      W.log(world,'威胁',raid.people.some(person => person.hp > 0) ? '流寇撤离了这一带。' : '一支流寇已被击溃。',raid.p);
+      const survivors=raid.people.some(person=>person.hp>0);
+      if(!survivors){
+        const where=raid.people.find(person=>person.hp===0)?.p ?? raid.p;
+        for(const unit of world.units)if(unit.alive && unit.camp===raid.camp && unit.militia && S.distance(unit.p,where)<=12)
+          W.moodEvent(world,unit,15,'击退了流寇','happy');
+      }
+      W.log(world,'威胁',survivors?'流寇撤离了这一带。':'一支流寇已被击溃。',raid.p);
       return false;
     });
     if (!world.laws.disasters || world.level < 4) return;
@@ -59,7 +78,10 @@
       world.camps.every(camp => S.distance(camp.p,p) > 8) && world.map.tiles[p] !== S.T.ford);
     if (!sites.length) return;
     const p = sites[Math.floor(S.hash(world.seed + day * 327) * sites.length)];
-    spawnRaid(world,p,target,Math.min(10,2 + Math.floor(world.level / 1.7)),false);
+    const pop = S.members(world, target).length;
+    const guards = S.members(world, target).filter(u => u.militia).length;
+    const count = Math.max(2, Math.min(5, 1 + Math.floor(pop / 8) + (guards >= 3 ? 1 : 0)));
+    spawnRaid(world,p,target,count,false);
   }
 
   function raidTarget(world,p) {
@@ -75,7 +97,7 @@
     world.nextRaidId = id;
     const people = Array.from({ length:count },(_,i) => {
       const card = raiderCard(world.level,i);
-      const hp = 68 + card.base[1] * (i === 0 ? 9 : 4);
+      const hp = i === 0 ? 110 + Math.min(15, Math.floor(world.level / 2) * 3) : 85 + (i % 4) * 5;
       return { key:`r:${id}:${i}`, p, card, hp, maxHp:hp };
     });
     const raid = { id,p,camp:target?.id ?? null,ends:day+16,breakthrough:day+(manual?0:2),people };
@@ -84,14 +106,20 @@
     return raid;
   }
 
-  function engagements(world) {
-    const day = S.dayOf(world), enemies = new Map(), missions = new Map(), manuals = new Map();
-    const byCamp = new Map();
-    for (const unit of world.units) if (unit.alive && !unit.embarked) {
-      if (!byCamp.has(unit.camp)) byCamp.set(unit.camp,[]);
-      byCamp.get(unit.camp).push(unit);
+  function engagements(world,escaping,alive,relations) {
+    const day=S.dayOf(world);
+    let frame=ordersByWorld.get(world);
+    if (!frame) {
+      frame={enemies:new Map(),missions:new Map(),manuals:new Map(),byCamp:new Map(),camps:new Map(),
+        warTribes:new Set(),activeTribes:new Set(),threats:new Map()};
+      ordersByWorld.set(world,frame);
     }
-    const camps = new Map(world.camps.map(camp => [camp.id,camp]));
+    const {enemies,missions,manuals,byCamp,camps,warTribes,activeTribes,threats}=frame;
+    for (const buffer of Object.values(frame)) buffer.clear();
+    for (const [id,people] of S.membersByCamp(world)) {
+      byCamp.set(id,people.some(unit=>unit.embarked) ? people.filter(unit=>!unit.embarked) : people);
+    }
+    for (const camp of world.camps) camps.set(camp.id,camp);
     const link = (a,b) => {
       if (!enemies.has(a)) enemies.set(a,new Set());
       if (!enemies.has(b)) enemies.set(b,new Set());
@@ -99,19 +127,127 @@
       enemies.get(b).add(a);
     };
     const K=root.ShanheKingdoms;
-    for (const pair of Object.values(world.relations)) if(K.war(pair))link(...pair.tribes);
-    K.armyOrders(world,missions,byCamp);
-    const raids = world.raids.filter(raid => day >= raid.breakthrough && camps.has(raid.camp));
+    for (const pair of relations) if(K.war(pair)) {
+      link(...pair.tribes);
+      warTribes.add(pair.tribes[0]);
+      warTribes.add(pair.tribes[1]);
+    }
+    K.armyOrders(world,missions,byCamp,enemies);
+    const raids = world.raids.filter(raid => day >= raid.breakthrough && raid.people.some(person => person.hp > 0));
+    for (const camp of camps.values()) if (camp.formed) activeTribes.add(camp.tribe);
     for (const raid of raids) {
-      const camp = camps.get(raid.camp);
-      link(camp.tribe,-raid.id);
-      for (const unit of byCamp.get(camp.id) ?? []) if (!missions.has(unit.id) && (unit.militia || unit.legend) && !unit.trip && !unit.guard && !unit.quarrel && unit.hp >= unit.maxHp * .38) {
-        missions.set(unit.id,{ goal:camp.p,camp,assault:false });
+      for (const tribe of activeTribes) link(tribe,-raid.id);
+    }
+    for (const raid of raids) for (const person of raid.people) if(person.hp>0) {
+      if(!threats.has(-raid.id)) threats.set(-raid.id,[]);
+      threats.get(-raid.id).push({person,raid});
+    }
+    for(const person of alive) if(!person.embarked && person.militia){
+      const camp=camps.get(person.camp);
+      if(!camp || escaping.has(person.id) || S.ageOf(world,person)<18)continue;
+      if(!threats.has(camp.tribe))threats.set(camp.tribe,[]);
+      threats.get(camp.tribe).push({person});
+    }
+    const zoneAt = root.ShanheSandbox.zoneAt;
+    const prevActors = world.warState?.actors ?? null;
+    const prevAlert = alertByWorld.get(world);
+    const nextAlert = new Set();
+    let siegeEntry = siegeByWorld.get(world);
+    if (!siegeEntry) { siegeEntry = { tick: world.tick, camps: new Set() }; siegeByWorld.set(world, siegeEntry); }
+    siegeEntry.tick = world.tick;
+    siegeEntry.camps.clear();
+    for(const camp of camps.values()){
+      if(!camp.formed)continue;
+      const underCapture=(camp.capture ?? 0)>0;
+      const rivals=enemies.get(camp.tribe);
+      if(!rivals && !underCapture)continue;
+      const wasAlert = Boolean(prevAlert?.has(camp.id) || underCapture);
+      const alertRadius = underCapture ? 18 : wasAlert ? DISENGAGE_RANGE : ENGAGE_RANGE;
+      const raidIntruders=[], warIntruders=[];
+      if(rivals) for(const faction of rivals){
+        const list=threats.get(faction);
+        if(!list)continue;
+        for(const entry of list){
+          const inZone=world.zoneCamps[zoneAt(entry.person.p)]===camp.id;
+          const dist=S.distance(camp.p,entry.person.p);
+          if(entry.raid){
+            if(inZone || dist<=alertRadius || entry.raid.camp===camp.id && dist<=18) raidIntruders.push(entry);
+          }else if(inZone || dist<=alertRadius){
+            warIntruders.push(entry);
+          }
+        }
+      }
+      if(!raidIntruders.length && !warIntruders.length && !underCapture)continue;
+      nextAlert.add(camp.id);
+      const locals=byCamp.get(camp.id) ?? [];
+      const closeWar=warIntruders.filter(({person})=>S.distance(person.p,camp.p)<=(wasAlert?10:8));
+      const warInside=closeWar.length>0;
+      const kingCrisis=warInside || underCapture;
+      if(kingCrisis) siegeEntry.camps.add(camp.id);
+      const raidUrgent=raidIntruders.some(({person})=>world.zoneCamps[zoneAt(person.p)]===camp.id || S.distance(person.p,camp.p)<=14);
+      const sanctuary=camp.buildings.find(b=>b.type==='capital' || b.type==='hall')?.p ??
+        camp.buildings.find(b=>b.type==='bonfire')?.p ?? camp.p;
+      const rallyPoint=camp.buildings.find(b=>b.type==='bonfire')?.p ?? camp.p;
+      for(const unit of locals){
+        if(escaping.has(unit.id) || unit.trip || unit.guard || unit.quarrel || unit.expeditionBoat)continue;
+        const age=S.ageOf(world,unit), ruler=camp.leader===unit.id;
+        const savedActor = prevActors?.['p:' + unit.id];
+        const retreatingNow = unit.task?.type === 'withdraw' || Boolean(savedActor?.retreat);
+        const healthyAdult = age >= 18 && (retreatingNow ? unit.hp >= unit.maxHp * RETREAT_RECOVER : unit.hp >= unit.maxHp * RETREAT_TRIGGER);
+        if(ruler && kingCrisis){
+          if(unit.task && KING_PEACE_TASKS.has(unit.task.type)) W.interrupt(world,unit);
+          if(healthyAdult){
+            let targetEnemy=null, bestDist=Infinity;
+            const kingRange = savedActor ? DISENGAGE_RANGE : 14;
+            for(const entry of [...warIntruders,...raidIntruders]){
+              const d=Math.min(S.distance(entry.person.p,unit.p),S.distance(entry.person.p,camp.p));
+              if(d<=kingRange && d<bestDist){bestDist=d;targetEnemy=entry;}
+            }
+            missions.set(unit.id,{goal:targetEnemy?targetEnemy.person.p:rallyPoint,camp,assault:false,intercept:true});
+          }else{
+            if(unit.task?.type!=='withdraw' || unit.task.target!==sanctuary){
+              W.interrupt(world,unit);
+              W.order(world,unit,'withdraw',sanctuary);
+            }
+          }
+          continue;
+        }
+        if(raidIntruders.length){
+          let nearestRaid=null, bestDist=Infinity;
+          for(const entry of raidIntruders){
+            const d=S.distance(entry.person.p,unit.p);
+            if(d<bestDist){bestDist=d;nearestRaid=entry;}
+          }
+          if(healthyAdult && (raidUrgent || unit.militia || ruler)){
+            missions.set(unit.id,{goal:nearestRaid.person.p,camp,assault:false,intercept:true});
+            continue;
+          }
+          if(!healthyAdult && nearestRaid && bestDist<=8 && !unit.attackTarget){
+            W.flee(world,unit,nearestRaid.person.p);
+            continue;
+          }
+        }
+        if(warIntruders.length){
+          const unitRange = savedActor ? DISENGAGE_RANGE : ENGAGE_RANGE;
+          let nearestWar = null, bestWarDist = Infinity;
+          for (const entry of warIntruders) {
+            const d = S.distance(entry.person.p, unit.p);
+            if (d < bestWarDist) { bestWarDist = d; nearestWar = entry; }
+          }
+          const nearWar=closeWar.find(({person})=>S.distance(person.p,unit.p)<=8);
+          if(healthyAdult && !ruler && ((unit.militia && (S.distance(unit.p,camp.p)<=15 || bestWarDist<=unitRange)) || world.laws.angryVillagers && !unit.militia && bestWarDist<=unitRange)){
+            const enemy=nearWar ?? nearestWar ?? warIntruders[0];
+            missions.set(unit.id,{goal:enemy.person.p,camp,assault:false,intercept:true});
+          }else if(nearWar && !unit.militia && !ruler && !unit.attackTarget){
+            W.flee(world,unit,nearWar.person.p);
+          }
+        }
       }
     }
-    for (const unit of world.units) if (unit.alive && !unit.embarked && unit.attackTarget) {
+    alertByWorld.set(world, nextAlert);
+    for (const unit of alive) if (!unit.embarked && unit.attackTarget) {
       const target = S.personAt(world,unit.attackTarget);
-      if (!manualBattle(world,unit,target)) continue;
+      if (escaping.has(unit.id) || escaping.has(target?.id) || !manualBattle(world,unit,target)) continue;
       const a = `p:${unit.id}`, b = `p:${target.id}`;
       if (!manuals.has(a)) manuals.set(a,new Set());
       if (!manuals.has(b)) manuals.set(b,new Set());
@@ -119,7 +255,27 @@
       missions.set(unit.id,{ goal:target.p,camp:camps.get(unit.camp),assault:true });
       if (!missions.has(target.id)) missions.set(target.id,{ goal:unit.p,camp:camps.get(target.camp),assault:false });
     }
-    return { enemies, missions, manuals, camps, raids };
+    for(const id of escaping) missions.delete(id);
+    return { enemies, missions, manuals, camps, raids, warTribes };
+  }
+
+  function clearCells(cells,nearby,active) {
+    for (const key of active) {
+      cells[key].length=0;
+      nearby[key].length=0;
+    }
+    active.length=0;
+  }
+
+  function battleSpace(world) {
+    let space=spatialByWorld.get(world);
+    if (!space) {
+      space={grid:[],crowd:[],nearby:[],crowds:[],activeCells:[],activeCrowds:[]};
+      spatialByWorld.set(world,space);
+    }
+    clearCells(space.grid,space.nearby,space.activeCells);
+    clearCells(space.crowd,space.crowds,space.activeCrowds);
+    return space;
   }
 
   class WorldBattle extends AbilityCombatSim {
@@ -130,18 +286,44 @@
       this.elapsed = world.warClock;
       this.index = new Map();
       this.auras = [];
+      this.liveAuras = [];
+      this.roster = {teams:this.teams,living:[]};
+      this.separationForce = [0,0];
+      Object.assign(this,battleSpace(world));
+      this.campModifiers = new Map();
+      this.arrowRoster = [];
+      this.flows = new Map();
       this.tick = 0;
       this.result = null;
     }
 
     updateResult() { this.result = null; }
 
+    flow(destination) {
+      let flow=this.flows.get(destination);
+      if (!flow) {
+        flow=marchFlow(this.world,destination);
+        this.flows.set(destination,flow);
+      }
+      return flow;
+    }
+
     actor(key,person,faction,move,role) {
       const start = point(person.p);
       const model = this.world.warState?.actors[key];
-      const card = person.attrs ? { ...person.card, base:person.attrs } : person.card;
-      const unit = this.addUnit(card,0,start.x,start.y);
-      Object.assign(unit,model,{ key, person, faction, move, role, hp:person.hp,maxHp:person.maxHp,
+      const base = person.attrs ?? person.card.base;
+      let cached = actorProfiles.get(person);
+      if (!cached || cached.source !== person.card || base.some((value,i) => value !== cached.base[i])) {
+        const card = person.attrs ? { ...person.card, base } : person.card;
+        cached = { source:person.card, card, base:base.slice(), profile:combatProfile(card) };
+        actorProfiles.set(person,cached);
+      }
+      const { card, profile } = cached;
+      const unit = this.addUnit(card,0,start.x,start.y,profile);
+      Object.assign(unit,model,{ key, person, faction, move, role, homeCamp:person.camp, hp:person.hp,maxHp:person.maxHp,
+        facing:model?.facing ?? (person.facing === -1 ? -1 : 1),
+        retreat:Boolean(model?.retreat || person.task?.type==='withdraw'),
+        wasEngaged:Boolean(model?.wasEngaged),
         beforeX:model?.x ?? start.x,beforeY:model?.y ?? start.y, abilities:person.legend ? card.abilities : [],
         abilityReady:model?.abilityReady ?? person.abilityReady ?? {}, windupDuration:unit.weapon === 'hammer' ? .25 : .16 });
       if (tileOf(unit) !== person.p && role !== 'elite') {
@@ -149,15 +331,27 @@
         [unit.beforeX,unit.beforeY] = [start.x,start.y];
       }
       const camp = move?.camp;
-      const tier = camp ? S.tribeOf(this.world,camp)?.level ?? 1 : 1;
-      const barracks = camp?.buildings.some(building => building.type === 'barracks');
+      let modifiers=this.campModifiers.get(camp);
+      if (!modifiers) {
+        modifiers={
+          tier:camp ? S.tribeOf(this.world,camp)?.level ?? 1 : 1,
+          barracks:camp?.buildings.some(building => building.type === 'barracks'),
+          palisade:camp?.buildings.some(building => building.type === 'palisade')
+        };
+        this.campModifiers.set(camp,modifiers);
+      }
+      const {tier,barracks,palisade}=modifiers;
       unit.attackSpeed *= (1 + Number(barracks) * .06)*(person.titles?.includes('regicide')?1.10:1);
       if(person.titles?.includes('veteran'))unit.maxDamage*=1.12;
       if(move?.captain && move.assault && move.tactic==='rush')unit.maxDamage*=1.12;
       if (person.blessedUntil > this.world.tick) { unit.attackSpeed *= 1.15; unit.armor += .06; }
       unit.maxDamage *= .67 * (1 + (tier - 1) * .025) * (person.lineage?.trait === 'conquest' && unit.weapon !== 'bow' ? 1.09 : 1);
       if (person.lineage?.trait === 'conquest') unit.meleeKnockbackFactor = 1.2;
-      unit.armor = Math.min(.99,unit.armor + (tier - 1) * .014 + Number(Boolean(camp?.buildings.some(building => building.type === 'palisade'))) * .035);
+      unit.armor = Math.min(.99,unit.armor + (tier - 1) * .014 + Number(Boolean(palisade)) * .035);
+      if(person.id){
+        unit.maxDamage*=1+((person.level??1)-1)*.04+(person.gear?.weapon?.power??0)*.012;
+        unit.armor=Math.min(.85,unit.armor+((person.level??1)-1)*.02+(person.gear?.armor?.power??0)*.008);
+      }
       if (person.id && S.ageOf(this.world,person) < 18) { unit.speed *= .8; unit.maxDamage *= .55; }
       this.index.set(key,unit);
       return unit;
@@ -171,6 +365,7 @@
         hp:building?.hp ?? (building ? spec.hp : camp.defenseHp ?? spec.hp), maxHp:spec.hp,
         radius:spec.radius ?? (type === 'capital' ? 1.5 : 1), armor:spec.armor,
         hitAt:building?.hitAt ?? -Infinity, ready:building?.shotAt ?? 0, card:{ name:spec.name ?? '营地主阵地' } };
+      if(type==='watchtower') Object.assign(unit,{weapon:'bow',spread:.06,maxDamage:building?.tier>=2?23:16,critChance:0,knockX:0,knockY:0});
       if (unit.hp <= 0) return;
       this.structures.push(unit);
       if (DEFENSES[type]?.aura) this.auras.push(unit);
@@ -183,19 +378,32 @@
         this.orders.manuals.get(source.caster?.key ?? source.key)?.has(target.caster?.key ?? target.key));
     }
 
-    neighborsOf(unit) { return this.crowds.get(crowdKey(unit)) ?? []; }
+    neighborsOf(unit) { return this.crowds[crowdKey(unit)] ?? noUnits; }
     opponentsOf(unit) {
       if (unit.enemySample !== this.tick) {
         unit.enemySample = this.tick;
-        unit.visibleEnemies = (this.nearby.get(gridKey(unit)) ?? []).filter(other => other.hp && this.hostile(unit,other));
+        const enemies = unit.visibleEnemies ??= [];
+        enemies.length = 0;
+        const factions = this.orders.enemies.get(unit.faction);
+        const targets = this.orders.manuals.get(unit.caster?.key ?? unit.key);
+        for (const other of factions || targets ? this.nearby[gridKey(unit)] ?? noUnits : noUnits) {
+          if (other !== unit && other.hp && (factions?.has(other.faction) || targets?.has(other.caster?.key ?? other.key))) enemies.push(other);
+        }
       }
       return unit.visibleEnemies;
     }
-    arrowTargets(living) { return [...living,...this.structures]; }
+    arrowTargets(living) {
+      const targets=this.arrowRoster;
+      targets.length=0;
+      targets.push(...living,...this.structures);
+      return targets;
+    }
 
     canMove(unit,x,y) {
       if (x < 0 || y < 0 || x >= S.WIDTH || y >= S.HEIGHT) return false;
-      return S.isWalkable(this.world.map,S.index(Math.floor(x),Math.floor(y)));
+      const map=this.world.map, p=Math.floor(y)*S.WIDTH+Math.floor(x);
+      const tile=map.tiles[p];
+      return tile!==undefined && tile!==S.T.rock && tile!==S.T.sea && tile!==S.T.shallow && !map.fire?.[p];
     }
 
     landBetween(a,b) {
@@ -205,14 +413,37 @@
     }
 
     terrainPace(unit) {
-      const tile = this.world.map.tiles[tileOf(unit)];
-      return tile === S.T.ford ? .7 : tile === S.T.forest ? .93 : 1;
+      const at=tileOf(unit), {tiles,road}=this.world.map, tile=tiles[at];
+      if (tile===S.T.ford) return .7;
+      const surface=road[at]===2?1.35:road[at]===1?1.18:1;
+      return surface*(tile===S.T.forest?.93:1);
     }
 
     closestContact(unit,enemies) {
+      if (unit.move?.hold && unit.move.leash===0 && unit.move.siege==null) return [null,Infinity];
       const bow = unit.weapon === 'bow';
-      let best = null, gap = bow ? 11 : 8;
-      for (const candidate of [...enemies,...this.structures]) {
+      const engaged = Boolean(unit.contact?.hp || unit.wasEngaged);
+      const maxGap = engaged ? DISENGAGE_RANGE : ENGAGE_RANGE;
+      let best = null, gap = maxGap;
+      if (unit.contact?.hp && this.hostile(unit, unit.contact)) {
+        const cur = unit.contact;
+        const leashOk = !(unit.move?.army && unit.move.leash < 9 && distance(cur, point(unit.move.goal)) > unit.move.leash);
+        const curGap = gapTo(unit, cur);
+        if (leashOk && curGap <= DISENGAGE_RANGE && ((bow && curGap <= WEAPONS.bow.range) || this.landBetween(unit, cur))) {
+          best = cur;
+          gap = curGap;
+        }
+      }
+      if (unit.move?.siege!=null) {
+        const tower=this.structures.find(candidate=>candidate.building?.p===unit.move.siege && candidate.hp && this.hostile(unit,candidate));
+        if (tower) {
+          const reach=gapTo(unit,tower);
+          if (reach<gap && (bow && reach<=WEAPONS.bow.range || this.landBetween(unit,tower))) return [tower,reach];
+        }
+      }
+      const buildings = unit.move?.assault ? this.structures : noUnits;
+      for (let i=0;i<enemies.length+buildings.length;i++) {
+        const candidate=i<enemies.length?enemies[i]:buildings[i-enemies.length];
         if(unit.move?.hold && unit.move.leash===0)continue;
         if(unit.move?.army && unit.move.leash<9 && distance(candidate,point(unit.move.goal))>unit.move.leash)continue;
         if (!candidate.hp || candidate.structure && (!unit.move?.assault || !this.hostile(unit,candidate))) continue;
@@ -220,6 +451,7 @@
         const dx = candidate.x - unit.x, dy = candidate.y - unit.y;
         if (dx * dx + dy * dy >= limit * limit) continue;
         const next = gapTo(unit,candidate);
+        if (best && candidate !== best && next >= gap - 1.25) continue;
         if (next >= gap || (!bow || next > WEAPONS.bow.range) && !this.landBetween(unit,candidate)) continue;
         [best,gap] = [candidate,next];
       }
@@ -232,66 +464,115 @@
       return target?.hp ? [target,gapTo(unit,target)] : [null,Infinity];
     }
 
+    standbySpot(unit, destination) {
+      const dest = point(destination);
+      const uid = unit.person?.id ?? (unit.index + 1);
+      const angle = S.hash(uid * 397 + 19) * Math.PI * 2;
+      const radius = .28 + S.hash(uid * 613 + 7) * .56;
+      const sx = dest.x + Math.cos(angle) * radius;
+      const sy = dest.y + Math.sin(angle) * radius;
+      if (this.canMove(unit, sx, sy)) return { x: sx, y: sy };
+      const spots = W.neighbors(destination).filter(p => W.safeWalk(this.world.map, p));
+      if (spots.length) return point(spots[uid % spots.length]);
+      return dest;
+    }
+
     movement(unit) {
       const target = unit.contact;
-      const captain=this.index.get('p:'+unit.move?.anchor);
+      const captain=unit.move?.anchor==null?null:this.index.get('p:'+unit.move.anchor);
       const outOfFormation=captain?.hp && distance(unit,captain)>4 && unit.move?.assault &&
         gapTo(unit,target ?? captain)>WEAPONS[unit.weapon].range;
-      if (!unit.retreat && !outOfFormation && target?.hp && this.hostile(unit,target) && (unit.weapon !== 'bow' || gapTo(unit,target) <= WEAPONS.bow.range || this.landBetween(unit,target))) {
-        return { target, goal:target, gap:gapTo(unit,target), reach:WEAPONS[unit.weapon].range * .92 };
+      if (!unit.retreat && !outOfFormation && target?.hp) {
+        const gap=gapTo(unit,target);
+        if (unit.weapon !== 'bow' || gap <= WEAPONS.bow.range || this.landBetween(unit,target)) {
+          return { target, goal:target, gap, reach:WEAPONS[unit.weapon].range * .92 };
+        }
       }
       const destination = unit.retreat ? unit.move?.camp?.p : unit.move?.goal;
       if (!Number.isInteger(destination)) return { goal:null };
-      if(unit.move?.wait && !unit.retreat)return { goal:null };
+      if (!unit.retreat && !target && distance(unit,point(destination))<=1.2) {
+        const stand = this.standbySpot(unit, destination);
+        if (distance(unit, stand) <= .35) return { goal:null };
+        return { goal:stand, reach:.3 };
+      }
       if(!unit.retreat && captain?.hp){
         const separation=distance(unit,captain);
         const spacing=unit.move?.tactic==='fortify' && unit.weapon==='bow'?2.7:1.35;
         if(separation<=spacing)return { goal:null };
         if(this.landBetween(unit,captain))return { goal:captain,reach:spacing-.2 };
-        const step=marchFlow(this.world,tileOf(captain))[tileOf(unit)];
+        const step=this.flow(tileOf(captain))[tileOf(unit)];
         if(step>=0)return { goal:point(step),reach:.17 };
       }
       const from = tileOf(unit);
-      const next = from === destination ? from : marchFlow(this.world,destination)[from];
+      let next = from === destination ? from : this.flow(destination)[from];
+      if(next>=0 && !W.safeWalk(this.world.map,next)){
+        const safe=W.routes(this.world.map,from,40,destination,W.safeWalk);
+        let step=destination;
+        if(safe.steps[step]>=0) while(safe.previous[step]>=0 && safe.previous[step]!==from) step=safe.previous[step];
+        next=safe.steps[destination]>=0?step:-1;
+      }
       return { goal:next >= 0 ? point(next) : null, reach:.17 };
+    }
+
+    refreshGrid(cells,active,radius,result,stride,field) {
+      clearCells(cells,result,active);
+      for (const unit of this.units) if (unit.hp) {
+        const key=unit[field], cell=cells[key] ??= [];
+        if (!cell.length) active.push(key);
+        cell.push(unit);
+      }
+      for (const key of active) {
+        const people=result[key] ??= [];
+        for (let y=-radius;y<=radius;y++) for (let x=-radius;x<=radius;x++) {
+          const cell=cells[key+y*stride+x];
+          if (cell?.length) people.push(...cell);
+        }
+      }
     }
 
     beginTick() {
       this.tick++;
-      const grid = new Map();
-      const crowd = new Map();
-      for (const unit of this.units) if (unit.hp) {
-        const key = gridKey(unit);
-        if (!grid.has(key)) grid.set(key,[]);
-        grid.get(key).push(unit);
-        const cell = crowdKey(unit);
-        if (!crowd.has(cell)) crowd.set(cell,[]);
-        crowd.get(cell).push(unit);
+      let moved=false,bunched=false;
+      for (const unit of this.units) {
+        const grid=unit.hp ? gridKey(unit) : -1;
+        const crowd=unit.hp ? crowdKey(unit) : -1;
+        if (unit.gridCell!==grid) { unit.gridCell=grid;moved=true; }
+        if (unit.crowdCell!==crowd) { unit.crowdCell=crowd;bunched=true; }
       }
-      const nearby = (cells,radius) => {
-        const result = new Map();
-        for (const key of cells.keys()) {
-          const people = [];
-          for (let y = -radius; y <= radius; y++) for (let x = -radius; x <= radius; x++) {
-            const cell = cells.get(key + y*S.WIDTH+x);
-            if (cell) people.push(...cell);
-          }
-          result.set(key,people);
-        }
-        return result;
-      };
-      this.nearby = nearby(grid,2);
-      this.crowds = nearby(crowd,1);
-      const auras = this.auras.filter(tower => tower.hp);
+      if (moved) this.refreshGrid(this.grid,this.activeCells,2,this.nearby,gridStride,'gridCell');
+      if (bunched) this.refreshGrid(this.crowd,this.activeCrowds,1,this.crowds,crowdStride,'crowdCell');
+      const auras = this.liveAuras;
+      auras.length = 0;
+      for (const tower of this.auras) if (tower.hp) auras.push(tower);
       for (const unit of this.units) if (unit.hp) {
         unit.speedFactor = this.auraFactor(unit,auras)*(unit.move?.pace??1);
         if (unit.person.hungry >= 2) unit.speedFactor *= .9;
-        unit.retreat = unit.role === 'resident' && unit.move?.camp && unit.hp < unit.maxHp * .34 &&
-          unit.move.camp.store.food >= 1 && !this.orders.manuals.has(unit.key);
+        const canRetreat = Boolean(unit.person.id && unit.move?.camp &&
+          this.flow(unit.move.camp.p)[tileOf(unit)] >= 0 && !this.orders.manuals.has(unit.key));
+        if (!canRetreat) {
+          unit.retreat = false;
+        } else if (unit.hp < unit.maxHp * RETREAT_TRIGGER) {
+          unit.retreat = true;
+        } else if (unit.retreat) {
+          const safeHome = S.distance(tileOf(unit), unit.move.camp.p) <= 2 && !unit.contact?.hp;
+          if (unit.hp >= unit.maxHp * RETREAT_RECOVER || safeHome) unit.retreat = false;
+        }
+        if(unit.retreat && unit.person.task?.type!=='withdraw' && !(unit.person.brainCooldowns?.withdraw>this.world.tick)){
+          (unit.person.brainCooldowns ??= {}).withdraw=this.world.tick+S.DAY;
+          W.moodEvent(this.world,unit.person,-15,'负伤回城休养','wound');
+        }
         if (this.tick === 1 || (unit.index + this.tick) % 7 === 0 || unit.contact?.hp === 0) {
           [unit.contact] = this.closestContact(unit,this.opponentsOf(unit));
         }
+        unit.wasEngaged = Boolean(unit.contact?.hp);
       }
+    }
+
+    livingRoster() {
+      const { living } = this.roster;
+      living.length = 0;
+      for (const unit of this.units) if (unit.hp) living.push(unit);
+      return this.roster;
     }
 
     canSummon(unit) { return Boolean(unit.contact?.hp); }
@@ -315,6 +596,17 @@
       return 'hit';
     }
 
+    applyDamage(source,target,damage,dx,dy,force,critical) {
+      const wasAlive=target.hp>0, person=source?.person?.id?source.person:S.personAt(this.world,source?.killerId);
+      const max=person?.maxHp;
+      super.applyDamage(source,target,damage,dx,dy,force,critical);
+      if (wasAlive && damage>0 && person?.alive) {
+        root.ShanheKingdoms.gainXP(this.world,person,4);
+        const actor=this.index.get('p:'+person.id), growth=person.maxHp-max;
+        if(actor && actor.hp>0 && growth>0){actor.maxHp+=growth;actor.hp+=growth;}
+      }
+    }
+
     damageBuilding(source,target,damage) {
       if (!target.hp) return;
       target.hp = Math.max(0,target.hp - damage);
@@ -323,10 +615,11 @@
       else target.camp.defenseHp = target.hp;
       if (target.hp) return;
       this.noteProgress(source.faction,target.faction);
-      if (target.building) target.camp.buildings = target.camp.buildings.filter(building => building !== target.building);
+      if (target.building) root.ShanheSandbox.removeBuilding(this.world,target.camp,target.building);
       if (!target.building || target.type === 'capital') {
         target.camp.defenseHp = 0;
         target.camp.rebuildAfter = S.dayOf(this.world) + 10;
+        root.ShanheKingdoms.evacuate(this.world,target.camp);
         for (const key of ['food','wood','stone']) target.camp.store[key] *= .7;
       }
       W.log(this.world,'破阵',`${target.camp.name}的${target.card.name}被摧毁。`,tileOf(target));
@@ -360,21 +653,38 @@
     const paused = new Set();
     for (const unit of battle.units) {
       const { person } = unit;
-      person.p = tileOf(unit);
+      if (person.id && person.camp!==unit.homeCamp) continue;
+      const nextTile = tileOf(unit);
+      if (person.id && S.distance(person.previous, nextTile) > 2) person.previous = nextTile;
+      person.p = nextTile;
       person.hp = unit.hp;
+      if (person.id && unit.facing) person.facing = unit.facing < 0 ? -1 : 1;
       if (unit.role === 'elite') continue;
       if (person.legend) person.abilityReady = unit.abilityReady;
       if (person.id && unit.hp) {
-        if (unit.retreat && S.distance(person.p,unit.move.camp.p) <= 1) {
-          if (person.task?.type !== 'withdraw') W.order(world,person,'withdraw',unit.move.camp.p);
+        if (unit.retreat) {
+          if (person.task?.type !== 'withdraw' && !W.withdrawBlocked?.(world,person,unit.move.camp)) {
+            W.interrupt(world,person);
+            W.order(world,person,'withdraw',person.home ?? unit.move.camp.p);
+          }
+          if (S.distance(person.p,unit.move.camp.p) > 2) paused.add(person.id);
         } else paused.add(person.id);
-        person.marching = Boolean(unit.move?.assault && !unit.contact?.hp);
+        person.marching = Boolean((unit.move?.assault || unit.move?.intercept) && !unit.contact?.hp);
         person.inCombat = Boolean(unit.contact?.hp || unit.hitAt >= battle.elapsed - 1);
       }
       if (person.attackTarget && !battle.index.get(`p:${person.attackTarget}`)?.hp && battle.orders.manuals.has(unit.key)) person.attackTarget = null;
     }
-    for (const unit of battle.units) if (unit.hp) {
-      snapshot.actors[unit.key] = Object.fromEntries(transient.map(key => [key,unit[key]]).filter(([,value]) => value != null && value !== -Infinity));
+    for (const unit of battle.units) if (unit.hp && (!unit.person.id || unit.person.camp===unit.homeCamp)) {
+      const {x,y,vx,vy,knockX,knockY,moveX,moveY,motion,stride,facing,stun,
+        attackCooldown,actionCooldown,windupAt,stamina,hitAt,abilityReady,retreat,wasEngaged}=unit;
+      const actor={x,y,vx,vy,knockX,knockY,moveX,moveY,motion,stride,facing,stun,attackCooldown,actionCooldown};
+      if (windupAt!=null) actor.windupAt=windupAt;
+      actor.stamina=stamina;
+      if (hitAt!==-Infinity && hitAt!=null) actor.hitAt=hitAt;
+      if (retreat) actor.retreat=true;
+      if (wasEngaged) actor.wasEngaged=true;
+      actor.abilityReady=abilityReady;
+      snapshot.actors[unit.key]=actor;
     }
     world.recruits = battle.units.filter(unit => unit.role === 'elite' && unit.hp).map(unit => ({ ...unit.person,
       faction:unit.faction, goal:unit.move?.goal ?? unit.person.p, owner:unit.caster?.key ?? unit.person.owner }));
@@ -382,7 +692,8 @@
       const killerId=source.person?.id ?? source.killerId;
       return { key:source.key,x:source.x,y:source.y,faction:source.faction,team:source.team,card:{ name:source.card.name },
         ...(killerId!=null?{ killerId }:{}),
-        ...(source.structure?{ structure:true }:{ weapon:source.weapon,maxDamage:source.maxDamage,critChance:source.critChance }) };
+        ...(source.structure?{structure:true}:{}),
+        ...(source.weapon?{weapon:source.weapon,maxDamage:source.maxDamage,critChance:source.critChance}:{}) };
     };
     snapshot.arrows = battle.projectiles.map(({ source,missed,...arrow }) => ({ ...arrow,source:shotSource(source),missed:[...missed].map(unit => unit.key) }));
     snapshot.shells = battle.shells.map(({ source,...shell }) => ({ ...shell,source:shotSource(source) }));
@@ -391,15 +702,32 @@
     return paused;
   }
 
-  function tick(world) {
+  function tick(world,escaping=new Set()) {
     const oldView = viewByWorld.get(world);
-    const oldEffects = oldView?.effects.filter(event => world.warClock - event.time < 1.25) ?? [];
+    const oldEffects = oldView?.effects.filter(event => world.warClock - event.time < 1.7) ?? [];
     const day = S.dayOf(world);
-    const contested = world.raids.some(raid => raid.breakthrough <= day) || Object.values(world.relations).some(root.ShanheKingdoms.war) || world.camps.some(camp=>camp.army && camp.army.stage!=='patrol') ||
-      world.units.some(unit => unit.alive && unit.attackTarget && !unit.quarrel);
-    const orders = contested ? engagements(world) : null;
+    const alive = S.aliveUnits ? S.aliveUnits(world) : world.units.filter(u => u.alive);
+    const relations = Object.values(world.relations);
+    if (world.tick%6===0 && world.boats.length && relations.some(root.ShanheKingdoms.war)) {
+      const K=root.ShanheKingdoms;
+      for (const person of alive) {
+        if (!person.militia || person.embarked || escaping.has(person.id) || S.ageOf(world,person)<18 ||
+            !W.neighbors(person.p).some(p=>S.isWater(world.map.tiles[p]))) continue;
+        const faction=S.reportCamp(world,person.camp)?.tribe;
+        const boat=world.boats.find(b=>K.enemies(world,faction,b.ownerTribe) && S.distance(person.p,b.p)<=7 &&
+          W.rockFreeThrow(world.map,person.p,b.p));
+        if (!boat || (actorProfiles.get(person)?.profile ??
+            combatProfile({...person.card,base:person.attrs})).weapon!=='bow') continue;
+        S.damageBoat(world,boat,8+person.attrs[0],person);
+      }
+    }
+    const contested = world.raids.some(raid => raid.breakthrough <= day) || relations.some(root.ShanheKingdoms.war) || world.camps.some(camp=>camp.army && camp.army.stage!=='patrol' || (camp.capture ?? 0)>0) ||
+      alive.some(unit => unit.attackTarget && !unit.quarrel);
+    if (!contested) { siegeByWorld.delete(world); alertByWorld.delete(world); }
+    const orders = contested ? engagements(world,escaping,alive,relations) : null;
     if (!orders || !orders.enemies.size && !orders.manuals.size && !orders.missions.size) {
       if (world.warState) world.warState = null;
+      if (spatialByWorld.has(world)) battleSpace(world);
       world.recruits = [];
       world.warClock += INTERVAL;
       viewByWorld.set(world,{ units:[], arrows:[], shells:[], effects:oldEffects, start:world.warClock - INTERVAL, end:world.warClock });
@@ -408,21 +736,23 @@
     const battle = new WorldBattle(world,orders);
     const newEffects = [];
     const threats = orders.raids.flatMap(raid => raid.people.filter(person => person.hp > 0).map(person => ({ person, faction:-raid.id, raid })));
-    const frontline = world.units.filter(unit => unit.alive && orders.missions.get(unit.id)?.assault);
-    for (const person of world.units) if (person.alive && !person.embarked && !person.expeditionBoat && !person.trip && !person.quarrel) {
+    const prevActors = world.warState?.actors ?? null;
+    for (const person of alive) {
+      const move = orders.missions.get(person.id);
+      if (!move || person.embarked || person.expeditionBoat || person.trip || person.quarrel || S.ageOf(world,person)<18) continue;
+      const wasActor = Boolean(prevActors?.['p:' + person.id]);
+      if (person.militia && world.map.tiles[person.p]===S.T.shallow && !person.attackTarget && !wasActor) continue;
+      if (person.task?.type==='withdraw' && person.hp<person.maxHp*RETREAT_RECOVER && !person.attackTarget && !move.intercept) continue;
+      if (person.task?.type==='extinguish' && !move.intercept) continue;
       const camp = orders.camps.get(person.camp);
+      if(camp?.leader===person.id && move.army && !person.attackTarget) continue;
       const faction = camp?.tribe ?? 0;
-      let move = orders.missions.get(person.id);
-      if (!move && orders.enemies.has(faction)) {
-        const danger = frontline.some(other => orders.enemies.get(faction).has(orders.camps.get(other.camp)?.tribe) && S.distance(other.p,person.p) < 9) ||
-          threats.some(other => orders.enemies.get(faction).has(other.faction) && S.distance(other.person.p,person.p) < 9);
-        if (danger && S.ageOf(world,person) >= 12 && !person.guard?.returning) move = { goal:camp.p,camp,assault:false };
-      }
-      if (move) battle.actor(`p:${person.id}`,person,faction,move,person.legend ? 'core' : 'resident');
+      if(person.insideBuilding!=null)W.interrupt(world,person);
+      battle.actor('p:'+person.id,person,faction,move,person.legend ? 'core' : 'resident');
     }
     for (const { person,faction,raid } of threats) {
-      const camp = orders.camps.get(raid.camp);
-      const goal = camp.buildings.find(building => building.type === 'capital')?.p ?? camp.p;
+      const camp = orders.camps.get(raid.camp) ?? raidTarget(world,person.p);
+      const goal = camp?.buildings.find(b=>b.type==='capital' || b.type==='hall' && b.tier===3)?.p ?? camp?.p ?? person.p;
       battle.actor(person.key,person,faction,{ goal,assault:true },'raider');
     }
     for (const person of world.recruits) if (person.hp && person.expires > world.warClock && (orders.enemies.has(person.faction) || orders.manuals.has(person.owner))) {
@@ -430,12 +760,17 @@
       const unit = battle.actor(person.key,person,person.faction,caster?.move ?? { goal:person.goal,assault:true },'elite');
       unit.caster = caster ?? { key:person.owner };
     }
-    for (const camp of world.camps) if (camp.formed && orders.enemies.has(camp.tribe)) {
-      if (!camp.buildings.some(building => building.type === 'capital') && (camp.rebuildAfter ?? 0) <= S.dayOf(world)) {
+    const zoneAt = root.ShanheSandbox.zoneAt;
+    for (const camp of world.camps) if (camp.formed && orders.enemies.has(camp.tribe) &&
+        (orders.warTribes.has(camp.tribe) || threats.some(({person})=>world.zoneCamps[zoneAt(person.p)]===camp.id || S.distance(camp.p,person.p)<=24))) {
+      if (W.hallTier(camp)<3 && (camp.rebuildAfter ?? 0) <= S.dayOf(world)) {
         if (camp.defenseHp === 0) camp.defenseHp = 420;
         battle.structure(camp,null,'seat');
       }
-      for (const building of camp.buildings) if (S.structures[building.type]?.hp) battle.structure(camp,building,building.type);
+      for (const building of camp.buildings) {
+        if (building.type==='hall' && building.tier===3) battle.structure(camp,building,'capital');
+        else if (S.structures[building.type]?.hp) battle.structure(camp,building,building.type);
+      }
     }
     const saved = world.warState;
     if (saved) {
@@ -452,5 +787,5 @@
     return paused;
   }
 
-  root.ShanheWorldConflict = { tick, pressureDay, spawnRaid, manualBattle, visual:world => viewByWorld.get(world) };
+  root.ShanheWorldConflict = { tick, pressureDay, spawnRaid, manualBattle, underSiege, visual:world => viewByWorld.get(world) };
 })(globalThis);

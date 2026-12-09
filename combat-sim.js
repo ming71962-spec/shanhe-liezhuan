@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
 
+  const { Math } = root;
   const STEP = 1 / 60;
   const ARENA = Object.freeze({ width: 64, height: 36, riverHalfWidth: 2, fordHalfHeight: 10 });
   const WEAPONS = Object.freeze({
@@ -18,13 +19,18 @@
     return length > 1e-8 ? [dx / length, dy / length] : fallback;
   };
 
-  function separation(a,b,radius) {
+  function separation(a,b,radius,force) {
     const dx = a.x - b.x, dy = a.y - b.y;
     if (Math.abs(dx) >= radius || Math.abs(dy) >= radius) return null;
+    if (dx*dx+dy*dy >= radius*radius) return null;
     const gap = Math.hypot(dx,dy);
     if (gap >= radius) return null;
-    const [x,y] = direction(dx,dy,[0,a.index < b.index ? -1 : 1]);
-    return [x * (radius - gap),y * (radius - gap)];
+    const x = gap > 1e-8 ? dx / gap : 0;
+    const y = gap > 1e-8 ? dy / gap : a.index < b.index ? -1 : 1;
+    force ??= [];
+    force[0] = x * (radius - gap);
+    force[1] = y * (radius - gap);
+    return force;
   }
 
   function combatProfile(card) {
@@ -92,8 +98,7 @@
       this.updateResult();
     }
 
-    addUnit(card, team, x, y) {
-      const profile = combatProfile(card);
+    addUnit(card, team, x, y, profile = combatProfile(card)) {
       const index = this.nextUnit++;
       const unit = {
         ...profile, id: `${team}:${index}`, card, team, index, x, y,
@@ -157,7 +162,8 @@
     steer(unit, { goal, target, gap, reach }, living) {
       let vx = 0, vy = 0;
       if (!unit.stun && goal) {
-        const [x, y] = direction(goal.x - unit.x, goal.y - unit.y);
+        const dx=goal.x-unit.x, dy=goal.y-unit.y, length=Math.hypot(dx,dy);
+        const x=length>1e-8?dx/length:1, y=length>1e-8?dy/length:0;
         if (Math.abs(x) > .05) unit.facing = Math.sign(x);
         const bow = unit.weapon === 'bow';
         if (target && unit.motion === 0 && !bow && gap > 3 && this.act(unit, 19)) {
@@ -165,7 +171,7 @@
         } else if (target && unit.motion === 0 && bow && unit.attackCooldown > 0 && gap < 2.8 && this.act(unit, 16)) {
           this.moveAction(unit, 'backstep', -x, -y, 8.5, .21);
         }
-        if (distance(unit, goal) > reach + (goal === target ? (target.radius ?? 0) : 0)) [vx, vy] = [x * unit.speed, y * unit.speed];
+        if (length > reach + (goal === target ? (target.radius ?? 0) : 0)) [vx, vy] = [x * unit.speed, y * unit.speed];
         if (unit.motion > 0) [vx, vy] = [unit.moveX, unit.moveY];
       } else if (!unit.stun && unit.motion > 0) {
         [vx, vy] = [unit.moveX, unit.moveY];
@@ -173,7 +179,7 @@
 
       for (const other of this.neighborsOf(unit, living)) {
         if (other === unit) continue;
-        const force = separation(unit,other,1.12);
+        const force = separation(unit,other,1.12,this.separationForce);
         if (!force) continue;
         vx += force[0] * 4.5;
         vy += force[1] * 4.5;
@@ -269,7 +275,10 @@
         const dx = arrow.dx * step, dy = arrow.dy * step;
         let hit = null, first = Infinity;
         for (const target of living) {
-          if (!target.hp || !this.hostile(arrow.source,target) || arrow.missed.has(target)) continue;
+          const radius=target.radius ?? .68;
+          if (!target.hp || Math.abs(target.x-arrow.x)>radius+Math.abs(dx) ||
+              Math.abs(target.y-arrow.y)>radius+Math.abs(dy) ||
+              !this.hostile(arrow.source,target) || arrow.missed.has(target)) continue;
           const t = contact(arrow, dx, dy, target);
           if (t < first) [hit, first] = [target, t];
         }
@@ -305,12 +314,12 @@
       if (this.result) return this.events;
       this.elapsed += STEP;
       this.beginTick();
-      const teams = this.teams.map(team => team.filter(unit => unit.hp));
-      const living = teams.flat();
+      const { teams, living } = this.livingRoster();
       for (const unit of living) {
-        for (const timer of ['attackCooldown', 'actionCooldown', 'motion', 'stun']) {
-          unit[timer] = Math.max(0, unit[timer] - STEP * (timer === 'attackCooldown' ? unit.speedFactor ?? 1 : 1));
-        }
+        unit.attackCooldown = Math.max(0, unit.attackCooldown - STEP * (unit.speedFactor ?? 1));
+        unit.actionCooldown = Math.max(0, unit.actionCooldown - STEP);
+        unit.motion = Math.max(0, unit.motion - STEP);
+        unit.stun = Math.max(0, unit.stun - STEP);
         unit.stamina = Math.min(unit.maxStamina, unit.stamina + STEP * (6 + unit.maxStamina * .06));
         this.steer(unit, this.movement(unit,teams), living);
       }
@@ -360,6 +369,11 @@
         this.projectiles = [];
       }
       return this.events;
+    }
+
+    livingRoster() {
+      const teams = this.teams.map(team => team.filter(unit => unit.hp));
+      return { teams, living:teams.flat() };
     }
   }
 

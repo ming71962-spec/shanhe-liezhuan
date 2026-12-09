@@ -118,7 +118,7 @@ test('仓库遭摧毁后损失库存、工兵归主城，补员同时受主城�
   const casualty = battle.teams[0].find(unit => unit.role === 'soldier');
   const oldFood = base.camp.store.food;
   battle.damageBuilding(attacker,base.depot,base.depot.hp);
-  assert.equal(base.camp.store.food,oldFood * .35);
+  assert.ok(Math.abs(base.camp.store.food-oldFood*.35)<1e-9);
   assert.equal(base.camp.storeAt,base.camp.p);
   battle.phase = 'war';
   battle.elapsed = 30;

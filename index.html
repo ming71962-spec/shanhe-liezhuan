@@ -32,25 +32,25 @@
         <div class="world-numbers"><time id="date"></time><span>人口 <b id="population">0</b></span><span>王国 <b id="kingdoms">0</b></span></div>
       </div>
       <div class="speed-group" aria-label="时间速度">
-        <button type="button" data-speed="0" title="暂停"><span aria-hidden="true">Ⅱ</span><span class="sr-only">暂停</span></button>
+        <button type="button" data-speed="0" title="暂停"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3" width="3" height="10" rx=".8"/><rect x="9.5" y="3" width="3" height="10" rx=".8"/></svg><span class="sr-only">暂停</span></button>
         <button type="button" data-speed="1">1×</button><button type="button" data-speed="3">3×</button>
         <button type="button" data-speed="6">6×</button><button type="button" data-speed="12">12×</button><button type="button" data-speed="20">20×</button>
       </div>
       <nav class="quick" aria-label="世界快捷功能">
-        <button type="button" id="territory" aria-pressed="true"><span aria-hidden="true">⚑</span><span id="territory-label">领地</span></button>
-        <button type="button" id="laws"><span aria-hidden="true">☷</span>法则</button>
-        <button type="button" id="history"><span aria-hidden="true">▤</span>编年史</button>
-        <button type="button" id="realms"><span aria-hidden="true">⚑</span>诸侯</button>
-        <button type="button" id="sound" aria-pressed="true"><span aria-hidden="true">♪</span>音效</button>
-        <button type="button" id="settings"><span aria-hidden="true">⚙</span>存档</button>
+        <button type="button" id="territory" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5 6 3l4 1.5L14 3v8.5L10 13l-4-1.5L2 13z"/><path d="M6 3v8.5M10 4.5V13"/></svg><span id="territory-label">王国</span></button>
+        <button type="button" id="laws"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v11M4.5 13.5h7M3 5.5h10"/><path d="M3 5.5 1.8 9.2a2 2 0 0 0 3.4 0L4 5.5M13 5.5l-1.2 3.7a2 2 0 0 0 3.4 0L14 5.5"/></svg>法则</button>
+        <button type="button" id="history"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5h8a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 2 12.5V4a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M5 6h5.5M5 8.8h5.5M5 11.4h3.5"/></svg>编年史</button>
+        <button type="button" id="realms"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12.5h11l-1-6.5-3 2.5L8 4l-1.5 4.5-3-2.5z"/></svg>诸侯</button>
+        <button type="button" id="sound" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.2h2.6L8.5 3.5v9L5.1 9.8H2.5z"/><path d="M11 5.8a3.2 3.2 0 0 1 0 4.4M12.8 4.2a5.4 5.4 0 0 1 0 7.6"/></svg>音效</button>
+        <button type="button" id="settings"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h8.2L13.5 4.8v8.7H3z"/><path d="M5.5 2.5v3.5h5V2.5M5.5 13.5V9.5h5v4"/></svg>存档</button>
       </nav>
     </header>
     <div class="ticker" id="ticker" hidden><span>快报</span><p id="ticker-text"></p></div>
-    <button type="button" id="quick-start" class="quick-start" title="在地图两端建立两个聚落，各有六名居民">双雄开局</button>
+    <button type="button" id="quick-start" class="quick-start" title="在地图两端建立两个聚落，自带初期民居农田与资源，休养生息后展开对决"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13 12.5 3.5M9.5 3.5h3v3M4.5 9.5 6.5 11.5M13 13 3.5 3.5M6.5 3.5h-3v3M11.5 9.5l-2 2"/></svg>双雄开局</button>
     <nav class="map-controls" aria-label="地图缩放">
-      <button type="button" id="zoom-in" aria-label="放大">＋</button>
-      <button type="button" id="zoom-out" aria-label="缩小">−</button>
-      <button type="button" id="zoom-fit" aria-label="查看全图">⌗</button>
+      <button type="button" id="zoom-in" aria-label="放大"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+      <button type="button" id="zoom-out" aria-label="缩小"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9"/></svg></button>
+      <button type="button" id="zoom-fit" aria-label="查看全图"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V3.5A1 1 0 0 1 3.5 2.5H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10"/></svg></button>
     </nav>
     <aside id="inspector" class="inspector" aria-label="检查器" hidden>
       <header><span id="inspector-kind"></span><button id="inspector-close" type="button" class="close-button" aria-label="关闭检查器">×</button></header>
@@ -61,11 +61,11 @@
       <footer class="toolbar" aria-label="造物主工具">
         <div class="toolbar-side">
           <div class="brush" aria-label="画笔尺寸">
-            <button type="button" data-brush="1" title="小画笔，1 格">1</button>
-            <button type="button" data-brush="3" title="中画笔，3×3 格">3</button>
-            <button type="button" data-brush="5" title="大画笔，5×5 格">5</button>
+            <button type="button" data-brush="1" title="小画笔，1 格"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="4" height="4" rx=".8"/></svg><span class="sr-only">1</span></button>
+            <button type="button" data-brush="3" title="中画笔，3×3 格"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="3.2" height="3.2" rx=".5"/><rect x="8.8" y="4" width="3.2" height="3.2" rx=".5"/><rect x="4" y="8.8" width="3.2" height="3.2" rx=".5"/><rect x="8.8" y="8.8" width="3.2" height="3.2" rx=".5"/></svg><span class="sr-only">3</span></button>
+            <button type="button" data-brush="5" title="大画笔，5×5 格"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2.5" y="2.5" width="2.8" height="2.8" rx=".4"/><rect x="6.6" y="2.5" width="2.8" height="2.8" rx=".4"/><rect x="10.7" y="2.5" width="2.8" height="2.8" rx=".4"/><rect x="2.5" y="6.6" width="2.8" height="2.8" rx=".4"/><rect x="6.6" y="6.6" width="2.8" height="2.8" rx=".4"/><rect x="10.7" y="6.6" width="2.8" height="2.8" rx=".4"/><rect x="2.5" y="10.7" width="2.8" height="2.8" rx=".4"/><rect x="6.6" y="10.7" width="2.8" height="2.8" rx=".4"/><rect x="10.7" y="10.7" width="2.8" height="2.8" rx=".4"/></svg><span class="sr-only">5</span></button>
           </div>
-          <button type="button" id="clear-tool" title="回到观察指针（Esc）">⌖ <span>观察</span></button>
+          <button type="button" id="clear-tool" title="回到观察指针（Esc）"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5 6.8 13l1.9-3.6L12.5 7.5z"/></svg><span>观察</span></button>
         </div>
         <div class="toolbar-main">
           <div class="toolbar-tabs" aria-label="工具分类">

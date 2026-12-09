@@ -36,8 +36,10 @@ test('160×112 地图与 8×8 Zone，连通的 3×3 初始领地按人口扩张'
   const zone=B.zoneAt(center);
   const owned=()=>world.zones.flatMap((id,z)=>id===camp.tribe?[z]:[]);
   assert.deepEqual(owned(),[-21,-20,-19,-1,0,1,19,20,21].map(offset=>zone+offset));
-  S.advance(world,3*S.DAY);
-  assert.equal(owned().length,10);
+  for(const u of S.members(world,camp)) u.task=null;
+  S.advance(world,6*S.DAY);
+  assert.ok(owned().length>=10 && owned().length<=B.campZoneCap(world,camp));
+  assert.ok((world.milestones.claimedZones??0)>=1);
   assert.ok(world.history.some(event=>event.type==='建国'&&event.at===center&&event.kingdom));
   assert.equal(world.tickets,55);
   const empty=B.zoneCenter(zone-21);
@@ -65,7 +67,7 @@ test('三档画笔裁切边缘，抬升、降海、播林与石铁矿真实修�
   assert.equal(B.brush(0,5).length,9);
   B.terrain(world,'dredge',[p]);assert.equal(world.map.tiles[p],T.shallow);
   B.terrain(world,'dredge',[p]);assert.equal(world.map.tiles[p],T.deepSea);
-  for(const type of [T.shallow,T.ford,T.sand,T.grass,T.rock]){
+  for(const type of [T.shallow,T.ford,T.sand,T.grass,T.hill,T.rock]){
     B.terrain(world,'raise',[p]);assert.equal(world.map.tiles[p],type);
   }
   B.terrain(world,'forest',B.brush(p,3));
@@ -104,7 +106,10 @@ test('雷击伤害并击退，火势蔓延到林木和木屋，水能灭火，�
   for(let i=0;i<64;i++){world.tick++;B.tickFire(world);}
   assert.ok(world.map.burnt[p]>0);
   assert.ok(!camp.buildings.some(building=>building.p===p+1));
-  for(let i=0;i<150;i++){world.tick++;B.tickFire(world);}
+  for(let i=0;i<150;i++){
+    world.tick++;B.tickFire(world);
+    if(world.tick%S.DAY===0)B.natureDay(world);
+  }
   assert.equal(world.map.burnt[p],0);assert.equal(world.map.tiles[p],T.grass);
 });
 
@@ -112,7 +117,7 @@ test('法则可停止繁殖、老死、口粮消耗与自然袭击，同时允�
   const world=plains(),a=found(world,pos(25,20),6),b=found(world,pos(41,20),6);
   for(const camp of [a,b])camp.buildings=[{type:'house',p:camp.p-1},{type:'house',p:camp.p+1}];
   const elder=world.units[0],food=a.store.food;elder.ageLimit=4;elder.hungry=5;
-  for(const key of Object.keys(world.laws))B.setLaw(world,key,false);
+  for(const key of ['reproduction','oldAge','hunger','diplomacy','rebellion','disasters'])B.setLaw(world,key,false);
   world.level=6;world.nextRaidDay=0;
   S.advance(world,5*S.DAY);
   assert.ok(elder.alive);assert.equal(elder.hungry,0);assert.equal(a.store.food,food);

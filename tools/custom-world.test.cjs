@@ -40,9 +40,13 @@ test('同卡共用先祖技能，宣战集结后出现真实前摇、远射、�
   const left = addCamp(world,37,3), right = addCamp(world,55,3);
   const sources = [1,6,5,7,17,18,19,20,45,46].map((key,i) => resident(world,left,key,37,36+i));
   const archer=[3,8,16,17,9,14];
-  for (let i=0;i<12;i++) resident(world,right,45+i,55,35+i,
-    i===0?{base:archer,caps:archer,tactic:'rush'}:{});
-  assert.equal(globalThis.ShanheCombat.combatProfile(S.members(world,right)[0].card).weapon,'bow');
+  const defenders=Array.from({length:12},(_,i)=>resident(world,right,45+i,55,35+i,
+    i===0?{base:archer,caps:archer,tactic:'rush'}:{}));
+  assert.equal(globalThis.ShanheCombat.combatProfile(defenders[0].card).weapon,'bow');
+  left.leader=sources.at(-1).id;
+  right.leader=defenders.at(-1).id;
+  globalThis.ShanheKingdoms.recruit(world,left);
+  globalThis.ShanheKingdoms.recruit(world,right);
   left.buildings.push({ p:S.index(42,39),type:'cannon',hp:560 },{ p:S.index(44,41),type:'frost',hp:455 });
   right.buildings.push({ p:S.index(51,41),type:'palisade',hp:290 });
   for (const unit of sources.slice(0,4)) {
@@ -51,6 +55,11 @@ test('同卡共用先祖技能，宣战集结后出现真实前摇、远射、�
   }
   assert.equal(S.provokeWar(world,left.id,right.id),null);
   assert.equal(S.diplomacyReport(world)[0].stance,'敌对');
+  for(const [unit,x,y] of [[sources[0],44,38],[sources[1],42,41],[defenders[0],48,41],[defenders[1],45,38],[defenders[2],47,42]])
+    unit.p=unit.previous=S.index(x,y);
+  assert.equal(S.commandAttack(world,sources[0].id,defenders[1].id),null);
+  assert.equal(S.commandAttack(world,sources[1].id,defenders[2].id),null);
+  assert.equal(S.commandAttack(world,defenders[0].id,sources[1].id),null);
   const types = new Set();
   let restored;
   for (let i=0;i<150;i++) {
@@ -87,22 +96,29 @@ test('成熟部落接壤时可在没有人为干预和共同采集的情况下�
 test('足员聚落主动建造英雄蓝图与军用建筑，缺粮影响派工并在恢复后可用巡逻', () => {
   const world = worldAt();
   const camp = addCamp(world,35,3);
+  camp.store.iron=15;
   for (let i=0;i<12;i++) resident(world,camp,i === 0 ? 5 : i === 1 ? 7 : 45+i,34+i%5,39+(i%3));
   camp.buildings.push({ p:S.index(32,40),type:'house' },{ p:S.index(34,38),type:'house' },
     { p:S.index(35,38),type:'house' },{ p:S.index(36,40),type:'field',crop:10 },
     { p:S.index(34,42),type:'field',crop:10 },{ p:S.index(35,42),type:'field',crop:10 },
     { p:S.index(37,40),type:'quarry' },{ p:S.index(36,42),type:'workshop' },
-    { p:S.index(37,42),type:'forge' },{ p:S.index(33,43),type:'granary' });
+    { p:S.index(37,42),type:'forge' },{ p:S.index(33,43),type:'granary' },
+    { p:S.index(34,37),type:'hall',tier:2 });
   const initial = camp.store.stone;
   let assisted = false, patrolled = false;
-  for (let i=0;i<270;i++) {
+  const defenses=['cannon','frost','barracks','watchtower','palisade'];
+  const complete=()=>defenses.every(type=>camp.buildings.some(site=>site.type===type)) &&
+    camp.buildings.some(b=>b.type==='hall' && b.tier===3);
+  for (let i=0;i<600 && !(complete() && assisted && patrolled);i++) {
     S.advance(world,1,now);
     assisted ||= world.units.some(unit => unit.task?.type === 'assistBuild');
     patrolled ||= world.units.some(unit => unit.task?.type === 'patrol');
   }
-  for (const type of ['cannon','frost','barracks','capital','palisade']) assert.ok(camp.buildings.some(site => site.type === type),type);
+  for (const type of defenses) assert.ok(camp.buildings.some(site => site.type === type),type);
+  assert.ok(camp.buildings.some(b=>b.type==='hall' && b.tier===3));
   assert.ok(camp.store.stone < initial);
   assert.ok(assisted && patrolled);
+  S.advance(world,S.DAY,now);
   assert.ok(S.members(world,camp).some(unit => unit.garrisonHp > 0));
   camp.store.food = 0;
   const shortage = S.workNeeds(world,camp);
@@ -114,8 +130,8 @@ test('部落升阶发奖只发生一次，保存后保留王国奖励和无门�
   const world = worldAt(1);
   const camp = addCamp(world,30,1);
   for (let i=0;i<6;i++) resident(world,camp,45+i,30,40);
-  camp.buildings = [{ p:S.index(29,40),type:'house' },{ p:S.index(28,40),type:'house' },
-    { p:S.index(30,41),type:'field',crop:3 },{ p:S.index(30,42),type:'field',crop:3 }];
+  camp.buildings.push({ p:S.index(29,40),type:'house',tier:2 },{ p:S.index(28,40),type:'house',tier:1 },
+    { p:S.index(30,41),type:'field',crop:3 },{ p:S.index(30,42),type:'field',crop:3 });
   camp.harvests = 2;
   const tickets = world.tickets;
   S.advance(world,S.DAY,now);

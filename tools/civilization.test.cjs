@@ -16,6 +16,8 @@ function advance(world, steps = 1) {
 function lateWorld(allied = false, options = {}) {
   const { seed = 71283, locations = [[34,35],[76,43]], minimal = true } = options;
   const world = S.create(seed);
+  world.laws.peacefulAnimals = true;
+  world.animals = [];
   const hand = S.draw(world,20,0,START).filter(card => card.tier === 0);
   for (const [x,y] of locations) {
     for (const sex of ['女','男','女','男']) {
@@ -140,7 +142,7 @@ test('孤岛的守卫携带本部落口粮并乘渡船进入争夺区', () => {
     advance(world);
     for (const unit of S.members(world,island)) {
       if (!unit.guard || unit.guard.returning) continue;
-      atSea ||= world.map.tiles[unit.p] === S.T.sea;
+      atSea ||= world.map.tiles[unit.p]===S.T.sea || world.map.tiles[unit.p]===S.T.shallow;
       arrived ||= S.treeContains(world,unit.p);
     }
   }
@@ -192,52 +194,76 @@ test('相邻势力先公开共同采集点的争夺计划，再出动军团交�
   assert.ok(K.enemies(world,camps[0].tribe,camps[1].tribe));
 });
 
-test('自然开局有可定位的林地争议，另一处投放保持和平', () => {
-  for (const [second, disputed] of [[[34,51],true], [[76,43],false]]) {
-    const world = S.create(20261206);
-    const hand = S.draw(world,30,0,START).filter(card => card.tier === 0);
-    for (const [x,y] of [[34,35],second]) {
-      for (const sex of ['女','男','女','男','女','男','女','男']) {
-        const n = hand.findIndex(card => card.sex === sex);
-        assert.notEqual(n,-1);
-        assert.ok(S.deploy(world,hand.splice(n,1)[0].id,S.index(x,y),START));
-      }
-    }
-    advance(world,6 * S.DAY);
-    const first = world.camps[0];
-    if (disputed) S.leaderOf(world,first).card.temper.push('谨慎');
-    advance(world,2 * S.DAY);
-    const event = world.events.find(item => item.type === '争议');
-    assert.equal(Boolean(event),disputed);
-    assert.equal(world.events.some(item => item.type === '开战'),false);
-    if (event) {
-      assert.ok(world.level < 3);
-      assert.ok(world.units.some(unit => unit.id === event.unit));
-      assert.ok(S.diplomacyReport(world).some(item => item.p === event.at && item.status === '林地争议'));
-      const secondCamp = world.camps[1];
-      assert.ok(Object.keys(first.workingGround).every(site => !Object.hasOwn(secondCamp.workingGround,site)));
-      assert.equal(Object.values(world.relations)[0].yielding,first.tribe);
+function forestNeighbors(separation) {
+  const world=S.create(20261206);
+  const W=S.settlementSim, R=S.RESOURCE;
+  world.map.tiles.fill(S.T.grass);
+  for (const layer of ['resource','stock','capacity']) world.map[layer].fill(0);
+  world.animals=[];
+  for (const name of Object.keys(world.laws)) world.laws[name]=name==='diplomacy';
+  const template=S.cardCatalog().find(c=>c.tier===0);
+  const camps=[34,34+separation].map(x=>W.makeCamp(world,S.index(x,35)));
+  const forests=separation<30?[S.index(40,34),S.index(42,34)]:[S.index(37,34),S.index(34+separation-3,34)];
+  const workers=camps.map((camp,i)=>{
+    camp.formed=true;
+    const lord=W.makeUnit(world,{...template,name:'领主'+i,id:world.nextCard++},camp.p,null,camp.id);
+    camp.leader=lord.id;
+    const worker=W.makeUnit(world,{...template,name:'伐木者'+i,id:world.nextCard++},forests[i],null,camp.id);
+    world.map.tiles[forests[i]]=S.T.forest;
+    world.map.resource[forests[i]]=R.wood;
+    return worker;
+  });
+  function harvest() {
+    workers.forEach((worker,i)=>{
+      if(worker.quarrel)return;
+      const at=forests[i];
+      world.map.stock[at]=20;
+      worker.p=at;worker.cargo=0;worker.cargoKind=0;
+      assert.ok(W.order(world,worker,'gather',at,{kind:R.wood}));
+      worker.task.progress=2.7;
+      W.taskTick(world,worker);
+      assert.ok(camps[i].workingGround[at]);
+    });
+    advance(world,S.DAY);
+  }
+  return {world,camps,forests,workers,harvest};
+}
+
+test('两国实际伐木记录触发林地争议，分离林地保持和平', () => {
+  for (const separation of [14,45]) {
+    const {world,camps,forests,workers,harvest}=forestNeighbors(separation);
+    S.leaderOf(world,camps[0]).card.temper=['谨慎'];
+    for(let day=0;day<6;day++)harvest();
+    const event=world.events.find(item=>item.type==='争议');
+    assert.equal(Boolean(event),separation===14);
+    assert.ok(!world.events.some(item=>item.type==='开战'));
+    if(event){
+      assert.equal(event.unit,workers[0].id);
+      assert.equal(event.at,forests[0]);
+      assert.ok(S.diplomacyReport(world).some(item=>item.p===event.at && item.status==='林地争议'));
+      assert.equal(Object.values(world.relations)[0].yielding,camps[0].tribe);
     }
   }
 });
 
-test('自然开局的采集争议引出普通人交手，存读档继续至分开或撤离', () => {
-  let world = S.create(20261206);
-  const hand = S.draw(world,30,0,START).filter(card=>card.tier===0);
-  for (const y of [35,51]) for (const sex of ['女','男','女','男','女','男','女','男']) {
-    const n = hand.findIndex(card=>card.sex===sex);
-    assert.notEqual(n,-1);
-    assert.ok(S.deploy(world,hand.splice(n,1)[0].id,S.index(34,y),START));
+test('争议林地的成年伐木者发生交手，存读档继续至分开或撤离', () => {
+  const fixture=forestNeighbors(14);
+  let {world}=fixture;
+  for(let day=0;day<5;day++)fixture.harvest();
+  assert.ok(Object.values(world.relations).some(pair=>pair.disputed));
+  for(const [i,worker] of fixture.workers.entries()){
+    worker.p=fixture.forests[i];worker.cargo=0;worker.cargoKind=0;
+    S.settlementSim.order(world,worker,'gather',worker.p,{kind:S.RESOURCE.wood});
   }
-  const winding = () => Object.values(world.quarrels[0]?.actions ?? {}).some(action=>action.strikeAt===world.tick+1);
-  for (let i=0;i<20*S.DAY && !winding();i++) advance(world);
-  const fight = world.quarrels[0];
+  const winding=()=>Object.values(world.quarrels[0]?.actions ?? {}).some(action=>action.strikeAt===world.tick+1);
+  for(let i=0;i<10 && !winding();i++)advance(world);
+  const fight=world.quarrels[0];
   assert.ok(winding());
   assert.equal(fight.exchanges,0);
-  const prior = fight.people.map(id=>S.personAt(world,id).hp);
-  world = S.restore(S.serialize(world));
-  const people = fight.people.map(id=>S.personAt(world,id));
-  for (let i=0;i<30 && !people.some((unit,j)=>unit.hp<prior[j]);i++) advance(world);
+  const prior=fight.people.map(id=>S.personAt(world,id).hp);
+  world=S.restore(S.serialize(world));
+  const people=fight.people.map(id=>S.personAt(world,id));
+  for(let i=0;i<30 && !people.some((unit,j)=>unit.hp<prior[j]);i++)advance(world);
   assert.ok(people.some((unit,j)=>unit.hp<prior[j]));
   advance(world,31);
   assert.ok(!world.quarrels.some(current=>current.started===fight.started));
@@ -298,7 +324,7 @@ test('身后无路的居民会就地招架，伤害小于正面命中', () => {
   assert.ok(hit);
 });
 
-test('手动攻击可点任意年龄的同聚落人物，实际追到并交手，取消后恢复原任务', () => {
+test('手动攻击拒绝幼童，成年同聚落人物追到并交手，取消后恢复原任务', () => {
   let world = S.create();
   const [a,b] = S.draw(world,2,0,START).map((card,i)=>S.deploy(world,card.id,S.index(34+i*3,35),START));
   assert.ok(a && b);
@@ -308,6 +334,8 @@ test('手动攻击可点任意年龄的同聚落人物，实际追到并交手�
   a.startAge=8;
   b.camp=a.camp;
   assert.match(S.commandAttack(world,a.id,a.id),/另一名/);
+  assert.match(S.commandAttack(world,a.id,b.id),/成年/);
+  a.startAge=18;
   assert.equal(S.commandAttack(world,a.id,b.id),null);
   const start=a.p;
   advance(world);
