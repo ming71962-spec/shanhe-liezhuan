@@ -106,6 +106,29 @@
     return raid;
   }
 
+  function placeArmy(world,missions) {
+    for (const camp of world.camps) {
+      const army=camp.army, stage=army?.stage;
+      if (stage!=='muster' && stage!=='defend' && stage!=='return') continue;
+      if (!army.soldiers.some(id=>missions.get(id)?.army)) continue;
+      // The muster quorum and return completion are measured from the camp itself.
+      const center=stage==='muster'?camp.p:W.militaryCenter(world,camp);
+      const land=W.landRoute(world,camp.p).steps;
+      const formation=new Set(), total=army.soldiers.length;
+      for (let i=0;i<total;i++) {
+        const id=army.soldiers[i], move=missions.get(id);
+        const slot=W.ringSlot(world,center,i,total,stage==='muster'?2:3,
+          stage==='muster'?5:stage==='return'?6:7,{formation,filter:p=>land[p]>=0 &&
+            (stage!=='return' || S.distance(camp.p,p)<=6)});
+        if (!move?.army || move.boarding || move.anchor!=null || land[S.personAt(world,id)?.p]<0) continue;
+        const goal=slot>=0?slot:stage==='return' && center!==camp.p
+          ?W.ringSlot(world,camp.p,i,total,3,6,{formation,filter:p=>land[p]>=0}):-1;
+        move.goal=goal>=0?goal:null;
+        move.slot=goal>=0;
+      }
+    }
+  }
+
   function engagements(world,escaping,alive,relations) {
     const day=S.dayOf(world);
     let frame=ordersByWorld.get(world);
@@ -133,6 +156,7 @@
       warTribes.add(pair.tribes[1]);
     }
     K.armyOrders(world,missions,byCamp,enemies);
+    placeArmy(world,missions);
     const raids = world.raids.filter(raid => day >= raid.breakthrough && raid.people.some(person => person.hp > 0));
     for (const camp of camps.values()) if (camp.formed) activeTribes.add(camp.tribe);
     for (const raid of raids) {
@@ -185,9 +209,8 @@
       const kingCrisis=warInside || underCapture;
       if(kingCrisis) siegeEntry.camps.add(camp.id);
       const raidUrgent=raidIntruders.some(({person})=>world.zoneCamps[zoneAt(person.p)]===camp.id || S.distance(person.p,camp.p)<=14);
-      const sanctuary=camp.buildings.find(b=>b.type==='capital' || b.type==='hall')?.p ??
-        camp.buildings.find(b=>b.type==='bonfire')?.p ?? camp.p;
-      const rallyPoint=camp.buildings.find(b=>b.type==='bonfire')?.p ?? camp.p;
+      const sanctuary=camp.buildings.find(b=>b.type==='capital' || b.type==='hall')?.p;
+      const rallyPoint=W.militaryCenter(world,camp);
       for(const unit of locals){
         if(escaping.has(unit.id) || unit.trip || unit.guard || unit.quarrel || unit.expeditionBoat)continue;
         const age=S.ageOf(world,unit), ruler=camp.leader===unit.id;
@@ -205,9 +228,9 @@
             }
             missions.set(unit.id,{goal:targetEnemy?targetEnemy.person.p:rallyPoint,camp,assault:false,intercept:true});
           }else{
-            if(unit.task?.type!=='withdraw' || unit.task.target!==sanctuary){
+            if(unit.task?.type!=='withdraw'){
               W.interrupt(world,unit);
-              W.order(world,unit,'withdraw',sanctuary);
+              W.orderAtCamp(world,unit,'withdraw',camp,sanctuary);
             }
           }
           continue;
@@ -488,9 +511,14 @@
           return { target, goal:target, gap, reach:WEAPONS[unit.weapon].range * .92 };
         }
       }
-      const destination = unit.retreat ? unit.move?.camp?.p : unit.move?.goal;
+      const destination = unit.retreat && unit.person.task?.type==='withdraw'
+        ? unit.person.task.target : unit.retreat ? unit.move?.camp?.p : unit.move?.goal;
       if (!Number.isInteger(destination)) return { goal:null };
-      if (!unit.retreat && !target && distance(unit,point(destination))<=1.2) {
+      if (unit.move?.slot && !unit.retreat && tileOf(unit)===destination) {
+        const stand=point(destination);
+        return distance(unit,stand)<=.28 ? {goal:null} : {goal:stand,reach:.23};
+      }
+      if (!unit.move?.slot && !unit.retreat && !target && distance(unit,point(destination))<=1.2) {
         const stand = this.standbySpot(unit, destination);
         if (distance(unit, stand) <= .35) return { goal:null };
         return { goal:stand, reach:.3 };
@@ -554,7 +582,8 @@
         } else if (unit.hp < unit.maxHp * RETREAT_TRIGGER) {
           unit.retreat = true;
         } else if (unit.retreat) {
-          const safeHome = S.distance(tileOf(unit), unit.move.camp.p) <= 2 && !unit.contact?.hp;
+          const home=unit.person.task?.type==='withdraw'?unit.person.task.target:unit.move.camp.p;
+          const safeHome = S.distance(tileOf(unit),home)<=2 && !unit.contact?.hp;
           if (unit.hp >= unit.maxHp * RETREAT_RECOVER || safeHome) unit.retreat = false;
         }
         if(unit.retreat && unit.person.task?.type!=='withdraw' && !(unit.person.brainCooldowns?.withdraw>this.world.tick)){
@@ -665,9 +694,10 @@
         if (unit.retreat) {
           if (person.task?.type !== 'withdraw' && !W.withdrawBlocked?.(world,person,unit.move.camp)) {
             W.interrupt(world,person);
-            W.order(world,person,'withdraw',person.home ?? unit.move.camp.p);
+            const camp=unit.move.camp;
+            W.orderAtCamp(world,person,'withdraw',camp,W.hasHome(world,person,camp)?person.home:null);
           }
-          if (S.distance(person.p,unit.move.camp.p) > 2) paused.add(person.id);
+          if (S.distance(person.p,person.task?.type==='withdraw'?person.task.target:unit.move.camp.p) > 2) paused.add(person.id);
         } else paused.add(person.id);
         person.marching = Boolean((unit.move?.assault || unit.move?.intercept) && !unit.contact?.hp);
         person.inCombat = Boolean(unit.contact?.hp || unit.hitAt >= battle.elapsed - 1);
