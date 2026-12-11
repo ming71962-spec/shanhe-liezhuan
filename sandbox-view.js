@@ -278,23 +278,36 @@
     ctx.restore();
   }
 
-  function drawTreeClaim(ctx,tree,color) {
-    if(!tree.open)return;
-    const x=(S.xOf(tree.p)+.5)*P,y=(S.yOf(tree.p)+.7)*P-wonderClaimOffset;
-    const {occupied,required}=S.treeReport(world);
-    pixel(ctx,x-14,y,28,4,'#342719');pixel(ctx,x-13.5,y+.5,27,3,'#d9b779');
-    pixel(ctx,x-13,y+1,26,2,'#513c26');
-    if(tree.owner){
-      pixel(ctx,x-13,y+1,26*Math.min(1,Math.max(0,occupied/required)),2,color??'#ffcf62');
-      pixel(ctx,x+16,y-2,1,8,'#f0d4a0');
-      pixel(ctx,x+17,y-2,6,4,color??'#ffcf62');
-      pixel(ctx,x+18,y-1,2,1,'#ffebb3');
-    }
-    if(Object.keys(tree.present??{}).length>1){
-      ctx.save();ctx.textAlign='center';ctx.textBaseline='bottom';ctx.font='bold 7px system-ui,sans-serif';
-      ctx.lineWidth=2;ctx.strokeStyle='#35281c';ctx.strokeText('争夺中',x,y-1);
-      ctx.fillStyle='#ffebad';ctx.fillText('争夺中',x,y-1);ctx.restore();
-    }
+  function drawTreeClaim(ctx,tree,color,xOffset,yOffset) {
+    if(!tree?.open)return null;
+    const {scale}=camera;
+    const anchorX=xOffset+(S.xOf(tree.p)+.5)*scale;
+    const anchorY=yOffset+(S.yOf(tree.p)+.7-(wonderHeight-wonderFoot)/P)*scale;
+    if(anchorX<0 || anchorX>viewport.width || anchorY<0 || anchorY>viewport.height)return null;
+    const {owner,occupied,required}=S.treeReport(world);
+    const ratio=Math.min(1,Math.max(0,occupied/required));
+    const contested=Object.keys(tree.present??{}).length>1;
+    const phase=contested?'争夺中':owner?'占领中':'待占领';
+    const caption=owner?`${phase} · ${owner} ${Math.floor(ratio*100)}%`:phase;
+    const ink=color??'#ffcf62';
+    ctx.save();
+    ctx.font='600 12px "Microsoft YaHei UI", system-ui, sans-serif';
+    const width=Math.min(220,viewport.width-12,Math.max(96,Math.ceil(ctx.measureText(caption).width)+32));
+    const height=32;
+    const x=Math.round(Math.max(6,Math.min(viewport.width-width-6,anchorX-width/2)));
+    const top=anchorY-height-7;
+    const y=Math.round(top>=8?top:Math.min(viewport.height-height-8,anchorY+scale*(wonderHeight/P)+6));
+    pixel(ctx,x,y,width,height,'#171e21ee');
+    ctx.lineWidth=1;ctx.strokeStyle=contested?'#f7ce77':'#bba06b';ctx.strokeRect(x+.5,y+.5,width-1,height-1);
+    pixel(ctx,x+8,y+6,1,13,'#f0d4a0');
+    pixel(ctx,x+9,y+6,9,6,ink);
+    pixel(ctx,x+10,y+7,3,1,'#ffebb3');
+    ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#fff1c9';
+    ctx.fillText(caption,x+24,y+12,width-31);
+    pixel(ctx,x+8,y+22,width-16,4,'#574a38');
+    if(ratio>0)pixel(ctx,x+8,y+22,(width-16)*ratio,4,ink);
+    ctx.restore();
+    return {x:x+width/2,y:y+height/2,w:width};
   }
 
   function shapeBuilding(ctx,building,color,now=0,fieldTiles=null,occupied=false) {
@@ -746,12 +759,18 @@
     }
   }
 
-  function drawResident(ctx,x,y,color,{
+  function drawResident(ctx,x,y,color,options) {
+    const px=half(x),py=half(y);
+    ctx.save();ctx.translate(x-px,y-py);
+    drawResidentSprite(ctx,px,py,color,options);
+    ctx.restore();
+  }
+
+  function drawResidentSprite(ctx,x,y,color,{
     moving=false,step=0,time=0,facing=1,child=false,flash=false,weapon=null,
     swimming=false,tool=null,workPhase=-1,cargo=null,foodKind=null,animate=true,playPhase=-1,napping=false,
     weaponSwing=0,weaponWindup=0,weaponAim=0,bodyLean=0,bodyLift=0,gait=1,shadow=true
   }={}) {
-    x=half(x);y=half(y);
     const ground=y+7.5, mid=x+4;
     const white=flash==='white', red=flash==='red';
     const skin=white?'#ffffff':red?'#e67162':'#efc598';
@@ -1773,7 +1792,6 @@
     hazards(ctx,now);
     birdLayer(ctx,now);
     cloudLayer(ctx,now,false);
-    if(wonderVisible)drawTreeClaim(ctx,wonder,claimColor);
     for(const fruit of world.fruits)if(fruit.carrier!=null && fruit.loaded && !fruit.used){
       const pose=poses.get(fruit.carrier);
       if(pose && within(Math.floor(pose.x),Math.floor(pose.y)))
@@ -1785,6 +1803,7 @@
       ctx.lineWidth=.8;ctx.strokeStyle='#fff1c3';ctx.strokeRect(x+.45,y+.45,P-.9,P-.9);
     }
     ctx.restore();
+    const claim=drawTreeClaim(ctx,wonder,claimColor,xOffset,yOffset);
     for(const unit of highlights){
       const x=xOffset+unit.x*camera.scale,y=yOffset+unit.y*camera.scale;
       const wave=unit.tier>=3&&!reducedMotion.matches?Math.sin(now/280)*1.4:0;
@@ -1797,7 +1816,7 @@
       ctx.fillStyle='#ffdf6b';ctx.fillText('★',x,top);
     }
     for(const pin of crowns)crown(ctx,Math.round(xOffset+pin.x*camera.scale),Math.round(yOffset+pin.y*camera.scale-Math.max(7,camera.scale*.57)),pin.king);
-    const used=[], labelGap=24;
+    const used=claim?[claim]:[], labelGap=24;
     // Reserve space for selected/focal labels first, then nations and settlements.
     const priority=label=>label.active?3:label.flag?2:label.keepPair?1:0;
     for (const label of labels.sort((a,b)=>priority(b)-priority(a))) {
