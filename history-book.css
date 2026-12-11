@@ -1,0 +1,39 @@
+#history-book {
+  width:min(57rem,calc(100vw - 1rem)); max-width:none; max-height:calc(100dvh - 1rem);
+  margin:auto;padding:0;border:1px solid #a38655;color:#37271b;background:#4d3825;
+  font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC",SimSun,serif;
+}
+#history-book::backdrop { background:#1d160fe0 }
+#history-book [hidden] {display:none!important}
+#history-book .history-room {min-height:min(33rem,80dvh);padding:clamp(.6rem,3vw,1.5rem);background:#6c5439 url("assets/history-book/desk.webp") center/cover}
+#history-book:has([data-book="cover"]:not([hidden])) .history-room {background:#dac9a6 url("assets/history-book/room.webp") center/cover}
+#history-book header {display:flex;align-items:center;justify-content:space-between;gap:1rem;color:#fff1cf;text-shadow:0 1px 4px #4d331a}
+#history-book header h2 {margin:0;font-size:clamp(1.6rem,5vw,2.5rem)}
+#history-book button {border:1px solid #a48450;border-radius:.25rem;color:#3a2516;background:#f2e6c9 url("assets/history-book/ivory.png") center/100% 100%;padding:.45rem .7rem;cursor:pointer;overflow-wrap:anywhere}
+#history-book button:focus-visible {outline:2px solid #e8af51;outline-offset:2px}
+#history-book button[aria-pressed="true"] {background:#872c26 url("assets/history-book/red.png") center/100% 100%;color:#fff6df}
+#history-book button:disabled {opacity:.55;cursor:default}
+#history-book .history-volumes {display:grid;gap:.45rem;margin:1rem auto .65rem;max-width:46rem;background:#f5ead7ee;border:1px solid #b09463;padding:.55rem}
+#history-book .history-volumes div {display:flex;align-items:center;flex-wrap:wrap;gap:.3rem}
+#history-book .history-volumes strong {padding:0 .3rem}
+#history-book .history-rules,#history-book .history-message,#history-book .history-delivery {margin:.55rem auto;text-align:center;background:#f3e8d5ea;padding:.25rem .5rem;max-width:40rem}
+#history-book .history-message:empty {display:none}
+#history-book .history-cover {display:block;width:min(17rem,88%);min-height:17rem;margin:.6rem auto;background:#265945 url("assets/history-book/cover.webp") center/contain no-repeat;color:white;text-shadow:0 1px 4px #1e301e;box-shadow:0 8px 21px #211a1682;transform:rotate(-1deg)}
+#history-book .history-cover:hover {transform:translateY(-2px) rotate(0)}
+#history-book [data-book="turn"] {text-align:center;perspective:900px;padding:2rem 0}
+#history-book .history-leaf {margin:0 auto 1rem;width:min(19rem,90%);height:19rem;background:#e8dbbd url("assets/history-book/page.png") center/100% 100%;transform-origin:left center;animation:shanhe-book-flip .65s ease-in-out both}
+@keyframes shanhe-book-flip {0%{transform:rotateY(-36deg)}55%{transform:rotateY(64deg)}100%{transform:rotateY(0)}}
+#history-book .history-folio {display:grid;grid-template-columns:minmax(0,1fr) 2rem;max-width:35rem;margin:.7rem auto 0}
+#history-book .history-paper {box-sizing:border-box;min-width:0;background:#f4ead3 url("assets/history-book/page.png") center/100% 100%;padding:clamp(.8rem,4vw,2rem) clamp(.8rem,6vw,3rem);overflow-wrap:anywhere}
+#history-book .history-paper h3 {margin:.3rem 0;font-size:clamp(1rem,4vw,1.6rem)}
+#history-book .history-paper::before {content:"";display:block;height:clamp(3rem,12vw,6rem);background:url("assets/history-book/scene.svg") center/cover;border:1px solid #947447}
+#history-book .history-paper p {margin:.25rem 0}
+#history-book .history-tabs {align-self:start;display:grid;gap:.35rem;padding-top:2rem}
+#history-book .history-tabs button {writing-mode:vertical-rl;min-height:3.4rem;width:2rem;padding:.25rem;background-image:url("assets/history-book/tabs.webp");background-position:right center;background-size:200% auto}
+#history-book .history-tabs button[aria-pressed="true"] {background-position:left center}
+#history-book .history-paper footer {display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.8rem}
+#history-book .history-details svg {width:min(100%,16rem);height:auto;display:block;margin:auto;fill:#423124;font-size:12px;text-anchor:middle}
+#history-book .history-grid {fill:none;stroke:#967b51;stroke-opacity:.45}
+#history-book .history-value {fill:#b67b3d55;stroke:#83551e}
+#history-book .history-gap {stroke:#83551e;stroke-dasharray:3 3}
+@media(prefers-reduced-motion:reduce) {#history-book .history-leaf {animation:none}}
