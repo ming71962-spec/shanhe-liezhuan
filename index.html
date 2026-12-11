@@ -6,9 +6,11 @@
   <meta name="description" content="塑造山河，观察王国与世代在像素沙盘中生长。">
   <title>山河列传</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="history-book.css">
   <script src="historical-cards.js" defer></script>
   <script src="arena-abilities.js" defer></script>
   <script src="world.js" defer></script>
+  <script src="history-book-data.js" defer></script>
   <script src="card-provider.js" defer></script>
   <script src="combat-sim.js" defer></script>
   <script src="arena-maps.js" defer></script>
@@ -22,6 +24,7 @@
   <script src="sandbox-audio.js" defer></script>
   <script src="world-observation.js" defer></script>
   <script src="sandbox-view.js" defer></script>
+  <script src="history-book.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -85,7 +88,7 @@
           </div>
           <div id="tool-panel" class="tool-panel"></div>
           <section id="card-panel" class="card-panel" aria-label="抽卡和手牌" hidden>
-            <div class="card-controls"><button type="button" data-draw="1">抽 1 张</button><button type="button" data-draw="5">抽 5 张</button>
+            <div class="card-controls"><button type="button" id="open-history-book">史书抽卡</button><button type="button" data-draw="1">抽 1 张</button><button type="button" data-draw="5">抽 5 张</button>
               <button type="button" data-draw="10">十连抽</button><button type="button" id="odds">概率</button><span id="hand-count"></span></div>
             <div id="hand" class="hand"></div>
           </section>
@@ -99,5 +102,35 @@
     <div id="dialog-body"></div>
   </dialog>
   <noscript>请启用 JavaScript 以打开山河列传。</noscript>
+  <dialog id="history-book" aria-label="山河列传史书" data-sound="assets/history-book/turn.wav">
+    <div class="history-room">
+      <header><h2>山河列传</h2><button type="button" data-book="close">合卷返回地图</button></header>
+      <section data-book="cover">
+        <div class="history-volumes"></div>
+        <p class="history-rules"></p>
+        <button type="button" class="history-cover" data-book="open">翻阅史书</button>
+        <p class="history-message" role="status"></p>
+      </section>
+      <section data-book="turn" hidden><div class="history-leaf"></div><button type="button" data-book="skip">跳过翻页</button></section>
+      <section data-book="result" hidden>
+        <div class="history-folio">
+          <article class="history-paper">
+            <p class="history-volume"></p>
+            <h3 class="history-name" tabindex="-1"></h3>
+            <p class="history-identity"></p>
+            <div class="history-details"></div>
+            <footer>
+              <button type="button" data-book="previous">上一张</button>
+              <button type="button" data-book="next">下一张</button>
+              <button type="button" data-book="continue">继续翻阅</button>
+              <button type="button" data-book="deploy">返回地图投放</button>
+            </footer>
+          </article>
+          <nav class="history-tabs" aria-label="人物档案"></nav>
+        </div>
+        <p class="history-delivery" role="status"></p>
+      </section>
+    </div>
+  </dialog>
 </body>
 </html>

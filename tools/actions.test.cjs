@@ -40,13 +40,13 @@ function markRest(world,unit,type='homeRest'){
   assert.equal(unit.insideBuilding,unit.home);
 }
 
-test('16 个脚本与 38 个 DOM ID，按 v13 读写屋内状态和字段默认值',()=>{
+test('18 个脚本与 40 个 DOM ID，按 v13 读写屋内状态和字段默认值',()=>{
   const html=fs.readFileSync(require.resolve('../山河列传.html'),'utf8');
   const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length,16);
+  assert.equal(scripts.length,18);
   scripts.forEach(([,code],i)=>new vm.Script(code,{filename:'inline-'+(i+1)}));
   const markup=source=>source.replace(/\r\n/g,'\n').replace(/<script>[\s\S]*?<\/script>\n/g,'');
-  assert.equal(new Set([...markup(html).matchAll(/\sid="([^"]+)"/g)].map(match=>match[1])).size,38);
+  assert.equal(new Set([...markup(html).matchAll(/\sid="([^"]+)"/g)].map(match=>match[1])).size,40);
   if(process.env.SHANHE_ACTION_BASELINE)assert.equal(markup(html),markup(fs.readFileSync(process.env.SHANHE_ACTION_BASELINE,'utf8')));
   const {world,unit}=home();
   markRest(world,unit);

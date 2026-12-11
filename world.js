@@ -279,11 +279,15 @@
     return map;
   }
 
-  function create(seed = DEFAULT_SEED, scenario = null, terrain = null) {
+  function initSystems() {
     kingdoms??=root.ShanheKingdoms;
     sandbox??=root.ShanheSandbox;
     living??=root.ShanheLiving;
     conflict??=root.ShanheWorldConflict;
+  }
+
+  function create(seed = DEFAULT_SEED, scenario = null, terrain = null) {
+    initSystems();
     const ford = scenario === 'ford' ? { p: FORD, owner: null, stage: 'neutral', trades: 0 } : null;
     const world={ seed, scenario:scenario ?? 'continent', tick: 0, randomCounter: 0, nextUnit: 1, nextCamp: 1, nextCard: 1, level: 1, tickets: 50, drawCount: 0,
       units: [], cards: [], camps: [], tribes: {}, clans:{}, nextClan:1, nextGear:1, pairs: [], events: [], expeditions: [], nextTrip: 1, ironRevealed: false, packs: [],
@@ -332,9 +336,11 @@
     return { n,r,sr:sr-plus,plus,ssr,ur };
   }
 
-  function cardRank(card) { return card.historical || card.rank === 'SR+' ? 'SR+' : tiers[card.tier]; }
+  function cardRank(card) { return card.rank === 'SR+' || card.tier === 2 && card.historical ? 'SR+' : tiers[card.tier]; }
   function cardHistory(card) {
     if (card.historical && card.history && card.source) return card;
+    const dossier=root.ShanheCardProvider?.record?.(card.key);
+    if(dossier && (dossier.biography || dossier.source)) return {history:dossier.biography,source:dossier.source};
     return historicalCards.find(item => item.key === card.historical);
   }
   function rollTier(world, weights) {
@@ -395,7 +401,7 @@
     const { key,name,tier,sex,base,caps,skills,temper,portrait,rank,history,source } = template;
     const card = { id: world.nextCard++, key, name, tier, sex, base: [...base], caps: [...caps],
       skills: [...skills], temper: [...temper], portrait: Number.isInteger(portrait) ? portrait : 0, ...kingdoms.cardFields(template) };
-    if (rank === 'SR+') Object.assign(card,{ historical: key, history, source });
+    if (rank === 'SR+' || key.startsWith('hist:')) Object.assign(card,{ historical: key, history, source });
     return tier >= 2 ? (root.ShanheAbilities?.arenaCard({ ...card, abilities: template.abilities, archetype: template.archetype }) ?? card) : card;
   }
 
@@ -423,7 +429,7 @@
     return cachedCatalog;
   }
 
-  function receiveCards(world, amount) {
+  function receiveCards(world, amount, prefer) {
     const result = [];
     const rates = rarityFor();
     const catalog = cardCatalog();
@@ -432,7 +438,9 @@
     for (let i = 0; i < amount; i++) {
       const tier = rollTier(world,rates);
       const special = tier === 2 ? availableHistorical(world,catalog) : [];
-      const candidates = special.length && random(world) < PLUS_SHARE ? special : ordinary[tier];
+      const pool = special.length && random(world) < PLUS_SHARE ? special : ordinary[tier];
+      const preferred = typeof prefer==='function' ? pool.filter(prefer) : [];
+      const candidates = preferred.length ? preferred : pool;
       const card = materializeCard(world,candidates[Math.floor(random(world) * candidates.length)]);
       world.drawCount++;
       world.cards.push(card);
@@ -441,8 +449,8 @@
     return result;
   }
 
-  function draw(world, count = 1, profileTickets = 0) {
-    const drawn = receiveCards(world, Math.min(count, world.tickets + profileTickets));
+  function draw(world, count = 1, profileTickets = 0, prefer) {
+    const drawn = receiveCards(world, Math.min(count, world.tickets + profileTickets), prefer);
     world.tickets = Math.max(0, world.tickets - drawn.length);
     return drawn;
   }
@@ -5076,6 +5084,7 @@
   }
 
   function restore(json) {
+    initSystems();
     const { version,width,height,state,map:stored } = JSON.parse(json);
     const size = WIDTH * HEIGHT;
     if (version>=12 && stored && typeof stored==='object') {

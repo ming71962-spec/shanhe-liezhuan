@@ -110,7 +110,8 @@
       if(loadNotice && old && !localStorage.getItem(STORAGE+'-backup'))localStorage.setItem(STORAGE+'-backup',old);
       localStorage.setItem(STORAGE,S.serialize(world));dirty=false;
       if(manual)toast('世界已保存在此浏览器。');
-    }catch{if(manual)toast('浏览器暂时无法写入存档。可用导出保留进度。');}
+      return true;
+    }catch{if(manual)toast('浏览器暂时无法写入存档。可用导出保留进度。');return false;}
   }
   function changeSpeed(rate){
     speed=rate;accumulator=0;lastFrame=null;
@@ -578,7 +579,7 @@
   document.addEventListener('keydown',event=>{
     if(!event.repeat)sound.unlock();
     const key=event.key.toLowerCase();
-    if(modal.open)return;
+    if(modal.open || $('history-book').open)return;
     if(key==='escape'){clearTool();closeInspector();return;}
     if(event.target.matches?.('input,select,textarea') || key===' '&&event.target.matches?.('button'))return;
     const deltas={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
@@ -613,12 +614,16 @@
     const button=event.target.closest('[data-card]');if(!button)return;
     const key=Number(button.dataset.card), next=selectedCard===key?null:key;clearTool();selectedCard=next;setTools();updateHint();
   });
+  const historyBook=root.ShanheHistoryBook?.mount($('history-book'),{
+    world:()=>world, save, renderHand, soundEnabled:()=>audioOn,
+    deploy(card) {
+      if(!world.cards.some(item=>item.id===card.id)) return;
+      clearTool(); selectedCard=card.id; setTools(); markHand(); updateHint(); canvas.focus();
+    },
+  });
+  $('open-history-book')?.addEventListener('click',()=>historyBook?.open(1));
   for(const button of document.querySelectorAll('[data-draw]'))button.addEventListener('click',()=>{
-    const cards=S.draw(world,Number(button.dataset.draw));
-    if(cards.length){
-      sound.play(cards.some(card=>card.tier>=3||S.cardRank(card)==='SR+')?'rare':'draw');
-      dirty=true;renderHand();$('hand').scrollLeft=$('hand').scrollWidth;toast(cards.map(card=>S.cardRank(card)+' '+card.name).join('、'));
-    }
+    historyBook?.open(Number(button.dataset.draw));
   });
   function updateTerritoryButton(){
     const [layer,label]=MAP_LAYERS[mapLayerIndex];
@@ -773,5 +778,6 @@
   try{audioOn=localStorage.getItem(SOUND_PREF)!=='off';}catch{}
   updateSound();updateTerritoryButton();
   view.setWorld(world);changeSpeed(world.tick===0?1:0);setTools();renderTotals();renderHand();updateHint();checkLegacy();
+  historyBook?.recover();
   requestAnimationFrame(frame);
 })(globalThis);
