@@ -46,17 +46,21 @@ function settlement(world,at,count) {
   return camp;
 }
 
-test('单文件 16 个脚本可解析，保留 38 个静态 DOM id，v13 往返及旧字段迁移',()=>{
+test('单文件 18 个脚本可解析，保留 40 个静态 DOM id，v13 往返及旧字段迁移',()=>{
   const file=path.join(__dirname,'..','山河列传.html');
   const html=readFileSync(file,'utf8').replace(/\r\n/g,'\n');
   const scripts=[...html.matchAll(/<script>\n([\s\S]*?)\n<\/script>/g)];
-  assert.equal(scripts.length,16);
+  assert.equal(scripts.length,18);
   scripts.forEach(([,code],i)=>new vm.Script(code,{filename:'inline-'+(i+1)}));
   const shell=text=>text.replace(/<script>\n[\s\S]*?\n<\/script>\n/g,'');
-  assert.equal(new Set([...shell(html).matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])).size,38);
+  assert.equal(new Set([...shell(html).matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])).size,40);
   const index=readFileSync(path.join(__dirname,'..','index.html'),'utf8').replace(/\r\n/g,'\n');
   const style=readFileSync(path.join(__dirname,'..','style.css'),'utf8').replace(/\r\n/g,'\n');
-  assert.equal(shell(html),index.replace(/  <script src="[^"]+" defer><\/script>\n/g,'')
+  assert.match(html,/data:audio\/wav;base64,/);
+  assert.match(html,/#history-book \{/);
+  const reconstructed=shell(html).replace(/  <style>\n#history-book \{[\s\S]*?<\/style>/,'  <link rel="stylesheet" href="history-book.css">')
+    .replace(/data-sound="data:audio\/wav;base64,[^"]+"/,'data-sound="assets/history-book/turn.wav"');
+  assert.equal(reconstructed,index.replace(/  <script src="[^"]+" defer><\/script>\n/g,'')
     .replace('  <link rel="stylesheet" href="style.css">',()=> '  <style>\n'+style+'\n  </style>'));
   if(process.env.SHANHE_M26_BASELINE) assert.equal(shell(html),shell(readFileSync(process.env.SHANHE_M26_BASELINE,'utf8').replace(/\r\n/g,'\n')));
   const world=empty(),camp=settlement(world,p(40,36),4),[unit,friend]=S.members(world,camp);

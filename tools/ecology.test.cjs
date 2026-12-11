@@ -51,15 +51,15 @@ function town(world,pos,population=12){
   return camp;
 }
 
-test('16 个脚本语法和 38 个 DOM ID，16 个法则可经 v13 保存及补齐',()=>{
+test('18 个脚本语法和 40 个 DOM ID，16 个法则可经 v13 保存及补齐',()=>{
   const html=fs.readFileSync(require.resolve('../山河列传.html'),'utf8');
   const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length,16);
+  assert.equal(scripts.length,18);
   scripts.forEach(([,code],i)=>new vm.Script(code,{filename:'inline-'+(i+1)}));
   function shell(source){return source.replace(/\r\n/g,'\n').replace(/<script>[\s\S]*?<\/script>\n/g,'').replace(/<style>[\s\S]*?<\/style>/,'');}
   const staticHTML=shell(html), ids=[...staticHTML.matchAll(/\sid="([^"]+)"/g)].map(match=>match[1]);
-  assert.equal(ids.length,38);
-  assert.equal(new Set(ids).size,38);
+  assert.equal(ids.length,40);
+  assert.equal(new Set(ids).size,40);
   if(process.env.SHANHE_ECOLOGY_BASELINE){
     assert.equal(staticHTML,shell(fs.readFileSync(process.env.SHANHE_ECOLOGY_BASELINE,'utf8')));
   }
