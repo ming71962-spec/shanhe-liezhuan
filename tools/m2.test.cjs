@@ -226,7 +226,7 @@ test('无陆路拓荒点时，4–6 名拓荒者乘船建立同国分城',()=>{
   assert.ok(world.history.some(event=>event.type==='拓荒'&&event.message.includes('跨海登陆')));
 });
 
-test('新版卡兼容、战功称号只触发一次、黄金树报告与版本 12 校验',()=>{
+test('新版卡兼容、战功称号只触发一次、黄金树报告与版本 13 校验',()=>{
   const world=field(),a=city(world,27,37,3),b=city(world,54,37,7);
   const killer=newCitizen(world,a,27,38,{ no:'GLOBAL-7',score:98,era:'测试时代',region:'江畔',job:'将军',
     wish:'渡海远行',tactic:'flank',talents:[{name:'巧手'}],packTags:['史诗'] });
@@ -248,15 +248,17 @@ test('新版卡兼容、战功称号只触发一次、黄金树报告与版本 1
   world.tree={p:a.p,zone:[a.p],round:1,open:false,nextAt:world.tick+16,present:{}};
   assert.equal(S.treeReport(world).next,2);
   const saved=S.serialize(world);
-  assert.equal(JSON.parse(saved).version,12);
+  assert.equal(JSON.parse(saved).version,13);
   assert.deepEqual(S.personAt(S.restore(saved),killer.id).titles,killer.titles);
   assert.throws(()=>S.restore(JSON.stringify({...JSON.parse(saved),version:8})),/不匹配/);
 });
 
 
-test('单文件存档入口保存、导出版本 12、导入替换、拒绝旧文件并支持新建',async()=>{
+test('单文件存档入口保存、导出版本 13、导入替换、拒绝旧文件并支持新建',async()=>{
   const fs=require('node:fs'),vm=require('node:vm');
-  const app=fs.readFileSync(require.resolve('../game.js'),'utf8');
+  const html=fs.readFileSync(require.resolve('../山河列传.html'),'utf8');
+  const app=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+  require('../world-observation.js');
   const initial=field(true);
   city(initial,34,35,10);
   const key='shanhe-liezhuan-v10';
@@ -272,7 +274,7 @@ test('单文件存档入口保存、导出版本 12、导入替换、拒绝旧�
   const element=id=>{if(!elements.has(id))elements.set(id,makeNode(id));return elements.get(id);};
   const doc=makeNode('document');doc.getElementById=element;doc.createElement=makeNode;doc.body=makeNode('body');
   const context={
-    Shanhe:S,ShanheKingdoms:K,ShanheSandbox:B,ShanheLiving:globalThis.ShanheLiving,
+    Shanhe:S,ShanheKingdoms:K,ShanheSandbox:B,ShanheLiving:globalThis.ShanheLiving,ShanheObservation:globalThis.ShanheObservation,
     ShanheAudio:{create:()=>({setEnabled(){},play(){},unlock(){}})},
     ShanheView:{create:()=>({setWorld(world){observed=world;},resize(){}})},
     window:makeNode('window'),document:doc,localStorage:{getItem:key=>storage.get(key),setItem:(key,val)=>storage.set(key,val)},
@@ -298,7 +300,7 @@ test('单文件存档入口保存、导出版本 12、导入替换、拒绝旧�
   action({settings:'export'});
   assert.equal(download,'山河列传-'+initial.seed+'.json');
   const exported=await blob.text();
-  assert.equal(JSON.parse(exported).version,12);
+  assert.equal(JSON.parse(exported).version,13);
   action({confirmSeed:'341',shape:'continent'});
   assert.equal(observed.seed,341);
   assert.equal(JSON.parse(storage.get(key)).state.scenario,'continent');

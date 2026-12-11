@@ -40,21 +40,21 @@ function markRest(world,unit,type='homeRest'){
   assert.equal(unit.insideBuilding,unit.home);
 }
 
-test('16 个脚本与 34 个 DOM ID，按 v12 读写屋内状态和字段默认值',()=>{
+test('16 个脚本与 38 个 DOM ID，按 v13 读写屋内状态和字段默认值',()=>{
   const html=fs.readFileSync(require.resolve('../山河列传.html'),'utf8');
   const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length,16);
   scripts.forEach(([,code],i)=>new vm.Script(code,{filename:'inline-'+(i+1)}));
   const markup=source=>source.replace(/\r\n/g,'\n').replace(/<script>[\s\S]*?<\/script>\n/g,'');
-  assert.equal(new Set([...markup(html).matchAll(/\sid="([^"]+)"/g)].map(match=>match[1])).size,34);
+  assert.equal(new Set([...markup(html).matchAll(/\sid="([^"]+)"/g)].map(match=>match[1])).size,38);
   if(process.env.SHANHE_ACTION_BASELINE)assert.equal(markup(html),markup(fs.readFileSync(process.env.SHANHE_ACTION_BASELINE,'utf8')));
   const {world,unit}=home();
   markRest(world,unit);
   const json=S.serialize(world), legacy=JSON.parse(json);
-  assert.equal(legacy.version,12);
+  assert.equal(legacy.version,13);
   assert.equal(S.serialize(S.restore(json)),json);
   legacy.version=10;
-  for(const layer of ['tiles','resource','capacity','stock','road','fire','burnt'])
+  for(const layer of ['tiles','resource','capacity','stock','road','fire','burnt','treeStage'])
     legacy.map[layer]=world.map[layer]?Array.from(world.map[layer]):null;
   legacy.state.history=JSON.parse(JSON.stringify(world.history));
   for(const name of ['insideBuilding','facing','priorTile'])delete legacy.state.units[0][name];
@@ -73,8 +73,10 @@ test('进屋 1,200 tick，点火、拆屋、磁铁、遇敌和死亡立即退出
     for(const unit of world.units)if(unit.insideBuilding!=null){
       assert.ok(unit.alive && !unit.embarked);
       assert.equal(unit.p,unit.insideBuilding);
-      assert.equal(unit.home,unit.insideBuilding);
-      assert.ok(S.reportCamp(world,unit.camp)?.buildings.some(building=>building.p===unit.insideBuilding));
+      const building=S.reportCamp(world,unit.camp)?.buildings.find(site=>site.p===unit.insideBuilding);
+      assert.ok(building);
+      if(unit.task?.type==='craft')assert.equal(building.type,'workshop');
+      else assert.equal(unit.home,unit.insideBuilding);
       inside++;
     }
   }
@@ -193,9 +195,10 @@ function canvasView(world){
   const view=context.ShanheView.create(make(true));
   view.setWorld(world);
   view.camera.scale=7;
+  let now=375;
   return {view,calls,render(opts={}){
     calls.length=0;
-    view.render({now:375,speed:1,accumulator:300,showBounds:false,hover:-1,attackPicker:null,skyEffects:[],...opts});
+    view.render({now:now+=1000/60,speed:1,accumulator:300,showBounds:false,hover:-1,attackPicker:null,skyEffects:[],...opts});
     return calls;
   }};
 }
@@ -205,56 +208,73 @@ test('Canvas 在 7× 绘制工具、货包、水花、屋内窗光和过弯；�
   markRest(world,unit);
   const preview=canvasView(world), colors=()=>new Set(preview.calls.map(item=>item[0]));
   preview.render();
-  assert.ok(colors().has('#ffd886') && colors().has('#dce2df'));
-  assert.ok(!colors().has('#efc79a'),'屋内不可绘制可见人体');
+  assert.ok(colors().has('#ffc779') && colors().has('#333f47'));
+  assert.ok(!colors().has('#efc598'),'屋内不可绘制可见人体');
   const {view}=preview;
   const screenX=450+(S.xOf(building.p)+.5-view.camera.x)*7, screenY=320+(S.yOf(building.p)+.5-view.camera.y)*7;
   assert.equal(view.pick(screenX,screenY)?.id,unit.id);
   W.interrupt(world,unit);
   const poses=[
-    [{type:'gather',kind:R.wood},'#f3eee0'],
-    [{type:'gather',kind:R.stone},'#e1eced'],
-    [{type:'gather',kind:R.food,field:true},'#dbe0b3'],
-    [{type:'repair'},'#e6b57c'],
-    [{type:'extinguish'},'#287cb0'],
-    [{type:'hunt'},'#bb8250']
+    [{type:'gather',kind:R.wood},'#4c5e60'],
+    [{type:'gather',kind:R.stone},'#8eafb6'],
+    [{type:'gather',kind:R.food,field:true},'#91aaa6'],
+    [{type:'repair'},'#7b858a'],
+    [{type:'extinguish'},'#377da0'],
+    [{type:'hunt'},'#f1c78d']
   ];
   for(const [task,ink] of poses){
     unit.task={target:unit.p,path:[],cursor:0,progress:0,...task};
     preview.render();
     assert.ok(colors().has(ink),task.kind || task.type);
   }
-  for(const [cargoKind,ink] of [[R.food,'#de735c'],[R.wood,'#e1aa68'],[R.stone,'#d8e2d7'],[R.iron,'#db8c6e']]){
+  for(const [cargoKind,ink] of [[R.food,'#d77a66'],[R.wood,'#dfb47a'],[R.stone,'#d6e3d6'],[R.iron,'#d5ecee']]){
     unit.cargo=4;unit.cargoKind=cargoKind;
     preview.render();
     assert.ok(colors().has(ink),cargoKind);
   }
   unit.cargo=0;
-  unit.previous=p(43,40);
-  unit.priorTile=p(42,40);
-  unit.p=p(44,40);
-  unit.task={type:'wander',path:[p(44,41)],cursor:0,target:p(44,41),progress:0};
-  preview.render();
-  const shadow=preview.calls.find(call=>call[0]==='ellipse' && call[3]>1);
-  assert.ok(shadow[2]<(40*8+7.25),'转弯切线参与插值');
-  const hopping=preview.calls.find(call=>call[0]==='#efc79a');
-  preview.render({speed:0});
-  const grounded=preview.calls.find(call=>call[0]==='#efc79a');
-  assert.ok(hopping[2]<grounded[2]-1);
+  unit.attrs[2]=12;
+  unit.p=unit.previous=p(43,40);
+  assert.ok(W.order(world,unit,'wander',p(44,43)));
+  unit.task.path=[p(44,40),p(44,41),p(44,42),p(44,43)];
+  const tracking={following:true,selected:{kind:'unit',id:unit.id}};
+  preview.render({...tracking,speed:0});
+  world.tick++;W.taskTick(world,unit);
+  assert.equal(unit.p,p(44,40));
+  const samples=[],lift=[];
+  for(let frame=0;frame<36;frame++){
+    preview.render({...tracking,accumulator:frame*600/36});
+    samples.push({x:view.camera.x,y:view.camera.y});
+    const head=preview.calls.find(call=>call[0]==='#efc598');
+    const feet=preview.calls.find(call=>call[0]==='ellipse' && call[3]===2.5 && call[4]===.5);
+    assert.ok(head && feet);
+    lift.push(feet[2]-head[2]);
+  }
+  assert.ok(Math.max(...lift)-Math.min(...lift)>.25,'步态使身体相对地面起伏');
+  assert.ok(samples.some((now,i)=>i>0 && now.x<44.5 && now.x>44.05 &&
+    now.x-samples[i-1].x>.002 && now.y-samples[i-1].y>.002),'未到格心即开始弧线转弯');
+  assert.ok(samples.slice(6).every((now,i)=>Math.hypot(now.x-samples[i+5].x,now.y-samples[i+5].y)>.002),
+    '转弯过程持续位移');
+  unit.p=unit.previous=p(44,40);
+  W.interrupt(world,unit);
+  view.setWorld(world);
+  view.focus(unit.p,false);view.camera.scale=7;
   for(const water of [T.ford,T.shallow]){
     world.map.tiles[unit.p]=water;
     preview.render({accumulator:420});
-    assert.ok(preview.calls.some(call=>call[0]==='stroke' && call[1]==='#dbf5faac'));
-    assert.ok(colors().has('#eefbff'),'游泳时绘制白色水花');
-    assert.ok(!colors().has('#473b2f'),'涉水隐藏双腿');
+    assert.ok(colors().has('#a2dcea') && colors().has('#b9eaf2'),'身体两侧绘制游泳水纹');
+    assert.ok(colors().has('#e4faff'),'游泳时绘制白色水花');
+    assert.ok(!colors().has('#43382e'),'涉水隐藏双腿');
   }
   world.map.tiles[unit.p]=T.grass;
   unit.facing=-1;
   unit.previous=p(44,39);
   unit.priorTile=p(44,38);
-  preview.render();
-  const [head]=preview.calls.filter(call=>call[0]==='#efc79a');
-  const [eye]=preview.calls.filter(call=>call[0]==='#2c201a');
+  view.setWorld(world);
+  view.focus(unit.p,false);view.camera.scale=7;
+  preview.render({speed:0});
+  const [head]=preview.calls.filter(call=>call[0]==='#efc598');
+  const [eye]=preview.calls.filter(call=>call[0]==='#30241e');
   assert.ok(eye[1]-head[1]<1,'纵向行走时保留朝左的视线');
   const fire=unit.p+1;
   assert.ok(B.ignite(world,fire));
@@ -274,13 +294,13 @@ test('Canvas 绘制脱手货包与落点微光、玩耍弹跳及情绪图标',()
   assert.equal(camp.store.wood,2);
   assert.equal(unit.cargo,0);
   const preview=canvasView(world);
-  assert.ok(preview.render({accumulator:120}).some(call=>call[0]==='#e1aa68'),'离手的木材包可见');
+  assert.ok(preview.render({accumulator:120}).some(call=>call[0]==='#dfb47a'),'离手的木材包可见');
   world.tick+=2;
   assert.ok(preview.render({accumulator:120}).some(call=>call[0]==='#fff8d9'),'仓库落点发光');
   unit.startAge=7;
   unit.playLeapAt=world.tick;
-  const leaping=preview.render({accumulator:240}).find(call=>call[0]==='#efc79a');
-  const standing=preview.render({speed:0}).find(call=>call[0]==='#efc79a');
+  const leaping=preview.render({accumulator:240}).find(call=>call[0]==='#efc598');
+  const standing=preview.render({speed:0}).find(call=>call[0]==='#efc598');
   assert.ok(leaping[2]<standing[2]-1);
   for(const [kind,ink] of [['song','#fff0a7'],['complain','#ffb4a1']]){
     unit.lifeEmote={kind,at:world.tick};

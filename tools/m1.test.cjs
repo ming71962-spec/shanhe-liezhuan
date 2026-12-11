@@ -28,27 +28,39 @@ function found(world,p,count=8){
   return camp;
 }
 
-test('160×112 地图与 8×8 Zone，连通的 3×3 初始领地按人口扩张',()=>{
+test('160×112 地图与 8×8 Zone，从营地 Zone 开始连通扩张',()=>{
   const world=plains();
   assert.deepEqual([S.WIDTH,S.HEIGHT,B.COLS,B.ROWS],[160,112,20,14]);
   const center=pos(36,36),camp=found(world,center);
   B.updateZones(world);
   const zone=B.zoneAt(center);
   const owned=()=>world.zones.flatMap((id,z)=>id===camp.tribe?[z]:[]);
-  assert.deepEqual(owned(),[-21,-20,-19,-1,0,1,19,20,21].map(offset=>zone+offset));
+  assert.deepEqual(owned(),[zone]);
   for(const u of S.members(world,camp)) u.task=null;
   S.advance(world,6*S.DAY);
-  assert.ok(owned().length>=10 && owned().length<=B.campZoneCap(world,camp));
+  assert.ok(owned().length>1 && owned().length<=B.campZoneCap(world,camp));
+  const connected=new Set([zone]);
+  for(let changed=true;changed;){
+    changed=false;
+    for(const next of owned())if(!connected.has(next) && [...connected].some(at=>
+      Math.abs(at%B.COLS-next%B.COLS)+Math.abs(Math.floor(at/B.COLS)-Math.floor(next/B.COLS))===1)){
+      connected.add(next);changed=true;
+    }
+  }
+  assert.deepEqual([...connected].sort((a,b)=>a-b),owned());
   assert.ok((world.milestones.claimedZones??0)>=1);
   assert.ok(world.history.some(event=>event.type==='建国'&&event.at===center&&event.kingdom));
   assert.equal(world.tickets,55);
-  const empty=B.zoneCenter(zone-21);
+  const edge=owned().find(at=>at!==zone && owned().filter(other=>
+    Math.abs(at%B.COLS-other%B.COLS)+Math.abs(Math.floor(at/B.COLS)-Math.floor(other/B.COLS))===1).length===1);
+  assert.ok(edge!=null);
+  const empty=B.zoneCenter(edge);
   for(let y=S.yOf(empty)-4;y<S.yOf(empty)+4;y++){
     for(let x=S.xOf(empty)-4;x<S.xOf(empty)+4;x++)world.map.tiles[pos(x,y)]=T.deepSea;
   }
   world.map.revision++;
   B.updateZones(world);
-  assert.equal(world.zones[zone-21],0);
+  assert.equal(world.zones[edge],0);
 });
 
 test('大陆和群岛使用不同地貌，深海、浅海与可步行渡口分别处理',()=>{
@@ -71,7 +83,14 @@ test('三档画笔裁切边缘，抬升、降海、播林与石铁矿真实修�
     B.terrain(world,'raise',[p]);assert.equal(world.map.tiles[p],type);
   }
   B.terrain(world,'forest',B.brush(p,3));
-  assert.equal(world.map.tiles[p+1],T.forest);assert.equal(world.map.resource[p+1],R.wood);
+  const brush=B.brush(p,3).filter(at=>at!==p);
+  assert.ok(brush.every(at=>world.map.tiles[at]===T.forest));
+  const wooded=brush.filter(at=>world.map.resource[at]===R.wood);
+  assert.ok(wooded.length>0);
+  for(const at of wooded){
+    assert.ok(world.map.stock[at]>0);
+    assert.equal(W.hasAdjacentWood(world.map,at),false);
+  }
   B.terrain(world,'ore',[p+1]);assert.equal(world.map.resource[p+1],R.stone);
   B.terrain(world,'iron',[p+2]);assert.equal(world.map.resource[p+2],R.iron);
   assert.ok(world.ironRevealed && world.map.deposits.includes(p+2));
@@ -161,10 +180,11 @@ test('六档开局都有概率，登场高阶默认星标，击杀、人口跨�
 test('地形编辑、火焰、星标、Zone 和法则存档往返，旧格宽与损坏结构安全拒绝',()=>{
   const world=plains(),p=pos(31,31);
   const camp=found(world,p,4);B.updateZones(world);
-  B.setLaw(world,'oldAge',false);B.terrain(world,'forest',[p+1]);B.ignite(world,p+1);
+  const woodland=p+4;
+  B.setLaw(world,'oldAge',false);B.terrain(world,'forest',[woodland]);assert.ok(B.ignite(world,woodland));
   const unit=world.units[0];B.favorite(world,unit.id);
   const save=S.serialize(world), loaded=S.restore(save);
-  assert.equal(loaded.map.tiles[p+1],T.forest);assert.ok(loaded.map.fire[p+1]>0);
+  assert.equal(loaded.map.tiles[woodland],T.forest);assert.ok(loaded.map.fire[woodland]>0);
   assert.ok(!loaded.laws.oldAge&&loaded.laws.hunger);assert.ok(S.personAt(loaded,unit.id).favorite);
   assert.equal(loaded.zones[B.zoneAt(camp.p)],camp.tribe);
   assert.throws(()=>S.restore('{'));

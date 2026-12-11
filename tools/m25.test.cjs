@@ -32,6 +32,8 @@ test('住房及农田保留空地，主干接入功能建筑，三级石板路�
   const world=flat(),camp=W.makeCamp(world,p(40,40));
   camp.formed=true;B.updateZones(world);
   const worker=resident(world,camp,camp.p), buildings=[];
+  const center=B.zoneAt(camp.p);
+  for(const zone of [center-1,center+1,center-B.COLS,center+B.COLS])assert.ok(B.claimZone(world,camp,zone));
   for(let i=0;i<18;i++){
     const type=i%2?'field':'house',at=W.buildingPlot(world,camp,type);
     assert.ok(at>=0);assert.equal(world.zoneCamps[B.zoneAt(at)],camp.id);
@@ -57,11 +59,13 @@ test('住房及农田保留空地，主干接入功能建筑，三级石板路�
 });
 
 test('三档雨刷能熄灭火焰、复绿焦土，润田与增加森林木材',()=>{
-  const world=flat(),at=p(45,45),other=p(49,45),char=p(46,45),wood=p(44,46);
+  const world=flat(),at=p(45,45),other=p(49,45),char=p(46,45),wood=p(47,47);
   const camp=W.makeCamp(world,at);
   const crop={type:'field',p:at,crop:2};
   camp.buildings.push(crop);
-  B.terrain(world,'forest',[wood]);world.map.stock[wood]=7;
+  world.map.tiles[wood]=S.T.forest;
+  assert.ok(W.plantForestWood(world.map,wood,25));
+  world.map.stock[wood]=7;
   B.thunder(world,at,B.brush(at,3));B.ignite(world,other);
   world.map.burnt[char]=50;world.map.fire[char]=0;
   assert.ok(world.map.fire[at]>0);

@@ -52,7 +52,8 @@
       maxDamage: (13 + 1.75 * strength + .4 * command) * power,
       attackSpeed: (.83 + .034 * agility) * cadence * { sword: 1.09, spear: .97, hammer: .79, bow: .88 }[weapon],
       maxStamina: (44 + 2 * vitality + 1.4 * agility + .6 * gathering) * stamina,
-      speed: 4.9 + .14 * agility - (weapon === 'hammer' ? .6 : 0),
+      speed: Math.max(3.8,4.25 + .30 * agility - (weapon === 'hammer' ? .8 : weapon === 'spear' ? .15 : 0) -
+        .045 * Math.max(0,vitality-6)),
       armor: clamp(.04 + .016 * vitality + (weapon === 'hammer' ? .08 : 0), 0, .99),
       weight: (.8 + .087 * vitality + (weapon === 'hammer' ? .26 : 0)) *
         (card.abilities?.reduce((factor,id) => factor * (root.ShanheAbilities?.ABILITIES[id]?.weightFactor ?? 1),1) ?? 1),
@@ -102,7 +103,7 @@
       const index = this.nextUnit++;
       const unit = {
         ...profile, id: `${team}:${index}`, card, team, index, x, y,
-        vx: 0, vy: 0, knockX: 0, knockY: 0, moveX: 0, moveY: 0, facing: team ? -1 : 1,
+        vx: 0, vy: 0, driveX: 0, driveY: 0, knockX: 0, knockY: 0, moveX: 0, moveY: 0, facing: team ? -1 : 1,
         hp: profile.maxHp, stamina: profile.maxStamina, attackCooldown: 0,
         actionCooldown: 0, motion: 0, stun: 0, hitAt: -Infinity, fallenAt: -Infinity, stride: 0
       };
@@ -143,7 +144,11 @@
       return { goal: target, target, gap, reach: WEAPONS[unit.weapon].range * .94 };
     }
 
-    attackTarget(unit, teams) { return this.nearest(unit, this.opponentsOf(unit,teams)); }
+    attackTarget(unit, teams) {
+      const target=unit.windupTarget;
+      return target ? target.hp && this.hostile(unit,target) && (this.canMeleeHit?.(unit,target) ?? true)
+        ? [target,gapTo(unit,target)] : [null,Infinity] : this.nearest(unit,this.opponentsOf(unit,teams));
+    }
     opponentsOf(unit, teams) { return teams[1 - unit.team]; }
     hostile(source, target) { return source.team !== target.team; }
     neighborsOf(unit, living) { return living; }
@@ -162,31 +167,47 @@
     steer(unit, { goal, target, gap, reach }, living) {
       let vx = 0, vy = 0;
       if (!unit.stun && goal) {
-        const dx=goal.x-unit.x, dy=goal.y-unit.y, length=Math.hypot(dx,dy);
-        const x=length>1e-8?dx/length:1, y=length>1e-8?dy/length:0;
-        if (Math.abs(x) > .05) unit.facing = Math.sign(x);
+        let dx=goal.x-unit.x, dy=goal.y-unit.y;
+        const length=Math.hypot(dx,dy);
         const bow = unit.weapon === 'bow';
-        if (target && unit.motion === 0 && !bow && gap > 3 && this.act(unit, 19)) {
+        const chasing=!bow && target && goal===target;
+        const tvx=chasing?(target.observedVx ?? 0):0,tvy=chasing?(target.observedVy ?? 0):0;
+        const movingTarget=chasing && tvx*tvx+tvy*tvy>.36;
+        if(movingTarget){
+          const intercept={x:target.x+tvx*.25,y:target.y+tvy*.25};
+          if(this.canMove(unit,intercept.x,intercept.y) && (this.landBetween?.(unit,intercept) ?? true)){
+            dx=intercept.x-unit.x;dy=intercept.y-unit.y;
+          }
+        }
+        const [x,y]=direction(dx,dy,[0,0]);
+        if (Math.abs(x) > .05) unit.facing = Math.sign(x);
+        if (target && unit.motion === 0 && !bow && unit.windupAt==null && gap > 3 && this.act(unit, 19)) {
           this.moveAction(unit, 'dash', x, y, 12, .19);
         } else if (target && unit.motion === 0 && bow && unit.attackCooldown > 0 && gap < 2.8 && this.act(unit, 16)) {
           this.moveAction(unit, 'backstep', -x, -y, 8.5, .21);
         }
-        if (length > reach + (goal === target ? (target.radius ?? 0) : 0)) [vx, vy] = [x * unit.speed, y * unit.speed];
-        if (unit.motion > 0) [vx, vy] = [unit.moveX, unit.moveY];
-      } else if (!unit.stun && unit.motion > 0) {
-        [vx, vy] = [unit.moveX, unit.moveY];
+        const stop=reach+(goal===target?(target.radius ?? 0):0);
+        const closing=movingTarget && (length>stop*.48 || tvx*x+tvy*y>.6);
+        const pace=closing && (unit.windupAt!=null || length<=stop) ? .62 : length>stop ? 1 : 0;
+        vx=x*unit.speed*pace;vy=y*unit.speed*pace;
       }
 
+      const terrain=this.terrainPace(unit)*(unit.speedFactor ?? 1);
+      const pace=terrain*(unit.retreat?.85:1);
+      unit.driveX+=(vx*pace-unit.driveX)*.28;
+      unit.driveY+=(vy*pace-unit.driveY)*.28;
+      const burst=!unit.stun && unit.motion>0;
+      vx=burst?unit.moveX*terrain:unit.stun?0:unit.driveX;
+      vy=burst?unit.moveY*terrain:unit.stun?0:unit.driveY;
       for (const other of this.neighborsOf(unit, living)) {
         if (other === unit) continue;
         const force = separation(unit,other,1.12,this.separationForce);
         if (!force) continue;
-        vx += force[0] * 4.5;
-        vy += force[1] * 4.5;
+        vx += force[0] * 4.5 * terrain;
+        vy += force[1] * 4.5 * terrain;
       }
-      const pace = this.terrainPace(unit) * (unit.speedFactor ?? 1);
-      unit.vx = vx * pace + unit.knockX;
-      unit.vy = vy * pace + unit.knockY;
+      unit.vx = vx + unit.knockX;
+      unit.vy = vy + unit.knockY;
     }
 
     moveAction(unit, type, x, y, speed, time) {
@@ -202,6 +223,8 @@
         else if (this.canMove(unit,unit.x,y)) x = unit.x;
         else [x,y] = [unit.x,unit.y];
       }
+      if(x===unit.x){unit.vx=0;unit.driveX=0;}
+      if(y===unit.y){unit.vy=0;unit.driveY=0;}
       unit.stride += Math.hypot(x - unit.x, y - unit.y) * 1.6;
       [unit.x, unit.y] = [x, y];
       unit.knockX *= .87;
@@ -215,7 +238,7 @@
       this.projectiles.push({ source: unit, x: unit.x, y: unit.y, dx, dy, traveled: 0, length, speed: 24, reflections: 0, missed: new Set() });
       unit.knockX -= dx * 2.2;
       unit.knockY -= dy * 2.2;
-      this.emit('shot', { unit });
+      this.emit('shot', { unit, x: unit.x, y: unit.y, dx, dy, angle });
     }
 
     strike(source, target, dx, dy, arrow = null) {
@@ -237,7 +260,7 @@
         }
         if (defense) {
           target.actionCooldown = .65;
-          if (defense !== 'dodge') this.emit(defense, { unit: target, x: target.x, y: target.y });
+          if (defense !== 'dodge') this.emit(defense, { unit: target, x: target.x, y: target.y, dx, dy });
           return defense;
         }
       }
@@ -260,12 +283,12 @@
       target.hitAt = this.elapsed;
       target.knockX += dx * force;
       target.knockY += dy * force;
-      this.emit('hit', { unit: target, x: target.x, y: target.y, dx, dy, damage, critical });
+      this.emit('hit', { unit: target, source, x: target.x, y: target.y, dx, dy, damage, critical });
       if (!target.hp) {
         target.fallenAt = this.elapsed;
         this.alive[target.team]--;
         this.onDeath(target, source);
-        this.emit('death', { unit: target, source });
+        this.emit('death', { unit: target, source, x: target.x, y: target.y, dx, dy });
       }
     }
 
@@ -273,7 +296,8 @@
       this.projectiles = this.projectiles.filter(arrow => {
         const step = Math.min(arrow.speed * STEP, arrow.length - arrow.traveled);
         const dx = arrow.dx * step, dy = arrow.dy * step;
-        let hit = null, first = Infinity;
+        const wall = this.arrowObstacle?.(arrow,dx,dy) ?? Infinity;
+        let hit = null, first = wall;
         for (const target of living) {
           const radius=target.radius ?? .68;
           if (!target.hp || Math.abs(target.x-arrow.x)>radius+Math.abs(dx) ||
@@ -282,11 +306,12 @@
           const t = contact(arrow, dx, dy, target);
           if (t < first) [hit, first] = [target, t];
         }
-        const fraction = hit ? first : 1;
+        const fraction = Math.min(first,1);
         arrow.x += dx * fraction;
         arrow.y += dy * fraction;
         arrow.traveled += step * fraction;
         if (hit) {
+          const firstEvent = this.events.length;
           const outcome = this.strike(arrow.source, hit, arrow.dx, arrow.dy, arrow);
           if (outcome === 'parry') {
             const [dx, dy] = direction(arrow.source.x - hit.x, arrow.source.y - hit.y, [-arrow.dx, -arrow.dy]);
@@ -297,13 +322,14 @@
           }
           if (outcome !== 'dodge') {
             const angle = Math.atan2(arrow.dy, arrow.dx) + (outcome === 'block' ? 1.45 : 0);
-            this.emit('arrowEnd', { x: arrow.x, y: arrow.y, angle, blocked: outcome === 'block' });
+            const critical = outcome === 'hit' && this.events[firstEvent]?.critical;
+            this.emit('arrowEnd', { x: arrow.x, y: arrow.y, angle, critical, blocked: outcome === 'block' });
             return false;
           }
           // Let the missed shot travel through the dodger's previous position.
           arrow.missed.add(hit);
         }
-        if (arrow.traveled + 1e-8 < arrow.length && arrow.x >= 1 && arrow.x <= this.arena.width - 1 && arrow.y >= 1 && arrow.y <= this.arena.height - 1) return true;
+        if (wall>1 && arrow.traveled + 1e-8 < arrow.length && arrow.x >= 1 && arrow.x <= this.arena.width - 1 && arrow.y >= 1 && arrow.y <= this.arena.height - 1) return true;
         this.emit('arrowEnd', { x: arrow.x, y: arrow.y, angle: Math.atan2(arrow.dy, arrow.dx) });
         return false;
       });
@@ -315,6 +341,9 @@
       this.elapsed += STEP;
       this.beginTick();
       const { teams, living } = this.livingRoster();
+      for (const unit of living) {
+        unit.observedVx=unit.vx;unit.observedVy=unit.vy;
+      }
       for (const unit of living) {
         unit.attackCooldown = Math.max(0, unit.attackCooldown - STEP * (unit.speedFactor ?? 1));
         unit.actionCooldown = Math.max(0, unit.actionCooldown - STEP);
@@ -332,18 +361,26 @@
         if (unit.attackCooldown || unit.stun || unit.motion) continue;
         const [target, gap] = this.attackTarget(unit,teams);
         const weapon = WEAPONS[unit.weapon];
-        if (!target || gap > weapon.range) {
-          if (unit.windupAt <= this.elapsed) unit.windupAt = null;
+        const winding=unit.windupAt!=null;
+        const reach=winding && unit.windupTarget===target && unit.weapon!=='bow' ? weapon.range*1.4 : weapon.range;
+        if (!target || gap > reach) {
+          if (winding && unit.windupAt <= this.elapsed) {
+            unit.windupAt=null;
+            unit.windupTarget=null;
+          }
           continue;
         }
         if (unit.windupDuration) {
           if (unit.windupAt == null) {
             unit.windupAt = this.elapsed + unit.windupDuration;
-            this.emit('windup',{ unit, x:unit.x, y:unit.y });
+            unit.windupTarget = target;
+            const [dx, dy] = direction(target.x - unit.x, target.y - unit.y, [unit.facing, 0]);
+            this.emit('windup', { unit, x: unit.x, y: unit.y, angle: Math.atan2(dy, dx), until: unit.windupAt });
             continue;
           }
           if (this.elapsed < unit.windupAt) continue;
           unit.windupAt = null;
+          unit.windupTarget = null;
         }
         unit.attackCooldown = 1 / clamp(unit.attackSpeed, .5, 10);
         const [dx, dy] = direction(target.x - unit.x, target.y - unit.y, [unit.facing, 0]);
@@ -351,9 +388,9 @@
           this.launch(unit, target);
           continue;
         }
-        this.emit('slash', { unit, x: unit.x, y: unit.y, angle: Math.atan2(dy, dx) });
+        this.emit('slash', { unit, x: unit.x, y: unit.y, angle: Math.atan2(dy, dx), targetX: target.x, targetY: target.y });
         const inSweep = weapon.targets > 1 ? this.opponentsOf(unit,teams).filter(enemy => enemy !== target && distance(unit, enemy) <= weapon.range &&
-          (enemy.x - unit.x) * dx + (enemy.y - unit.y) * dy >= -.15) : [];
+          (enemy.x - unit.x) * dx + (enemy.y - unit.y) * dy >= -.15 && (this.canMeleeHit?.(unit,enemy) ?? true)) : [];
         inSweep.sort((a, b) => distance(unit, a) - distance(unit, b));
         for (const victim of [target, ...inSweep.slice(0, weapon.targets - 1)]) {
           const [x, y] = direction(victim.x - unit.x, victim.y - unit.y, [dx, dy]);

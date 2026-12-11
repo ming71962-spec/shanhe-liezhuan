@@ -46,14 +46,14 @@ function settlement(world,at,count) {
   return camp;
 }
 
-test('单文件 16 个脚本可解析，保留 34 个静态 DOM id，v12 往返及旧字段迁移',()=>{
+test('单文件 16 个脚本可解析，保留 38 个静态 DOM id，v13 往返及旧字段迁移',()=>{
   const file=path.join(__dirname,'..','山河列传.html');
   const html=readFileSync(file,'utf8').replace(/\r\n/g,'\n');
   const scripts=[...html.matchAll(/<script>\n([\s\S]*?)\n<\/script>/g)];
   assert.equal(scripts.length,16);
   scripts.forEach(([,code],i)=>new vm.Script(code,{filename:'inline-'+(i+1)}));
   const shell=text=>text.replace(/<script>\n[\s\S]*?\n<\/script>\n/g,'');
-  assert.equal(new Set([...shell(html).matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])).size,34);
+  assert.equal(new Set([...shell(html).matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])).size,38);
   const index=readFileSync(path.join(__dirname,'..','index.html'),'utf8').replace(/\r\n/g,'\n');
   const style=readFileSync(path.join(__dirname,'..','style.css'),'utf8').replace(/\r\n/g,'\n');
   assert.equal(shell(html),index.replace(/  <script src="[^"]+" defer><\/script>\n/g,'')
@@ -64,11 +64,11 @@ test('单文件 16 个脚本可解析，保留 34 个静态 DOM id，v12 往返�
   friend.bestFriend=unit.id;
   world.laws.angryVillagers=true;
   const data=S.serialize(world);
-  assert.equal(JSON.parse(data).version,12);
+  assert.equal(JSON.parse(data).version,13);
   assert.equal(S.serialize(S.restore(data)),data);
   const old=JSON.parse(data);
   old.version=10;
-  for(const layer of ['tiles','resource','capacity','stock','road','fire','burnt'])
+  for(const layer of ['tiles','resource','capacity','stock','road','fire','burnt','treeStage'])
     old.map[layer]=world.map[layer]?Array.from(world.map[layer]):null;
   old.state.history=JSON.parse(JSON.stringify(world.history));
   for(const person of old.state.units) for(const field of ['job','mood','bestFriend','thought','brainCooldowns']) delete person[field];
@@ -78,7 +78,7 @@ test('单文件 16 个脚本可解析，保留 34 个静态 DOM id，v12 往返�
   assert.deepEqual(loaded.units.map(({job,mood,bestFriend,thought})=>[job,mood,bestFriend,thought]),old.state.units.map(()=>[null,20,null,null]));
 });
 
-const childTasks=new Set(['play','homeRest','eat','withdraw','flee','rest']);
+const childTasks=new Set(['play','homeRest','eat','withdraw','flee','rest','treeNap']);
 for(const [scenario,frames] of [['continent',4000],['islands',3000],['continent',5000]]) {
   test(scenario+' 双雄 '+frames+' 帧，记录停滞、斗殴、通航、年龄和耗时',t=>{
     const world=S.create(71283,scenario);
@@ -86,13 +86,18 @@ for(const [scenario,frames] of [['continent',4000],['islands',3000],['continent'
     assert.equal(camps?.length,2);
     assert.equal(W.routes(world.map,camps[0].p).steps[camps[1].p]>=0,scenario==='continent');
     const still=new Map(), times=[];
-    let anomalies=0, longest=0, combatFrames=0, sailingFrames=0, watchedChildren=0, violations=0;
+    let anomalies=0, longest=0, combatFrames=0, sailingFrames=0, quayWaitTicks=0, watchedChildren=0, violations=0;
     for(let frame=0;frame<frames;frame++){
       const start=performance.now();
       S.advance(world);
       times.push(performance.now()-start);
       if(world.units.some(unit=>unit.alive && unit.inCombat))combatFrames++;
       if(world.boats.some(boat=>boat.mode==='army' && boat.stage==='sailing'))sailingFrames++;
+      const arriving=new Map();
+      for(const boat of world.boats)if(boat.mode==='army' && boat.stage==='approaching' &&
+          boat.path.length && boat.p!==boat.previous && boat.loading){
+        for(const id of boat.people)arriving.set(id,boat.loading.p);
+      }
       for(const unit of world.units){
         if(!unit.alive){still.delete(unit.id);continue;}
         if(S.ageOf(world,unit)<10){
@@ -103,7 +108,11 @@ for(const [scenario,frames] of [['continent',4000],['islands',3000],['continent'
         const recovery=['withdraw','homeRest','eat','extinguish'].includes(unit.task?.type);
         const holdingPost=unit.task?.type==='guard' && unit.guard && !unit.guard.returning &&
           unit.p===unit.guard.target && unit.task.cursor===unit.task.path.length;
-        const motionless=unit.militia && !unit.embarked && !unit.inCombat && !recovery && !holdingPost && unit.p===unit.previous;
+        const dock=arriving.get(unit.id);
+        const waitingAtQuay=dock!=null && S.distance(unit.p,dock)<=2 && unit.p===unit.previous;
+        if(waitingAtQuay)quayWaitTicks++;
+        const motionless=unit.militia && !unit.embarked && !unit.inCombat && !recovery && !holdingPost &&
+          !waitingAtQuay && unit.p===unit.previous;
         const run=motionless?(still.get(unit.id) ?? 0)+1:0;
         if(run===40)anomalies++;
         longest=Math.max(longest,run);
@@ -115,12 +124,12 @@ for(const [scenario,frames] of [['continent',4000],['islands',3000],['continent'
     assert.ok(watchedChildren>0);
     assert.equal(anomalies,0);
     assert.ok(combatFrames>0);
-    if(scenario==='islands')assert.ok(sailingFrames>0);
+    if(scenario==='islands')assert.ok(sailingFrames>0 && quayWaitTicks>0);
     const survivors=world.units.filter(unit=>unit.alive).length;
     assert.ok(survivors>=12,'长局须保留可延续的人口');
     const total=times.reduce((sum,ms)=>sum+ms,0);
     times.sort((a,b)=>a-b);
-    t.diagnostic(JSON.stringify({frames,anomalies,longest,watchedChildren,violations,combatFrames,sailingFrames,
+    t.diagnostic(JSON.stringify({frames,anomalies,longest,watchedChildren,violations,combatFrames,sailingFrames,quayWaitTicks,
       survivors,p95Ms:Number(times[Math.floor(frames*.95)].toFixed(3)),totalMs:Math.round(total)}));
     if(frames===5000){
       assert.ok(total/frames<30,'20× 的模拟步长预算为 30ms');
@@ -148,7 +157,7 @@ test('同岗位保持至少 12 日，聊天能形成双向挚友，离世触发�
   W.taskTick(world,first);
   const {job,jobUntil}=first;
   assert.ok(S.jobs[job]);
-  assert.ok(jobUntil>=12 && jobUntil<=16);
+  assert.equal(jobUntil,S.dayOf(world)+16+first.id%7);
   world.tick=(jobUntil-1)*S.DAY;
   first.task=null;
   camp.store.wood=100;

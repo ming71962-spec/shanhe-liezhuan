@@ -51,15 +51,15 @@ function town(world,pos,population=12){
   return camp;
 }
 
-test('16 个脚本语法和 34 个原有 DOM ID，16 个法则可经 v12 保存及补齐',()=>{
+test('16 个脚本语法和 38 个 DOM ID，16 个法则可经 v13 保存及补齐',()=>{
   const html=fs.readFileSync(require.resolve('../山河列传.html'),'utf8');
   const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length,16);
   scripts.forEach(([,code],i)=>new vm.Script(code,{filename:'inline-'+(i+1)}));
   function shell(source){return source.replace(/\r\n/g,'\n').replace(/<script>[\s\S]*?<\/script>\n/g,'').replace(/<style>[\s\S]*?<\/style>/,'');}
   const staticHTML=shell(html), ids=[...staticHTML.matchAll(/\sid="([^"]+)"/g)].map(match=>match[1]);
-  assert.equal(ids.length,34);
-  assert.equal(new Set(ids).size,34);
+  assert.equal(ids.length,38);
+  assert.equal(new Set(ids).size,38);
   if(process.env.SHANHE_ECOLOGY_BASELINE){
     assert.equal(staticHTML,shell(fs.readFileSync(process.env.SHANHE_ECOLOGY_BASELINE,'utf8')));
   }
@@ -69,10 +69,10 @@ test('16 个脚本语法和 34 个原有 DOM ID，16 个法则可经 v12 保存�
   for(const key of newLaws)B.setLaw(world,key,!S.DEFAULT_LAWS[key]);
   B.setLaw(world,'hunger',false);
   const json=S.serialize(world), old=JSON.parse(json);
-  assert.equal(old.version,12);
+  assert.equal(old.version,13);
   assert.equal(S.serialize(S.restore(json)),json);
   old.version=10;
-  for(const layer of ['tiles','resource','capacity','stock','road','fire','burnt'])
+  for(const layer of ['tiles','resource','capacity','stock','road','fire','burnt','treeStage'])
     old.map[layer]=world.map[layer]?Array.from(world.map[layer]):null;
   old.state.history=JSON.parse(JSON.stringify(world.history));
   for(const key of newLaws)delete old.state.laws[key];
@@ -97,7 +97,7 @@ test('空图 2,000 tick 对照验证森林、浆果、石铁矿、海岸与动�
     for(const key of ['vegetationGrowth','mineralRegen','erosion','animalSpawn'])B.setLaw(world,key,on);
     S.advance(world,2000);
     const result={
-      on, forest:count(map.tiles,T.forest)-1, berries:count(map.resource,R.food)-1,
+      on, forest:count(map.tiles,T.forest)-1, trees:count(map.resource,R.wood)-1, berries:count(map.resource,R.food)-1,
       stone:count(map.resource,R.stone)-1, iron:count(map.resource,R.iron)-1,
       beach:count(map.tiles,T.sand), animals:world.animals.filter(a=>a.hp>0).length
     };
@@ -243,7 +243,10 @@ test('关闭扩张取消码头待发殖民并且返还补给',()=>{
 test('关闭法则让已出海的殖民船和运兵船返航，航行存档可以恢复',()=>{
   for(const mode of ['colony','army']){
     let world=twoIslands();
-    if(mode==='army')B.setLaw(world,'armies',true);
+    if(mode==='army'){
+      B.setLaw(world,'expansion',false);
+      B.setLaw(world,'armies',true);
+    }
     const camp=town(world,p(29,39),14);
     const home=camp.id;
     world.tick=48*S.DAY;
@@ -254,8 +257,8 @@ test('关闭法则让已出海的殖民船和运兵船返航，航行存档可�
       K.startWar(world,camp.tribe,enemy.tribe,enemy.p,true);
     }
     K.maritimeDay(world,camp);
-    for(let frame=0;frame<160 && !world.boats.some(boat=>boat.camp===home && boat.stage==='sailing');frame++)S.advance(world);
-    const boat=world.boats.find(item=>item.camp===home);
+    for(let frame=0;frame<160 && !world.boats.some(boat=>boat.camp===home && boat.mode===mode && boat.stage==='sailing');frame++)S.advance(world);
+    const boat=world.boats.find(item=>item.camp===home && item.mode===mode);
     assert.equal(boat.stage,'sailing',mode);
     assert.equal(boat.mode,mode);
     const passengers=boat.people.slice();
@@ -276,7 +279,9 @@ test('关闭法则让已出海的殖民船和运兵船返航，航行存档可�
 test('战时边界钩子须满足交战和接壤，关闭军团清空和平编制并禁止新出征',()=>{
   const world=barren();
   B.setLaw(world,'expansion',true);B.setLaw(world,'armies',true);B.setLaw(world,'borderStealing',true);
-  const a=town(world,p(30,35)), b=town(world,p(53,35));
+  const a=town(world,p(30,35)), b=town(world,p(46,35));
+  const frontier=B.zoneAt(p(38,35));
+  assert.ok(B.claimZone(world,b,frontier));
   const enemyZones=world.zones.flatMap((tribe,zone)=>tribe===b.tribe?[zone]:[]);
   assert.ok(a.army.soldiers.length>0 && b.army.soldiers.length>0);
   assert.ok(enemyZones.every(zone=>!B.canStealBorder(world,a,zone)));

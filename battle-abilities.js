@@ -64,16 +64,19 @@
       return multiplier;
     }
 
-    advanceArtillery(living) {
+    advanceArtillery(living,rangedTargets=[]) {
       const spec = DEFENSES.cannon;
       for (const tower of this.structures) if (tower.hp && this.elapsed>=tower.ready) {
         if (tower.type==='cannon') this.fireCannon(tower,living);
         if (tower.type==='watchtower') {
           const range=tower.building?.tier>=2?6.5:5.5;
           let target=null,best=range;
-          for (const unit of living) if (unit.hp && this.hostile(tower,unit)) {
+          for (let i=0;i<living.length+rangedTargets.length;i++) {
+            const unit=i<living.length?living[i]:rangedTargets[i-living.length];
+            if(!unit.hp || !this.hostile(tower,unit))continue;
             const gap=distance(tower,unit);
-            if (gap<=best) { target=unit;best=gap; }
+            if(gap<=best && (!unit.structure || this.waterBetween?.(tower,unit)) &&
+                (this.clearShotLine?.(tower,unit) ?? true)) { target=unit;best=gap; }
           }
           tower.ready=this.elapsed+(target?1.45:.25);
           if (target) this.launch(tower,target);

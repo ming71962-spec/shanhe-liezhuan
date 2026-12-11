@@ -12,6 +12,7 @@
   const ordersByWorld=new WeakMap(), spatialByWorld=new WeakMap(), siegeByWorld=new WeakMap(), alertByWorld=new WeakMap();
   const KING_PEACE_TASKS=new Set(['gather','haul','farm','build','assistBuild','pickup','repair','craft','forge','forgeHaul','equip','returnTool','helpWood','hunt','fish','scout','reportSurvey','claim_land']);
   const ENGAGE_RANGE = 12, DISENGAGE_RANGE = 16;
+  const ENCOUNTER_RANGE = 14, SELF_DEFENSE_RANGE = 7, DETOUR_STEPS = 22;
   const RETREAT_TRIGGER = .35, RETREAT_RECOVER = .65;
   function underSiege(world, campId) {
     const entry = siegeByWorld.get(world);
@@ -21,8 +22,69 @@
   const tileCenters = Array.from({length:S.WIDTH*S.HEIGHT},(_,p) => ({ x:S.xOf(p) + .5,y:S.yOf(p) + .5 }));
   const point = p => tileCenters[p];
   const tileOf = unit => S.index(Math.floor(unit.x),Math.floor(unit.y));
-  const gridStride=Math.ceil(S.WIDTH/6)+4, crowdStride=Math.ceil(S.WIDTH/2)+2;
-  const gridKey = unit => (Math.floor(unit.y / 6)+2)*gridStride+Math.floor(unit.x / 6)+2;
+  const rock = (map,p) => map.tiles[p]===S.T.rock;
+  const water = (map,p) => S.isWater(map.tiles[p]);
+  const blockedLand = (map,p) => !W.safeWalk(map,p);
+  const shoreLand = (map,p) => !water(map,p) && W.safeWalk(map,p);
+
+  // Traverse tile boundaries in shot order, including a closed diagonal corner.
+  function firstBlock(map,a,dx,dy,blocks) {
+    let x=Math.floor(a.x),y=Math.floor(a.y);
+    const sx=Math.sign(dx),sy=Math.sign(dy);
+    const dxStep=sx?1/Math.abs(dx):Infinity,dyStep=sy?1/Math.abs(dy):Infinity;
+    let tx=sx?Math.abs(x+(sx>0?1:0)-a.x)*dxStep:Infinity;
+    let ty=sy?Math.abs(y+(sy>0?1:0)-a.y)*dyStep:Infinity;
+    if(blocks(map,S.index(x,y)))return 0;
+    while(Math.min(tx,ty)<=1){
+      const t=Math.min(tx,ty);
+      if(Math.abs(tx-ty)<1e-9){
+        if(blocks(map,S.index(x+sx,y)) && blocks(map,S.index(x,y+sy)))return t;
+        x+=sx;y+=sy;tx+=dxStep;ty+=dyStep;
+      }else if(tx<ty){x+=sx;tx+=dxStep;}
+      else{y+=sy;ty+=dyStep;}
+      if(x<0 || x>=S.WIDTH || y<0 || y>=S.HEIGHT || blocks(map,S.index(x,y)))return t;
+    }
+    return Infinity;
+  }
+
+  const clearShotLine=(map,a,b)=>firstBlock(map,a,b.x-a.x,b.y-a.y,rock)>1;
+  const landBetween=(map,a,b)=>firstBlock(map,a,b.x-a.x,b.y-a.y,blockedLand)>1;
+  const waterBetween=(map,a,b)=>firstBlock(map,a,b.x-a.x,b.y-a.y,water)<=1;
+  const canShoot=(map,a,b)=>gapTo(a,b)<=WEAPONS.bow.range && clearShotLine(map,a,b);
+
+  function firingPosition(map,from,target,search) {
+    let best=-1,bestGap=Infinity,aim=null;
+    for(let i=0;i<search.size;i++){
+      const p=search.queue[i];
+      if(S.isWater(map.tiles[p]))continue;
+      const center=point(p),d=distance(center,target);
+      const shift=d>0?Math.min(.35,d)/d:0;
+      const edge={x:center.x+(target.x-center.x)*shift,y:center.y+(target.y-center.y)*shift};
+      const edgeGap=Math.max(0,d-Math.min(.35,d)-(target.radius??0));
+      if(edgeGap>=bestGap || edgeGap>WEAPONS.bow.range)continue;
+      if(clearShotLine(map,edge,target)){
+        aim=edge;bestGap=edgeGap;
+      }else{
+        const gap=gapTo(center,target);
+        if(gap>=bestGap || !canShoot(map,center,target))continue;
+        aim=center;bestGap=gap;
+      }
+      best=p;
+    }
+    if(best<0)return null;
+    if(best===from || search.previous[best]===from)return aim;
+    while(search.previous[best]!==from)best=search.previous[best];
+    return point(best);
+  }
+
+  function canEngageRanged(world,unit,p,radius) {
+    const map=world.map,from=point(unit.p),target={...point(p),radius};
+    if(gapTo(from,target)>ENGAGE_RANGE || combatProfile({...unit.card,base:unit.attrs}).weapon!=='bow')return false;
+    return canShoot(map,from,target) || Boolean(firingPosition(map,unit.p,target,W.routes(map,unit.p,DETOUR_STEPS,null,shoreLand)));
+  }
+  const battleCellSize = 8; // Two cells on either side cover the full disengagement range.
+  const gridStride=Math.ceil(S.WIDTH/battleCellSize)+4, crowdStride=Math.ceil(S.WIDTH/2)+2;
+  const gridKey = unit => (Math.floor(unit.y / battleCellSize)+2)*gridStride+Math.floor(unit.x / battleCellSize)+2;
   const crowdKey = unit => (Math.floor(unit.y / 2)+1)*crowdStride+Math.floor(unit.x / 2)+1;
   const raiderCard = (level,i) => {
     const step = Math.min(2, Math.floor(level / 5));
@@ -268,6 +330,51 @@
       }
     }
     alertByWorld.set(world, nextAlert);
+    // A patrol away from its home camp still needs an arena actor when a marching army reaches it.
+    const fieldArmies=new Map();
+    for(const [id,move] of missions)if(move.army && !move.boarding && !escaping.has(id)){
+      const unit=S.personAt(world,id);
+      const key=gridKey(point(unit.p));
+      if(!fieldArmies.has(key))fieldArmies.set(key,[]);
+      fieldArmies.get(key).push({unit,tribe:move.camp.tribe});
+    }
+    if(fieldArmies.size)for(const [tribe,entries] of threats){
+      const rivals=enemies.get(tribe);
+      if(tribe<0 || !rivals)continue;
+      for(const {person} of entries){
+        if(missions.has(person.id) || person.trip || person.guard || person.quarrel || person.expeditionBoat ||
+            person.hp<person.maxHp*RETREAT_TRIGGER || camps.get(person.camp)?.leader===person.id)continue;
+        const key=gridKey(point(person.p));
+        let nearArmy=false;
+        for(let y=-2;y<=2 && !nearArmy;y++)for(let x=-2;x<=2 && !nearArmy;x++){
+          nearArmy=Boolean(fieldArmies.get(key+y*gridStride+x)?.some(({unit,tribe})=>
+            rivals.has(tribe) && S.distance(person.p,unit.p)<=ENCOUNTER_RANGE));
+        }
+        if(nearArmy)missions.set(person.id,{goal:person.p,camp:camps.get(person.camp),assault:false,intercept:true});
+      }
+    }
+    if(warTribes.size){
+      const shoreTargets=[];
+      for(const camp of camps.values())if(camp.formed && warTribes.has(camp.tribe)){
+        shoreTargets.push({p:camp.p,faction:camp.tribe,radius:1,structure:true});
+        for(const b of camp.buildings)if(S.structures[b.type]?.hp)
+          shoreTargets.push({p:b.p,faction:camp.tribe,radius:1,structure:true});
+      }
+      for(const boat of world.boats)shoreTargets.push({p:boat.p,faction:boat.ownerTribe,radius:.9});
+      for(const [faction,entries] of threats)if(warTribes.has(faction))
+        for(const {person} of entries)shoreTargets.push({p:person.p,faction,radius:0});
+      for(const unit of alive){
+        if(!unit.militia || missions.has(unit.id) || unit.embarked || unit.expeditionBoat || unit.trip ||
+            unit.guard || unit.quarrel || escaping.has(unit.id) || S.ageOf(world,unit)<18)continue;
+        const camp=camps.get(unit.camp),rivals=enemies.get(camp?.tribe);
+        if(!rivals || camp.leader===unit.id)continue;
+        const from=point(unit.p);
+        const target=shoreTargets.find(t=>rivals.has(t.faction) && S.distance(unit.p,t.p)<=ENGAGE_RANGE+t.radius &&
+          (waterBetween(world.map,from,point(t.p)) || !t.structure && !landBetween(world.map,from,point(t.p))) &&
+          canEngageRanged(world,unit,t.p,t.radius));
+        if(target)missions.set(unit.id,{goal:unit.p,camp,assault:false,intercept:true});
+      }
+    }
     for (const unit of alive) if (!unit.embarked && unit.attackTarget) {
       const target = S.personAt(world,unit.attackTarget);
       if (escaping.has(unit.id) || escaping.has(target?.id) || !manualBattle(world,unit,target)) continue;
@@ -315,6 +422,10 @@
       Object.assign(this,battleSpace(world));
       this.campModifiers = new Map();
       this.arrowRoster = [];
+      this.boats = [];
+      this.rangedTargets = [];
+      this.localRoutes = new Map();
+      this.shorePlans = new Map();
       this.flows = new Map();
       this.tick = 0;
       this.result = null;
@@ -349,6 +460,8 @@
         wasEngaged:Boolean(model?.wasEngaged),
         beforeX:model?.x ?? start.x,beforeY:model?.y ?? start.y, abilities:person.legend ? card.abilities : [],
         abilityReady:model?.abilityReady ?? person.abilityReady ?? {}, windupDuration:unit.weapon === 'hammer' ? .25 : .16 });
+      unit.driveX=Number.isFinite(model?.driveX)?model.driveX:model?.motion>0?0:(model?.vx ?? 0)-(model?.knockX ?? 0);
+      unit.driveY=Number.isFinite(model?.driveY)?model.driveY:model?.motion>0?0:(model?.vy ?? 0)-(model?.knockY ?? 0);
       if (tileOf(unit) !== person.p && role !== 'elite') {
         [unit.x,unit.y] = [start.x,start.y];
         [unit.beforeX,unit.beforeY] = [start.x,start.y];
@@ -374,6 +487,7 @@
       if(person.id){
         unit.maxDamage*=1+((person.level??1)-1)*.04+(person.gear?.weapon?.power??0)*.012;
         unit.armor=Math.min(.85,unit.armor+((person.level??1)-1)*.02+(person.gear?.armor?.power??0)*.008);
+        unit.speed*=1-Math.min(.12,(person.gear?.armor?.power??0)*.018);
       }
       if (person.id && S.ageOf(this.world,person) < 18) { unit.speed *= .8; unit.maxDamage *= .55; }
       this.index.set(key,unit);
@@ -391,8 +505,17 @@
       if(type==='watchtower') Object.assign(unit,{weapon:'bow',spread:.06,maxDamage:building?.tier>=2?23:16,critChance:0,knockX:0,knockY:0});
       if (unit.hp <= 0) return;
       this.structures.push(unit);
+      this.rangedTargets.push(unit);
       if (DEFENSES[type]?.aura) this.auras.push(unit);
       this.index.set(key,unit);
+    }
+
+    boatTarget(boat) {
+      if(boat.hp==null)root.ShanheKingdoms.normalizeBoat(boat,S.reportCamp(this.world,boat.camp));
+      const unit={...point(boat.p),key:'boat:'+boat.id,boat,faction:boat.ownerTribe,hp:boat.hp,radius:.9};
+      this.boats.push(unit);
+      this.rangedTargets.push(unit);
+      this.index.set(unit.key,unit);
     }
 
     hostile(source,target) {
@@ -418,7 +541,7 @@
     arrowTargets(living) {
       const targets=this.arrowRoster;
       targets.length=0;
-      targets.push(...living,...this.structures);
+      targets.push(...living,...this.structures,...this.boats);
       return targets;
     }
 
@@ -430,9 +553,62 @@
     }
 
     landBetween(a,b) {
-      const steps = Math.ceil(distance(a,b) * 2);
-      for (let i = 1; i < steps; i++) if (!this.canMove(a,a.x + (b.x-a.x)*i/steps,a.y + (b.y-a.y)*i/steps)) return false;
-      return true;
+      return landBetween(this.world.map,a,b);
+    }
+
+    clearShotLine(a,b) { return clearShotLine(this.world.map,a,b); }
+
+    waterBetween(a,b) { return waterBetween(this.world.map,a,b); }
+
+    arrowObstacle(arrow,dx,dy) { return firstBlock(this.world.map,arrow,dx,dy,rock); }
+
+    canMeleeHit(unit,target) { return this.landBetween(unit,target); }
+
+    localRoute(from,shore=false) {
+      const key=shore?~from:from;
+      let search=this.localRoutes.get(key);
+      if(!search){
+        search=W.routes(this.world.map,from,DETOUR_STEPS,null,shore?shoreLand:W.safeWalk);
+        if(this.localRoutes.size>=48)this.localRoutes.delete(this.localRoutes.keys().next().value);
+        this.localRoutes.set(key,search);
+      }
+      return search;
+    }
+
+    shoreStep(unit,target) {
+      const from=tileOf(unit);
+      const key=from+':'+Math.round(target.x*4)+':'+Math.round(target.y*4)+':'+(target.radius??0);
+      if(!this.shorePlans.has(key)){
+        this.shorePlans.set(key,firingPosition(this.world.map,from,target,this.localRoute(from,true)));
+      }
+      return this.shorePlans.get(key);
+    }
+
+    canContact(unit,target,encounter=false) {
+      if(unit.weapon==='bow' && canShoot(this.world.map,unit,target))return true;
+      if(!target.boat && this.landBetween(unit,target))return true;
+      if(unit.weapon==='bow' && this.shoreStep(unit,target))return true;
+      return encounter && this.detourStep(unit,target)!=null;
+    }
+
+    detourStep(unit,target) {
+      const from=tileOf(unit);
+      let next=tileOf(target);
+      const steps=this.localRoute(from);
+      if(steps.steps[next]<1)return null;
+      while(steps.previous[next]!==from)next=steps.previous[next];
+      return point(next);
+    }
+
+    followStep(unit,step) {
+      // Recenter before turning if separation or knockback pushed the actor into a corner.
+      const center=point(tileOf(unit));
+      return this.landBetween(unit,step) ? {goal:step,reach:.02} : {goal:center,reach:.08};
+    }
+
+    fieldEncounter(unit,target,gap) {
+      return !target.structure && !target.boat && gap<=ENCOUNTER_RANGE &&
+        (unit.move?.army && !unit.move.boarding || unit.move?.intercept && target.move?.army && !target.move.boarding);
     }
 
     terrainPace(unit) {
@@ -447,44 +623,44 @@
       const bow = unit.weapon === 'bow';
       const engaged = Boolean(unit.contact?.hp || unit.wasEngaged);
       const maxGap = engaged ? DISENGAGE_RANGE : ENGAGE_RANGE;
-      let best = null, gap = maxGap;
-      if (unit.contact?.hp && this.hostile(unit, unit.contact)) {
-        const cur = unit.contact;
-        const leashOk = !(unit.move?.army && unit.move.leash < 9 && distance(cur, point(unit.move.goal)) > unit.move.leash);
-        const curGap = gapTo(unit, cur);
-        if (leashOk && curGap <= DISENGAGE_RANGE && ((bow && curGap <= WEAPONS.bow.range) || this.landBetween(unit, cur))) {
-          best = cur;
-          gap = curGap;
-        }
-      }
-      if (unit.move?.siege!=null) {
-        const tower=this.structures.find(candidate=>candidate.building?.p===unit.move.siege && candidate.hp && this.hostile(unit,candidate));
-        if (tower) {
-          const reach=gapTo(unit,tower);
-          if (reach<gap && (bow && reach<=WEAPONS.bow.range || this.landBetween(unit,tower))) return [tower,reach];
-        }
-      }
-      const buildings = unit.move?.assault ? this.structures : noUnits;
-      for (let i=0;i<enemies.length+buildings.length;i++) {
-        const candidate=i<enemies.length?enemies[i]:buildings[i-enemies.length];
-        if(unit.move?.hold && unit.move.leash===0)continue;
-        if(unit.move?.army && unit.move.leash<9 && distance(candidate,point(unit.move.goal))>unit.move.leash)continue;
-        if (!candidate.hp || candidate.structure && (!unit.move?.assault || !this.hostile(unit,candidate))) continue;
-        const limit = gap + (candidate.radius ?? 0);
-        const dx = candidate.x - unit.x, dy = candidate.y - unit.y;
-        if (dx * dx + dy * dy >= limit * limit) continue;
+      const searchRange=unit.move?.army || unit.move?.intercept ? Math.max(maxGap,ENCOUNTER_RANGE) : maxGap;
+      const siege=unit.move?.siege;
+      const leashed=unit.move?.army && unit.move.leash<9 && Number.isInteger(unit.move.goal);
+      let best = null, gap = Infinity, priority = 0;
+      const buildings = unit.move?.assault || bow && this.orders.warTribes.has(unit.faction) ? this.structures : noUnits;
+      const boats = bow ? this.boats : noUnits;
+      // Give the existing contact first refusal, then check closer or more urgent contacts.
+      for (let i=-1;i<enemies.length+buildings.length+boats.length;i++) {
+        const candidate=i<0?unit.contact:i<enemies.length?enemies[i]:i<enemies.length+buildings.length?
+          buildings[i-enemies.length]:boats[i-enemies.length-buildings.length];
+        if (!candidate?.hp || i!==-1 && candidate===unit.contact ||
+            (i===-1 || candidate.structure || candidate.boat) && !this.hostile(unit,candidate)) continue;
+        const limit=searchRange+(candidate.radius??0);
+        const dx=candidate.x-unit.x,dy=candidate.y-unit.y;
+        if(dx*dx+dy*dy>limit*limit)continue;
         const next = gapTo(unit,candidate);
-        if (best && candidate !== best && next >= gap - 1.25) continue;
-        if (next >= gap || (!bow || next > WEAPONS.bow.range) && !this.landBetween(unit,candidate)) continue;
-        [best,gap] = [candidate,next];
+        const encounter=this.fieldEncounter(unit,candidate,next);
+        const shoreContact=bow && !unit.move?.boarding && (candidate.structure || candidate.boat) && next<=ENGAGE_RANGE;
+        const siegeTarget=siege!=null && candidate.building?.p===siege;
+        if(!encounter && !siegeTarget && !shoreContact && (leashed && distance(candidate,point(unit.move.goal))>unit.move.leash ||
+            next>maxGap || unit.move?.hold && unit.move.leash===0))continue;
+        if(siegeTarget && next>maxGap)continue;
+        const urgency=encounter && next<=SELF_DEFENSE_RANGE?3:encounter?2:siegeTarget?1:0;
+        if(urgency<priority || urgency===priority && next>=gap-1.25)continue;
+        if(candidate.structure && !unit.move?.assault && !siegeTarget && !this.waterBetween(unit,candidate) ||
+            !this.canContact(unit,candidate,encounter))continue;
+        [best,gap,priority] = [candidate,next,urgency];
       }
       return [best,gap];
     }
 
     attackTarget(unit) {
       if (unit.retreat) return [null,Infinity];
-      const target = unit.contact;
-      return target?.hp ? [target,gapTo(unit,target)] : [null,Infinity];
+      const target = unit.windupTarget ?? unit.contact;
+      if(!target?.hp)return [null,Infinity];
+      const gap=gapTo(unit,target);
+      const clear=unit.weapon==='bow'?this.clearShotLine(unit,target):this.canMeleeHit(unit,target);
+      return clear ? [target,gap] : [null,Infinity];
     }
 
     standbySpot(unit, destination) {
@@ -501,13 +677,24 @@
     }
 
     movement(unit) {
-      const target = unit.contact;
+      const target = unit.windupTarget?.hp ? unit.windupTarget : unit.contact;
       const captain=unit.move?.anchor==null?null:this.index.get('p:'+unit.move.anchor);
-      const outOfFormation=captain?.hp && distance(unit,captain)>4 && unit.move?.assault &&
+      const encounter=target?.hp && this.fieldEncounter(unit,target,gapTo(unit,target));
+      const outOfFormation=!encounter && captain?.hp && distance(unit,captain)>4 && unit.move?.assault &&
         gapTo(unit,target ?? captain)>WEAPONS[unit.weapon].range;
-      if (!unit.retreat && !outOfFormation && target?.hp) {
+      if (!unit.retreat && target?.hp) {
         const gap=gapTo(unit,target);
-        if (unit.weapon !== 'bow' || gap <= WEAPONS.bow.range || this.landBetween(unit,target)) {
+        const direct=!target.boat && this.landBetween(unit,target);
+        if(unit.weapon==='bow' && (!direct || this.waterBetween(unit,target))){
+          if(canShoot(this.world.map,unit,target))return {goal:null};
+          const shore=this.shoreStep(unit,target);
+          if(shore)return this.followStep(unit,shore);
+        }
+        if(encounter && !direct){
+          const step=this.detourStep(unit,target);
+          if(step)return this.followStep(unit,step);
+        }
+        if(direct && !outOfFormation){
           return { target, goal:target, gap, reach:WEAPONS[unit.weapon].range * .92 };
         }
       }
@@ -619,6 +806,13 @@
     }
 
     strike(source,target,dx,dy,arrow) {
+      if(target.boat){
+        const amount=calculateDamage(arrow?.power ?? source.maxDamage,.6,.12,false,this.random());
+        S.damageBoat(this.world,target.boat,amount,source.person??source.card?.name);
+        target.hp=target.boat.hp;
+        if(!target.hp)this.noteProgress(source.faction,target.faction);
+        return 'hit';
+      }
       if (!target.structure) return super.strike(source,target,dx,dy,arrow);
       const amount = calculateDamage(arrow?.power ?? source.maxDamage,.65,target.armor,false,this.random());
       this.damageBuilding(source,target,amount);
@@ -672,7 +866,7 @@
         this.tickAbilities('assembly',living);
         this.tickAbilities('war',living);
       }
-      this.advanceArtillery(living);
+      this.advanceArtillery(living,this.rangedTargets);
     }
   }
 
@@ -705,10 +899,13 @@
       if (person.attackTarget && !battle.index.get(`p:${person.attackTarget}`)?.hp && battle.orders.manuals.has(unit.key)) person.attackTarget = null;
     }
     for (const unit of battle.units) if (unit.hp && (!unit.person.id || unit.person.camp===unit.homeCamp)) {
-      const {x,y,vx,vy,knockX,knockY,moveX,moveY,motion,stride,facing,stun,
+      const {x,y,vx,vy,driveX,driveY,knockX,knockY,moveX,moveY,motion,stride,facing,stun,
         attackCooldown,actionCooldown,windupAt,stamina,hitAt,abilityReady,retreat,wasEngaged}=unit;
-      const actor={x,y,vx,vy,knockX,knockY,moveX,moveY,motion,stride,facing,stun,attackCooldown,actionCooldown};
-      if (windupAt!=null) actor.windupAt=windupAt;
+      const actor={x,y,vx,vy,driveX,driveY,knockX,knockY,moveX,moveY,motion,stride,facing,stun,attackCooldown,actionCooldown};
+      if (windupAt!=null) {
+        actor.windupAt=windupAt;
+        if(unit.windupTarget?.key)actor.windupTargetKey=unit.windupTarget.key;
+      }
       actor.stamina=stamina;
       if (hitAt!==-Infinity && hitAt!=null) actor.hitAt=hitAt;
       if (retreat) actor.retreat=true;
@@ -734,23 +931,11 @@
 
   function tick(world,escaping=new Set()) {
     const oldView = viewByWorld.get(world);
-    const oldEffects = oldView?.effects.filter(event => world.warClock - event.time < 1.7) ?? [];
+    const oldEffects = oldView?.effects.filter(event => world.warClock - event.time <
+      (event.type === 'arrowEnd' ? 3.6 : 1.7)) ?? [];
     const day = S.dayOf(world);
     const alive = S.aliveUnits ? S.aliveUnits(world) : world.units.filter(u => u.alive);
     const relations = Object.values(world.relations);
-    if (world.tick%6===0 && world.boats.length && relations.some(root.ShanheKingdoms.war)) {
-      const K=root.ShanheKingdoms;
-      for (const person of alive) {
-        if (!person.militia || person.embarked || escaping.has(person.id) || S.ageOf(world,person)<18 ||
-            !W.neighbors(person.p).some(p=>S.isWater(world.map.tiles[p]))) continue;
-        const faction=S.reportCamp(world,person.camp)?.tribe;
-        const boat=world.boats.find(b=>K.enemies(world,faction,b.ownerTribe) && S.distance(person.p,b.p)<=7 &&
-          W.rockFreeThrow(world.map,person.p,b.p));
-        if (!boat || (actorProfiles.get(person)?.profile ??
-            combatProfile({...person.card,base:person.attrs})).weapon!=='bow') continue;
-        S.damageBoat(world,boat,8+person.attrs[0],person);
-      }
-    }
     const contested = world.raids.some(raid => raid.breakthrough <= day) || relations.some(root.ShanheKingdoms.war) || world.camps.some(camp=>camp.army && camp.army.stage!=='patrol' || (camp.capture ?? 0)>0) ||
       alive.some(unit => unit.attackTarget && !unit.quarrel);
     if (!contested) { siegeByWorld.delete(world); alertByWorld.delete(world); }
@@ -770,9 +955,11 @@
     for (const person of alive) {
       const move = orders.missions.get(person.id);
       if (!move || person.embarked || person.expeditionBoat || person.trip || person.quarrel || S.ageOf(world,person)<18) continue;
-      const wasActor = Boolean(prevActors?.['p:' + person.id]);
+      const prevActor=prevActors?.['p:' + person.id];
+      const wasActor=Boolean(prevActor);
       if (person.militia && world.map.tiles[person.p]===S.T.shallow && !person.attackTarget && !wasActor) continue;
-      if (person.task?.type==='withdraw' && person.hp<person.maxHp*RETREAT_RECOVER && !person.attackTarget && !move.intercept) continue;
+      if (person.task?.type==='withdraw' && person.hp<person.maxHp*RETREAT_RECOVER && !person.attackTarget &&
+          !move.intercept && !prevActor?.wasEngaged) continue;
       if (person.task?.type==='extinguish' && !move.intercept) continue;
       const camp = orders.camps.get(person.camp);
       if(camp?.leader===person.id && move.army && !person.attackTarget) continue;
@@ -802,20 +989,35 @@
         else if (S.structures[building.type]?.hp) battle.structure(camp,building,building.type);
       }
     }
+    for(const boat of world.boats)if(orders.warTribes.has(boat.ownerTribe))battle.boatTarget(boat);
     const saved = world.warState;
     if (saved) {
+      for(const unit of battle.units)if(unit.windupAt!=null && unit.windupTargetKey){
+        const target=battle.index.get(unit.windupTargetKey);
+        if(target?.hp && battle.hostile(unit,target))unit.windupTarget=target;
+        else unit.windupAt=null;
+      }
       battle.projectiles = saved.arrows.map(arrow => ({ ...arrow,source:battle.index.get(arrow.source.key) ?? arrow.source,
         missed:new Set(arrow.missed.map(key => battle.index.get(key)).filter(Boolean)) }));
       battle.shells = saved.shells.map(shell => ({ ...shell,source:battle.index.get(shell.source.key) ?? shell.source }));
     }
-    for (let i = 0; i < PULSES; i++) newEffects.push(...battle.step());
     const start = world.warClock;
+    const arrowFrames = [];
+    const recordArrows = () => {
+      arrowFrames.push(battle.projectiles.map(({x,y,dx,dy,traveled,length,speed,reflections}) =>
+        ({x,y,dx,dy,traveled,length,speed,reflections})));
+    };
+    recordArrows();
+    for (let i = 0; i < PULSES; i++) {
+      newEffects.push(...battle.step());
+      recordArrows();
+    }
     world.warClock = battle.elapsed;
     const paused = saveCombat(battle);
-    viewByWorld.set(world,{ units:battle.units, arrows:battle.projectiles,shells:battle.shells,
-      effects:[...oldEffects,...newEffects].slice(-160),start,end:world.warClock });
+    viewByWorld.set(world,{ units:battle.units, arrows:battle.projectiles, arrowFrames, shells:battle.shells,
+      effects:[...oldEffects,...newEffects],start,end:world.warClock });
     return paused;
   }
 
-  root.ShanheWorldConflict = { tick, pressureDay, spawnRaid, manualBattle, underSiege, visual:world => viewByWorld.get(world) };
+  root.ShanheWorldConflict = { tick, pressureDay, spawnRaid, manualBattle, canEngageRanged, underSiege, visual:world => viewByWorld.get(world) };
 })(globalThis);

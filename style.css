@@ -168,9 +168,9 @@ a:hover{color:#c9f7ee}
 @keyframes news{from{transform:translateY(8px);opacity:.15}to{transform:translateY(0);opacity:1}}
 @keyframes panelIn{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 
-/* Map Zoom Controls */
+/* Map navigation */
+.map-navigation{position:absolute;left:14px;bottom:148px;z-index:9;display:flex;align-items:end;gap:7px}
 .map-controls{
-  position:absolute;left:14px;bottom:148px;z-index:9;
   display:grid;gap:4px;padding:4px;
   background:var(--panel-dark);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   border:1px solid var(--edge);border-radius:10px;
@@ -181,6 +181,29 @@ a:hover{color:#c9f7ee}
   border-radius:6px;border-color:transparent;background:rgba(255,245,216,.04);box-shadow:none;
 }
 .map-controls button:hover{background:rgba(255,245,216,.12);border-color:rgba(240,202,114,.38);color:var(--gold-bright)}
+.minimap{
+  width:calc(clamp(76px,100dvh - 317px,160px) + 10px);padding:4px;display:grid;gap:3px;
+  color:#f1deb0;background:linear-gradient(156deg,#28251feF,#181d1bea);
+  border:1px solid #967a4f;border-radius:8px;
+  box-shadow:0 4px 16px #1014148c,inset 0 0 0 2px #171b17;
+}
+#minimap-toggle{
+  display:flex;align-items:center;justify-content:space-between;padding:1px 4px;width:100%;min-height:23px;
+  background:transparent;border:0;border-radius:4px;box-shadow:none;color:#ead297;
+  font:600 .83rem "Songti SC",SimSun,serif;letter-spacing:.15em;
+}
+#minimap-toggle[aria-expanded=false] span{transform:rotate(-90deg)}
+#minimap{
+  display:block;width:100%;height:auto;aspect-ratio:10/7;image-rendering:pixelated;
+  border:1px solid #99825a;border-radius:2px;touch-action:none;cursor:crosshair;
+}
+.minimap-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.minimap-actions button{
+  min-height:25px;padding:1px 3px;font-size:.72rem;border:1px solid #c6a26140;
+  background:#c6a26116;border-radius:4px;box-shadow:none;color:#efdb9f;white-space:nowrap;
+}
+.minimap-actions button:disabled{opacity:.42}
+#battle-jump:not(:disabled){color:#ffac90;border-color:#dc80666b}
 
 /* Bottom Creator Dock */
 .bottom{position:absolute;left:50%;bottom:12px;width:min(calc(100% - 28px),1020px);transform:translateX(-50%);pointer-events:none;z-index:10}
@@ -399,6 +422,23 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
 .history-list button{white-space:normal;text-align:left;padding:.45rem .62rem;border-radius:8px;font-size:.81rem;line-height:1.45}
 .history-list small{color:var(--muted);display:block;font-size:.71rem;margin-bottom:2px}
 .history-list .star-event{border-left:3px solid var(--gold);background:linear-gradient(90deg,rgba(240,202,114,.12),rgba(27,42,47,.9))}
+.history-list .relic-event{border-left:3px solid #c48657;background:linear-gradient(90deg,#8c58342e,rgba(27,42,47,.9))}
+.biography{border-top-color:#cfad6380}
+.biography h3{font-family:"Songti SC",SimSun,serif;letter-spacing:.08em}
+.biography-timeline{list-style:none;margin:.65rem 0 .15rem .2rem;padding-left:.78rem;border-left:1px solid #aa8b55}
+.biography-timeline li{position:relative;padding:0 0 .58rem;line-height:1.45;font-size:.8rem}
+.biography-timeline li:last-child{padding-bottom:0}
+.biography-timeline li::before{content:"";position:absolute;top:.24rem;left:-1rem;width:6px;height:6px;background:#e8c57b;transform:rotate(45deg)}
+.biography-timeline time{display:block;font-size:.72rem;color:#e6c888;margin-bottom:.08rem}
+.chronicle-link{display:inline;padding:0;min-height:0;text-align:left;color:inherit;background:none;border:0;border-radius:0;box-shadow:none;font-size:inherit;white-space:normal}
+.chronicle-link:hover{color:var(--gold-bright);text-decoration:underline;background:none}
+.kin-links{display:flex;flex-wrap:wrap;gap:.3rem;margin:.22rem 0 .45rem}
+.kin-links button,.kin-links span{border-radius:999px;padding:.12rem .48rem;min-height:0;font-size:.73rem;line-height:1.55}
+.kin-links span{color:var(--muted);border:1px solid #a592634d}
+.relic-traces{display:grid;gap:.28rem;padding:0;list-style:none;margin:.25rem 0 .6rem}
+.relic-traces li{display:flex;align-items:center;gap:.36rem;flex-wrap:wrap;font-size:.75rem}
+.relic-traces time{color:var(--muted)}
+.relic-traces button{min-height:0;padding:.12rem .36rem;font-size:.72rem}
 .form-row input,.form-row select{
   min-width:0;width:48%;background:rgba(11,20,25,.85);
   border:1px solid rgba(216,184,116,.3);border-radius:7px;padding:.34rem .48rem;
@@ -442,7 +482,8 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
   .ticker{max-width:44vw;font-size:.68rem}
   .quick-start{min-height:31px;font-size:.74rem;padding:.24rem .62rem}
   .inspector{right:7px;top:108px;max-height:calc(100dvh - 252px)}
-  .map-controls{left:7px;bottom:140px}
+  .map-navigation{left:7px;bottom:140px}
+  .map-navigation:has(~ .inspector:not([hidden])) .minimap{display:none}
   .bottom{bottom:6px;width:calc(100% - 12px)}
   .toolbar{column-gap:6px;padding:6px;border-radius:11px}
   .toolbar-side{padding-right:5px}
@@ -453,4 +494,5 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
   .tool-icon .ic{width:15px;height:15px}
   .map-readout{font-size:.65rem}
 }
+@media(max-height:415px){.map-navigation .minimap{margin-left:62px}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}

@@ -12,10 +12,10 @@ function advance(world, steps = 1) {
   }
 }
 
-function start(seed, x, y) {
+function start(seed, x, y, population=8) {
   const world = S.create(seed);
   const hand = S.draw(world,30,0,START).filter(card => card.tier === 0);
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < population; i++) {
     const sex = i % 2 ? '女' : '男';
     const card = hand.splice(hand.findIndex(item => item.sex === sex), 1)[0];
     assert.ok(S.deploy(world, card.id, S.index(x,y),START));
@@ -123,7 +123,10 @@ test('无林岛保留住房限制，并提示缺少可达林木', () => {
 });
 
 test('先亲自踏勘并回营，读档后才派队去勘察过的位置扎营', () => {
-  let world = start(71283,34,35);
+  let world = start(71283,34,35,12);
+  globalThis.ShanheSandbox.setLaw(world,'disasters',false);
+  globalThis.ShanheSandbox.setLaw(world,'animalSpawn',false);
+  world.animals=[];
   let scout;
   advanceUntil(world, () => (scout = world.units.find(unit => unit.task?.type === 'scout')), 30);
   const { id } = scout;

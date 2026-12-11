@@ -83,6 +83,7 @@
       const spawnAt = this.canMove({ team },guess.x,guess.y) ? guess : center;
       const unit = this.addUnit(card,team,spawnAt.x,spawnAt.y);
       Object.assign(unit,{ role, slot, lane: slot % this.arena.routes.length, crossed: false, intent: null,
+        windupDuration:unit.weapon==='hammer'?.19:unit.weapon==='bow'?0:.10,
         flanker: role === 'elite' && slot % 3 === 0 || role === 'soldier' && slot % 5 === 2,
         reserve: role === 'soldier' && slot % 4 === 3, abilityReady: {} });
       if (role === 'elite') {
@@ -209,11 +210,11 @@
 
     attackTarget(unit, teams) {
       const worker = unit.role === 'worker';
-      const target = worker && this.tick % 6 === unit.index % 6 ? this.tacticalTarget(unit,teams[1-unit.team]) : unit.intent;
+      const target = unit.windupTarget ??
+        (worker && this.tick % 6 === unit.index % 6 ? this.tacticalTarget(unit,teams[1-unit.team]) : unit.intent);
       if (!target?.hp) return [null,Infinity];
-      const gap = gapTo(unit,target), reach = WEAPONS[unit.weapon].range;
-      if (gap > reach || unit.weapon !== 'bow' && !this.landBetween(unit,target)) return [null,Infinity];
-      return [target,gap];
+      if (unit.weapon !== 'bow' && !this.landBetween(unit,target)) return [null,Infinity];
+      return [target,gapTo(unit,target)];
     }
 
     movement(unit, teams) {
@@ -235,7 +236,7 @@
       }
 
       if (this.tick % 16 === unit.index % 16 || unit.intent && !unit.intent.hp) unit.intent = this.tacticalTarget(unit,enemies);
-      const target = unit.intent;
+      const target = unit.windupTarget?.hp ? unit.windupTarget : unit.intent;
       if (target?.hp && distance(unit,target) < 14 && (unit.weapon === 'bow' || this.landBetween(unit,target))) {
         return { goal: target, target, gap: gapTo(unit,target), reach: WEAPONS[unit.weapon].range * .93 };
       }

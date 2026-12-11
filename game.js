@@ -2,7 +2,8 @@
 (function(root){
   'use strict';
   const S=root.Shanhe,B=root.ShanheSandbox,V=root.ShanheView,K=root.ShanheKingdoms,L=root.ShanheLiving;
-  const $=id=>document.getElementById(id), canvas=$('map'), view=V.create(canvas), modal=$('dialog');
+  const O=root.ShanheObservation;
+  const $=id=>document.getElementById(id), canvas=$('map'), minimap=$('minimap'), view=V.create(canvas,minimap), modal=$('dialog');
   const STORAGE='shanhe-liezhuan-v10', LEGACY=['shanhe-liezhuan-m2','shanhe-liezhuan-m1','shanhe-liezhuan-mvp-v2','shanhe-liezhuan-mvp-v1'];
   const SOUND_PREF=STORAGE+'-audio', sound=root.ShanheAudio.create();
   const STEP_MS=600;
@@ -11,6 +12,10 @@
   const shortDate=tick=>{
     const day=Math.floor(tick/S.DAY);
     return '第 '+(1+Math.floor(day/S.YEAR))+' 年 · '+(1+day%S.YEAR)+' 日';
+  };
+  const chronicleDate=tick=>{
+    const day=Math.floor(tick/S.DAY);
+    return '第 '+(1+Math.floor(day/S.YEAR))+' 年 '+(1+day%S.YEAR)+' 月';
   };
   const rarity=card=>S.cardRank(card)==='SR+'?'SR':S.cardRank(card);
   const terrainNames=['深海','浅滩','草地','森林','山岩','沙滩','草甸','浅海','丘陵'];
@@ -67,7 +72,7 @@
   let animalKind='deer', audioOn=true, heardBattle=world.warClock;
   const MAP_LAYERS=[['kingdom','王国'],['city','城邦'],['diplomacy','外交'],['terrain','山河']];
   let selected=null, following=false, hover=-1, mapLayerIndex=0, bounds=true, space=false, drag=null, grab=null, skyEffects=[];
-  let modalKind='', historyFilter='all', seen=world.eventSequence??0;
+  let modalKind='', historyFilter='all', seen=world.eventSequence??0, lastHotspot=null;
   let loadNotice='';
 
   function loadWorld(){
@@ -172,6 +177,9 @@
     $('population').textContent=alive.length;
     $('kingdoms').textContent=new Set(world.camps.filter(camp=>camp.formed && world.tribes[camp.tribe]).map(camp=>camp.tribe)).size;
     $('quick-start').hidden=!L.canStart(world);
+    const battles=O.hotspots(world).length, battleJump=$('battle-jump');
+    battleJump.disabled=!battles;
+    battleJump.title=battles?'查看交火点（'+battles+' 处），重复点击切换':'四海升平';
     $('ticket-badge').textContent=world.tickets;
     for(const button of document.querySelectorAll('[data-draw]'))button.disabled=world.tickets<Number(button.dataset.draw);
   }
@@ -190,6 +198,7 @@
   }
 
   function openInspector(kind,id){
+    if(selected?.kind!==kind || selected.id!==id)$('inspector').scrollTop=0;
     selected={ kind,id };following=false;renderInspector();
   }
   function closeInspector(){selected=null;following=false;$('inspector').hidden=true;}
@@ -207,6 +216,39 @@
   }
   function stats(values){
     return '<div class="inspect-grid">'+values.map(([name,value])=>'<span>'+esc(name)+'<b>'+esc(value)+'</b></span>').join('')+'</div>';
+  }
+  function personChip(person,name,role){
+    const label=(role?role+' · ':'')+(person?.card.name ?? name);
+    if(!person)return '<span>'+esc(label)+' · 人物失载</span>';
+    const death=person.alive?'':Number.isFinite(person.diedDay)?' · 卒于'+chronicleDate(person.diedDay*S.DAY):' · 已故';
+    return '<button type="button" data-person="'+person.id+'">'+esc(label+death)+'</button>';
+  }
+  function biography(unit){
+    const entries=O.personChronicle(world,unit);
+    const {parents,children,clan,members}=O.relatives(world,unit);
+    const rows=entries.map(event=>{
+      const text=esc(event.message);
+      const link=event.sequence!=null && O.eventDestination(world,event);
+      return '<li'+(link?' data-chronicle-entry="'+event.sequence+'"':'')+'><time>'+chronicleDate(event.tick)+' · '+esc(event.type)+'</time>'+(link?
+        '<button type="button" class="chronicle-link" data-event="'+event.sequence+'">'+text+'</button>':text)+'</li>';
+    });
+    const family=(label,people)=>people.length?'<p class="quiet">'+label+'</p><div class="kin-links">'+people.join('')+'</div>':'';
+    return '<section class="inspect-section biography"><h3>生平纪事</h3>'+(rows.length?
+      '<ol class="biography-timeline">'+rows.join('')+'</ol>':'<p class="quiet">尚无生平纪事。</p>')+'</section>'+
+      (parents.length || children.length || clan?'<section class="inspect-section biography"><h3>亲缘与氏族</h3>'+
+        family('父母',parents.map(({person,name})=>personChip(person,name)))+
+        family('子女',children.map(person=>personChip(person)))+
+        (clan?'<p>'+esc(clan.name)+'</p>'+family('族中人物',members.map(person=>personChip(person,null,person.id===clan.founderId?'立族始祖':''))):'')+
+        '</section>':'');
+  }
+  function equipDetails(item){
+    const trace=O.relicTraces(world,item);
+    const origin=item.origin;
+    return '<p>'+esc([item.name,K.materials[item.material],item.quality,'战力 '+item.power,'击杀 '+item.kills].join(' · '))+'</p>'+
+      (origin?'<div class="kin-links">'+personChip(S.personAt(world,origin.unit),origin.name,'原主')+'</div>':'')+
+      (trace.length?'<p class="quiet">历代持有者</p><ol class="relic-traces">'+trace.map(({owner,person,event})=>
+        '<li><time>'+chronicleDate(owner.tick)+'</time><div class="kin-links">'+personChip(person,owner.name)+'</div>'+
+        (event?'<button type="button" data-event="'+event.sequence+'" title="'+esc(event.message)+'">授器纪事</button>':'')+'</li>').join('')+'</ol>':'');
   }
   function unitDetails(unit){
     const card=unit.card, lineage=S.BLOODLINES[unit.lineage?.trait];
@@ -232,12 +274,11 @@
       '<section class="inspect-section"><p>专职岗位 '+esc(K.office(world,unit)==='平民' ? S.jobs[unit.job] ?? '—' : '—')+
       ' · 心情 '+moodLabel+' '+(mood>0?'+':'')+num(mood)+'</p><p>心念 '+esc(thought)+'</p>'+
       '<p>挚友 '+(friend?.alive?'<button type="button" data-person="'+friend.id+'">'+esc(friend.card.name)+'</button>':'—')+'</p></section>'+
-      '<section class="inspect-section"><p>氏族 '+esc(world.clans[unit.clan]?.name??'—')+'</p>'+
+      biography(unit)+
+      '<section class="inspect-section"><h3>随身名器与装备</h3>'+
       [['武器','weapon'],['护甲','armor']].map(([label,slot])=>{
         const item=unit.gear[slot];
-        return '<p>'+label+' '+(item?esc(item.name)+' · '+K.materials[item.material]+' · '+item.quality+
-          ' · 战力 '+item.power+' · 击杀 '+item.kills+
-          (item.origin?' · 原主 '+esc(item.origin.name)+' · 持有履历 '+esc(item.owners.map(owner=>owner.name).join(' → ')):''):'—')+'</p>';
+        return item?'<p class="quiet">'+label+'</p>'+equipDetails(item):'<p class="quiet">'+label+' · 无</p>';
       }).join('')+'</section>'+
       '<section class="inspect-section">'+lifespan+'</section>'+
       '<section class="inspect-section"><h3>此时的愿望</h3><p>'+esc(card.wish)+'</p>'+
@@ -268,6 +309,7 @@
       .map(([key,label])=>[label,num(camp.foods?.[key]??0)]);
     const heading=camp.formed?kingdom+'国':camp.name+'营地';
     const allegiance=K.loyalty(world,camp);
+    const relics=camp.armory.filter(item=>item.relic);
     return '<div class="inspect-heading"><span class="king-flag" style="color:'+V.tribeColor(camp.tribe,world)+'" aria-hidden="true">'+flagSvg+'</span><div><h2>'+esc(heading)+'</h2><p>'+
       (capital===camp?'首都 · ':esc(camp.name)+' · ')+(tribe?.level?'部落 '+tribe.level+' 级':'')+'</p></div></div>'+
       (leader?'<button type="button" data-person="'+leader.id+'">'+(capital===camp?'国王':'城主')+' · '+esc(leader.card.name)+'</button>':'')+
@@ -282,6 +324,7 @@
       '<section class="inspect-section"><h3>口粮库存</h3>'+stats(food)+'</section>'+
       '<section class="inspect-section"><h3>建筑</h3><p>'+esc([...buildings].map(([label,n])=>label+' ×'+n).join(' · ')||'营地仍在建立')+'</p>'+
       (camp.project?'<p class="quiet">在建 '+esc(S.structures[camp.project.type]?.name)+'</p>':'')+'</section>'+
+      (relics.length?'<section class="inspect-section biography"><h3>库藏传世名器</h3>'+relics.map(equipDetails).join('')+'</section>':'')+
       '<section class="inspect-section"><h3>外交</h3>'+ (relations.length?relations.map(item=>'<p>'+esc(item.names.join('／'))+' · '+esc(item.status)+'</p>').join(''):'<p class="quiet">暂无外交往来</p>')+'</section>';
   }
 
@@ -297,13 +340,31 @@
   }
   function showHistory(filter=historyFilter){
     historyFilter=filter;
-    const events=world.history.filter(event=>filter==='all'||filter==='kingdom'&&event.kingdom||filter==='favorite'&&
-      (event.favorite||S.personAt(world,event.unit)?.favorite));
-    const tabs=[['all','全部'],['kingdom','王国与战争'],['favorite','星标人物']];
+    const events=world.history.filter(event=>filter==='all'||filter==='kingdom'&&event.kingdom||
+      filter==='favorite'&&(event.favorite||S.personAt(world,event.unit)?.favorite)||filter==='relic'&&O.relicEvent(event));
+    const tabs=[['all','全部'],['kingdom','王国与战争'],['favorite','星标人物'],['relic','名器与氏族']];
     dialog('history','世界编年史','<div class="history-tabs" aria-label="编年史筛选">'+tabs.map(([id,label])=>
       '<button type="button" data-history-filter="'+id+'" aria-pressed="'+(id===filter)+'">'+label+'</button>').join('')+'</div>'+
-      '<div class="history-list">'+(events.length?events.slice(0,160).map(event=>'<button type="button" data-event="'+event.sequence+'" '+(event.at==null&&event.unit==null?'disabled':'')+
-      (event.favorite?' class="star-event"':'')+'><small>'+shortDate(event.tick)+' · '+esc(event.type)+'</small>'+esc(event.message)+'</button>').join(''):'<p class="quiet">此类纪事尚未发生。</p>')+'</div>');
+      '<div class="history-list">'+(events.length?events.slice(0,160).map(event=>'<button type="button" data-event="'+event.sequence+'" '+(!O.eventDestination(world,event)?'disabled':'')+
+      ' class="'+(O.relicEvent(event)?'relic-event':event.favorite?'star-event':'')+'"><small>'+chronicleDate(event.tick)+' · '+esc(event.type)+'</small>'+esc(event.message)+'</button>').join(''):'<p class="quiet">此类纪事尚未发生。</p>')+'</div>');
+  }
+  function showFavorites(){
+    const {favorites}=O.mapMarkers(world);
+    dialog('favorites','星标人物',favorites.length?'<div class="history-list">'+favorites.map(unit=>{
+      const camp=S.reportCamp(world,unit.camp);
+      return '<button type="button" data-track="'+unit.id+'"><small>'+esc([camp?.name,K.office(world,unit)].filter(Boolean).join(' · '))+'</small>'+esc(unit.card.name)+'</button>';
+    }).join('')+'</div>':'<p class="quiet">暂无在世的星标人物。</p>');
+  }
+  function jumpToEvent(sequence){
+    const match=event=>event.sequence===sequence;
+    const record=world.history.find(match) ?? world.events.find(match);
+    const destination=record && O.eventDestination(world,record);
+    if(!destination)return;
+    if(modal.open)modal.close();
+    clearTool();following=false;
+    if(destination.kind)openInspector(destination.kind,destination.id);else closeInspector();
+    view.focus(destination.p);
+    $('inspector-content').querySelector('[data-chronicle-entry="'+sequence+'"]')?.scrollIntoView({block:'nearest'});
   }
   function showRealms(){
     const rows=K.overview(world);
@@ -334,7 +395,7 @@
     $('new-shape').value=world.scenario==='islands'?'islands':'continent';
   }
   function replaceWorld(next,rate=0){
-    world=next;grab=null;drag=null;hover=-1;skyEffects=[];seen=world.eventSequence??0;tableReset();
+    world=next;grab=null;drag=null;hover=-1;skyEffects=[];seen=world.eventSequence??0;lastHotspot=null;tableReset();
     heardBattle=world.warClock;
     view.setWorld(world);changeSpeed(rate);renderHand();renderTotals();updateHint();dirty=true;save();modal.close();
   }
@@ -580,9 +641,52 @@
   $('settings').addEventListener('click',showSettings);$('odds').addEventListener('click',showOdds);
   $('zoom-in').addEventListener('click',()=>view.zoom(1.2));$('zoom-out').addEventListener('click',()=>view.zoom(1/1.2));
   $('zoom-fit').addEventListener('click',()=>{following=false;view.fit();});
+  $('minimap-toggle').addEventListener('click',event=>{
+    minimap.hidden=!minimap.hidden;
+    event.currentTarget.setAttribute('aria-expanded',String(!minimap.hidden));
+  });
+  let minimapPointer=null;
+  function focusFromMinimap(event,zoom){
+    const rect=minimap.getBoundingClientRect();
+    const tile=(value,edge,border,size,tiles)=>Math.max(0,Math.min(tiles-1,Math.floor((value-edge-border)*tiles/size)));
+    const x=tile(event.clientX,rect.left,minimap.clientLeft,minimap.clientWidth,S.WIDTH);
+    const y=tile(event.clientY,rect.top,minimap.clientTop,minimap.clientHeight,S.HEIGHT);
+    following=false;view.focus(S.index(x,y),zoom);
+  }
+  minimap.addEventListener('pointerdown',event=>{
+    if(event.button!==0 || minimapPointer!=null)return;
+    minimapPointer=event.pointerId;
+    minimap.setPointerCapture(event.pointerId);
+    focusFromMinimap(event,true);
+  });
+  minimap.addEventListener('pointermove',event=>{
+    if(event.pointerId===minimapPointer)focusFromMinimap(event,false);
+  });
+  minimap.addEventListener('lostpointercapture',()=>{minimapPointer=null;});
+  minimap.addEventListener('keydown',event=>{
+    const delta={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,-4],ArrowDown:[0,4]}[event.key];
+    if(!delta)return;
+    event.preventDefault();following=false;
+    view.camera.x+=delta[0];view.camera.y+=delta[1];view.clampCamera();
+  });
+  $('battle-jump').addEventListener('click',()=>{
+    const points=O.hotspots(world);
+    if(!points.length){toast('四海升平');return;}
+    let previous=-1, nearest=12;
+    if(lastHotspot!=null)for(const [index,{p}] of points.entries()){
+      const distance=S.distance(lastHotspot,p);
+      if(distance<nearest){previous=index;nearest=distance;}
+    }
+    const index=(previous+1)%points.length;
+    lastHotspot=points[index].p;
+    clearTool();following=false;view.focus(lastHotspot);
+    if(points.length>1)toast('战区 '+(index+1)+'／'+points.length);
+  });
+  $('favorites-jump').addEventListener('click',showFavorites);
   $('inspector-close').addEventListener('click',closeInspector);
   $('inspector-content').addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
+    if(button.dataset.event){jumpToEvent(Number(button.dataset.event));return;}
     if(button.dataset.camp){
       const camp=S.reportCamp(world,Number(button.dataset.camp));
       if(camp){openInspector('camp',camp.id);view.focus(camp.p);}
@@ -611,6 +715,14 @@
   });
   $('dialog-body').addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
+    if(button.dataset.track){
+      const unit=S.personAt(world,Number(button.dataset.track));
+      if(unit?.alive){
+        modal.close();clearTool();openInspector('unit',unit.id);view.focus(unit.p);
+        following=true;renderInspector();
+      }else showFavorites();
+      return;
+    }
     if(button.dataset.realm){
       const camp=S.reportCamp(world,Number(button.dataset.realm));
       if(camp){modal.close();clearTool();view.focus(camp.p);openInspector('camp',camp.id);}
@@ -623,14 +735,7 @@
       return;
     }
     if(button.dataset.historyFilter){showHistory(button.dataset.historyFilter);return;}
-    if(button.dataset.event){
-      const record=world.history.find(item=>item.sequence===Number(button.dataset.event));
-      if(!record)return;
-      modal.close();clearTool();
-      const person=S.personAt(world,record.unit);
-      if(person)openInspector('unit',person.id);
-      const point=record.at??person?.p;if(Number.isInteger(point))view.focus(point);
-    }
+    if(button.dataset.event){jumpToEvent(Number(button.dataset.event));return;}
     if(button.dataset.settings)changeSetting(button.dataset.settings);
     if(button.dataset.confirmSeed)replaceWorld(S.create(Number(button.dataset.confirmSeed),button.dataset.shape),1);
   });

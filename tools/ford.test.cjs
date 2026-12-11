@@ -61,7 +61,9 @@ test('同一批卡晚投 30 日引出争夺、实际驻守和封渡，读档后�
   const end = world.ford.until;
   assert.equal(end-S.dayOf(world),20);
   const trespass = S.restore(S.serialize(world));
-  const wood = S.index(57,42);
+  const wood=S.settlementSim.routes(trespass.map,trespass.ford.p,5).queue.find(at=>
+    trespass.map.resource[at]===S.RESOURCE.wood && S.distance(at,trespass.ford.p)<=5);
+  assert.ok(wood!=null,'受管辖范围内须有可采木材');
   const worker = trespass.units.find(unit => {
     const camp=S.reportCamp(trespass,unit.camp);
     return camp && camp.tribe!==world.ford.owner && camp.leader!==unit.id && unit.alive &&

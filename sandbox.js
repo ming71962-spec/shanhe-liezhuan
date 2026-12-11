@@ -450,7 +450,7 @@
       if(tool==='raise')target=rise[before]??before;
       else if(tool==='dredge')target=before===T.sea || before===T.shallow ? T.sea:T.shallow;
       else if(tool==='forest' && dry(world,p)){
-        if(map.road[p] || map.fire[p] || map.burnt[p] || forestFootprints.has(p) || W.inCampClearing(world,p))continue;
+        if(map.road[p] || map.fire[p] || map.burnt[p] || forestFootprints.has(p) || S.treeAltarContains(world,p) || W.inCampClearing(world,p))continue;
         // The brush lays forest ground, not a tree on every tile. Existing resources
         // and the stump-to-sapling countdown are never overwritten.
         if(before!==T.forest && changeTile(world,p,T.forest))changes.add(p);
@@ -514,7 +514,7 @@
     const unavailable=new Set([...occupied,...world.units.filter(unit=>unit.alive).map(unit=>unit.p),
       ...world.animals.filter(animal=>animal.hp>0).map(animal=>animal.p),world.tree?.p]);
     if(world.ford)for(const p of S.fordLandings)unavailable.add(p);
-    const vacant=p=>!unavailable.has(p) && !map.road[p] && !map.fire?.[p] && !map.burnt?.[p];
+    const vacant=p=>!unavailable.has(p) && !S.treeAltarContains(world,p) && !map.road[p] && !map.fire?.[p] && !map.burnt?.[p];
     const choose=(salt,p=0)=>S.hash(world.seed+day*9781+salt*17881+p*31337);
     const openGround=type=>type===T.grass || type===T.meadow;
     const near=(p,check)=>W.neighbors(p).some(q=>valid(q) && check(map.tiles[q]));
@@ -537,16 +537,17 @@
       }
     }
     if(vegetation && land){
-      let newTrees=0, newBerries=0;
+      let newTrees=0, forestSpread=0, newBerries=0;
       const start=Math.floor(choose(22)*SIZE);
       for(let i=0;i<Math.min(SIZE,480);i++){
         const p=(start+i*137)%SIZE, type=map.tiles[p];
         if((!openGround(type) && type!==T.forest) || map.resource[p] || !vacant(p))continue;
-        const spread=type===T.grass && forests<Math.floor(land*.38) && near(p,tile=>tile===T.forest);
-        if((type===T.forest || spread) && newTrees<8 && !map.treeStage?.[p] &&
-            !W.inCampClearing(world,p) && !W.hasAdjacentWood(map,p) && choose(23,p)<.14){
-          if(spread && changeTile(world,p,T.forest)){revised=true;forests++;}
-          if(W.plantForestWood(map,p,20)){
+        const spread=type===T.grass && forestSpread<8 && forests<Math.floor(land*.38) && near(p,tile=>tile===T.forest);
+        if((type===T.forest || spread) && !map.treeStage?.[p] &&
+            !W.inCampClearing(world,p) && choose(23,p)<.14){
+          // The forest floor can spread beneath a canopy that already occupies the adjacent tiles.
+          if(spread && changeTile(world,p,T.forest)){revised=true;forests++;forestSpread++;}
+          if(newTrees<8 && W.plantForestWood(map,p,20)){
             map.stock[p]=Math.min(8,map.capacity[p]);
             dirty(world,p);
             newTrees++;
@@ -708,7 +709,7 @@
         if (map.tiles[p]!==T.hill) revised=changeTile(world,p,T.meadow) || revised;
         dirty(world,p);
       }
-      if(map.tiles[p]===T.forest && map.resource[p]===R.wood && map.stock[p]<map.capacity[p]){
+      if(map.tiles[p]===T.forest && map.resource[p]===R.wood && map.stock[p]<map.capacity[p] && !S.treeAltarContains(world,p)){
         map.stock[p]=Math.min(map.capacity[p],map.stock[p]+2.4);
         dirty(world,p);
       }

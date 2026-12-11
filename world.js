@@ -1430,7 +1430,7 @@
       for (const building of site.buildings) recordAnchor(building.p, building.type);
     }
     for (const ruin of world.ruins) if (ruin.type!=='field') recordAnchor(ruin.p, ruin.type);
-    taken.add(world.tree?.p);
+    for (const p of treeAltarTiles(world)) taken.add(p);
     const maxRange = district ? 36 : 14;
     const anchors = [];
     for (const anchor of anchorMap.values()) {
@@ -1521,7 +1521,7 @@
     for (const ruin of world.ruins) {
       const p=ruin.p, zone=world.zoneCamps[sandbox.zoneAt(p)];
       if ((zone!==camp.id && (zone || ruin.formerCamp!==camp.id)) || !safeWalk(world.map,p) ||
-          world.tree?.p===p || world.camps.some(c=>c.project?.p===p || c!==camp && c.p===p ||
+          treeAltarContains(world,p) || world.camps.some(c=>c.project?.p===p || c!==camp && c.p===p ||
             c.buildings.some(b=>b.p===p))) continue;
       repairRoutes ??= landRoute(world,camp.p).steps;
       if (repairRoutes[p]<0) continue;
@@ -1757,7 +1757,7 @@
   }
 
   function occupied(world, p) {
-    return world.tree?.p === p || world.ruins.some(ruin=>ruin.p===p) ||
+    return treeAltarContains(world,p) || world.ruins.some(ruin=>ruin.p===p) ||
       world.camps.some(camp => camp.p === p || camp.project?.p === p || camp.buildings.some(building => building.p === p));
   }
 
@@ -2186,19 +2186,18 @@
 
   function patrol(world,unit,camp) {
     const center=militaryCenter(world,camp);
-    const captain=personAt(world,camp.army?.captain);
-    if (captain===unit) return roam(world,unit,camp,'patrol',center,6,center);
+    if (camp.army?.captain===unit.id) return roam(world,unit,camp,'patrol',center,6,center);
     const roster=camp.army?.soldiers ?? [];
     const slotIdx=Math.max(0,roster.indexOf(unit.id));
     const attempted=new Set();
     for (let i=0;i<3;i++) {
       const slot=ringSlot(world,center,slotIdx,Math.max(4,roster.length),3,center===camp.p?7:6,
-        {unit,filter:p=>!attempted.has(p) && (p===unit.p || distance(unit.p,p)>=4)});
+        {unit,filter:p=>!attempted.has(p) && distance(unit.p,p)>=4});
       if (slot<0) break;
-      if (order(world,unit,'patrol',slot,{patrolCenter:center,patrolCaptain:captain?.p ?? center})) return true;
+      if (order(world,unit,'patrol',slot)) return true;
       attempted.add(slot);
     }
-    return false;
+    return roam(world,unit,camp,'patrol',center,6,center);
   }
 
   function assign(world,unit) {
@@ -2421,22 +2420,33 @@
     }
   }
 
-  function flee(world,unit,threat) {
-    if (unit.task?.type==='flee' && unit.task.cursor<unit.task.path.length) return true;
+  function flee(world,unit,threat,seenAt=world.tick) {
     const camp=campAt(world,unit.camp);
     if (!camp || unit.embarked || unit.trip || unit.guard || unit.quarrel) return false;
+    const running=unit.task?.type==='flee'?unit.task:null;
+    if(running){
+      running.fleeFrom=threat;
+      running.fleeSeenAt=seenAt;
+      if(running.path.length-running.cursor>2)return true;
+    }
     if(unit.insideBuilding!=null)interrupt(world,unit);
-    const search=routes(world.map,unit.p,5,null,safeWalk);
+    const search=routes(world.map,unit.p,10,null,safeWalk);
     let at=unit.p, score=0;
+    const threatGap=distance(unit.p,threat), campGap=distance(unit.p,camp.p);
     for(const p of search.queue.subarray(1,search.size)){
-      const away=distance(p,threat)-distance(unit.p,threat);
-      const shelter=distance(unit.p,camp.p)-distance(p,camp.p);
+      const away=distance(p,threat)-threatGap;
+      const shelter=campGap-distance(p,camp.p);
       const value=away*2+shelter*.65;
       if(away>0 && value>score){at=p;score=value;}
     }
-    if(at===unit.p) return false;
+    if(at===unit.p) return Boolean(running && running.cursor<running.path.length);
+    const path=pathFrom(search,unit.p,at);
+    if(running){
+      setTask(world,unit,{...running,target:at,path,cursor:0});
+      return true;
+    }
     interrupt(world,unit);
-    setTask(world,unit,{type:'flee',target:at,path:pathFrom(search,unit.p,at),cursor:0,progress:0});
+    setTask(world,unit,{type:'flee',target:at,path,cursor:0,progress:0,fleeFrom:threat,fleeSeenAt:world.tick});
     if (!unit.brainCooldowns?.fear || unit.brainCooldowns.fear<=world.tick) {
       (unit.brainCooldowns ??= {}).fear=world.tick+DAY;
       emote(world,unit,'fear');
@@ -2486,11 +2496,15 @@
 
   function moveSpeed(world,unit,p) {
     const {tiles,road}=world.map,tile=tiles[p];
-    let speed=.84+unit.attrs[2]*.036;
-    if (ageOf(world,unit)<10) speed*=.86;
+    const age=ageOf(world,unit);
+    let speed=.72+unit.attrs[2]*.066;
+    if (age<10) speed*=.86;
+    if (age>=55) speed*=.88;
+    if (unit.hp<unit.maxHp*.4) speed*=.84;
+    if (unit.cargo>0 || unit.carryMaterials || unit.task?.carryMaterials || unit.task?.type==='forgeHaul') speed*=.90;
+    speed=Math.max(.65,speed);
     if (!isWater(tile)) speed*=road[p]===2?1.35:road[p]===1?1.18:1;
     if (tile===T.forest) speed*=.86;
-    if (unit.cargo>0 || unit.carryMaterials || unit.task?.carryMaterials || unit.task?.type==='forgeHaul') speed*=.90;
     if (swimmingTile(tile)) speed*=.42;
     return speed;
   }
@@ -2510,23 +2524,46 @@
     return true;
   }
 
+  // Keep every waypoint of a simulation step available to the renderer, including thirds.
+  const residentTrails=new WeakMap();
+  const residentTrail=(world,unit)=>{
+    const trail=residentTrails.get(unit);
+    return trail?.tick===world.tick && trail.tiles.at(-1)===unit.p ? trail : null;
+  };
+  const walkCost=(from,to)=>xOf(from)!==xOf(to) && yOf(from)!==yOf(to)?diagonalStep:1;
+
   function walkResident(world,unit,task,warehouse) {
     const map=world.map,canWalk=task.ferry?ferryWalk:canSwimWalk;
+    let trail=residentTrails.get(unit);
+    if(!trail)residentTrails.set(unit,trail={tiles:[]});
+    trail.tick=world.tick;
+    trail.tiles.length=1;
+    trail.tiles[0]=unit.p;
+    trail.start=Math.min(unit.moveBudget ?? 0,walkCost(unit.p,task.path[task.cursor]));
+    trail.next=null;
+    trail.end=0;
     unit.moveBudget=(unit.moveBudget ?? 0)+moveSpeed(world,unit,unit.p);
-    for (let step=0;step<2 && task.cursor<task.path.length;step++) {
+    for (let step=0;step<3 && task.cursor<task.path.length;step++) {
       let next=task.path[task.cursor];
       if (!residentEdge(map,unit.p,next,canWalk)) {
         if (!replanTask(world,unit,task)) { interrupt(world,unit);break; }
+        if(step===0)trail.start=0;
         next=task.path[task.cursor];
         if (next===undefined) break;
       }
-      const cost=xOf(unit.p)!==xOf(next) && yOf(unit.p)!==yOf(next)?diagonalStep:1;
+      const cost=walkCost(unit.p,next);
       if (unit.moveBudget<cost) break;
       unit.moveBudget-=cost;
       if (step===1) unit.moveVia=unit.p;
       const entersWater=!swimmingTile(map.tiles[unit.p]) && swimmingTile(map.tiles[next]);
       unit.p=next;task.cursor++;
-      if (warehouse!=null && canDeliver(map,next,warehouse) || entersWater) break;
+      trail.tiles.push(next);
+      if (warehouse!=null && canDeliver(map,next,warehouse) || entersWater) return;
+    }
+    const next=task.path[task.cursor];
+    if(unit.task===task && next!=null && residentEdge(map,unit.p,next,canWalk)){
+      trail.next=next;
+      trail.end=Math.min(unit.moveBudget,walkCost(unit.p,next)*.98);
     }
   }
 
@@ -2565,7 +2602,7 @@
           (unit.hp<unit.maxHp*.35 && !withdrawBlocked(world,unit,town) && !needsToForage(world,unit,town) && !(unit.brainCooldowns?.withdraw>world.tick) ||
            world.laws.hunger && unit.hungry>=1 && town?.store.food>=baseline(world,unit)))) interrupt(world,unit);
     if (!unit.task) assignNext(world,unit);
-    const task = unit.task;
+    let task = unit.task;
     if (!task || task.type==='hunt') return;
     if (task.ponderUntil>=world.tick) return;
     if (task.type === 'helpWood') {
@@ -2595,6 +2632,11 @@
       return;
     }
     let delivering=warehouse!=null && canDeliver(world.map,unit.p,warehouse);
+    if(task.type==='flee' && task.path.length-task.cursor<=2 && task.fleeSeenAt>=world.tick-2 &&
+        distance(unit.p,task.fleeFrom)<=8){
+      flee(world,unit,task.fleeFrom,task.fleeSeenAt);
+      task=unit.task;
+    }
     if (!delivering && task.cursor < task.path.length) {
       walkResident(world,unit,task,warehouse);
       if (!unit.task) return;
@@ -2623,16 +2665,6 @@
         if (task.pauseTicks<4 || task.pauseTicks==null)
           task.pauseTicks=4+Math.floor(hash(world.seed+unit.id*977+task.target*131)*7);
         if (++task.progress<task.pauseTicks) return;
-        if (task.type==='patrol' && task.patrolCenter!=null && unit.militia && camp) {
-          const captain=personAt(world,camp.army?.captain);
-          const captainNear=distance(captain?.p ?? task.patrolCenter,task.patrolCaptain)<=4;
-          if (captainNear && distance(unit.p,task.target)<=2 &&
-              task.patrolCenter===militaryCenter(world,camp) &&
-              canStand(world.map,standingTiles(world),task.target)) {
-            task.progress=task.pauseTicks;
-            return;
-          }
-        }
         break;
       }
       case 'extinguish':
@@ -2681,7 +2713,8 @@
         const local = world.camps.filter(camp => search.steps[camp.p] >= 0 && members(world,camp).length)
           .sort((a,b) => search.steps[a.p] - search.steps[b.p])[0];
         if (local && local.p !== unit.p) { order(world, unit, 'join', local.p, { site: local.id }); return; }
-        if(local || world.laws.expansion && dryLand(world.map,unit.p))join(world, unit, local ?? makeCamp(world, unit.p));
+        if(local || world.laws.expansion && dryLand(world.map,unit.p) && !treeAltarContains(world,unit.p))
+          join(world, unit, local ?? makeCamp(world, unit.p));
         break;
       }
       case 'gather': {
@@ -3034,7 +3067,7 @@
   }
 
   function viableFrontier(world, p) {
-    return !blockingResource(world,p) && [T.grass,T.meadow].includes(world.map.tiles[p]) &&
+    return !treeAltarContains(world,p) && !blockingResource(world,p) && [T.grass,T.meadow].includes(world.map.tiles[p]) &&
       sandbox.zoneLand(world,p) >= 18 &&
       !world.camps.some(other => distance(other.p,p) < 14 && members(world,other).length);
   }
@@ -3586,7 +3619,8 @@
         continue;
       }
       if (!source || !party.length) continue;
-      const targetOccupied = world.camps.some(camp => distance(camp.p,trip.target) < 10 && members(world,camp).length);
+      const targetOccupied = treeAltarContains(world,trip.target) ||
+        world.camps.some(camp => distance(camp.p,trip.target) < 10 && members(world,camp).length);
       const arrived = party.every(unit => unit.p === trip.target);
       const travelLeft = Math.max(...party.map(unit => (unit.task?.path.length ?? 0) - (unit.task?.cursor ?? 0)));
       if (!trip.returning && (!world.laws.expansion || targetOccupied || !arrived && trip.food < party.length * (travelLeft / DAY * 1.3 + 1))) {
@@ -3657,7 +3691,7 @@
             for (const b of c.buildings) builtTiles.add(b.p);
           }
         }
-        if (builtTiles.has(p)) {
+        if (builtTiles.has(p) || treeAltarContains(world,p)) {
           stages[p] = 0; ages[p] = 0;
           sandbox.dirty(world, p);
           continue;
@@ -3684,6 +3718,7 @@
       }
       const kind = resource[p];
       if (kind !== RESOURCE.food && kind !== RESOURCE.wood || stock[p]>=capacity[p] || fire?.[p] || burnt?.[p]) continue;
+      if (kind===RESOURCE.wood && treeAltarContains(world,p)) continue;
       const before = stock[p];
       stock[p] = Math.min(capacity[p], before + (kind === RESOURCE.food ? 1.15 : 0.42));
       if(stock[p]!==before)sandbox.dirty(world,p);
@@ -4203,16 +4238,65 @@
     return Boolean(world.tree?.open && world.tree.zone.includes(p));
   }
 
-  function treeSite(world) {
-    const center = index(WIDTH / 2,HEIGHT / 2);
-    let best = Infinity, result = null;
-    for (let p = 0; p < world.map.tiles.length; p++) {
-      const d = distance(center,p);
-      if (d >= best || ![T.grass,T.forest,T.meadow].includes(world.map.tiles[p]) || world.map.resource[p] || occupied(world,p)) continue;
-      const search = routes(world.map,p,TREE_RANGE);
-      if (search.size < 25) continue;
-      best = d;
-      result = { p, zone: Array.from(search.queue.subarray(0,search.size)) };
+  const TREE_ALTAR_RADIUS = 2;
+  const treeAltarContains = (world,p) => world.tree != null && distance(world.tree.p,p)<=TREE_ALTAR_RADIUS;
+
+  function treeGround(p,radius) {
+    const cells=[], x=xOf(p), y=yOf(p);
+    for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++) {
+      if(dx*dx+dy*dy>radius*radius || x+dx<0 || x+dx>=WIDTH || y+dy<0 || y+dy>=HEIGHT) continue;
+      cells.push(index(x+dx,y+dy));
+    }
+    return cells;
+  }
+
+  function treeAltarTiles(world) {
+    return world.tree ? treeGround(world.tree.p,TREE_ALTAR_RADIUS) : [];
+  }
+
+  function treeSite(world,seats) {
+    const {map}=world, center=index(Math.floor(WIDTH/2),Math.floor(HEIGHT/2));
+    const footprints=new Set(world.ruins.map(ruin=>ruin.p));
+    for(const camp of world.camps) {
+      footprints.add(camp.p);
+      if(camp.project)footprints.add(camp.project.p);
+      for(const building of camp.buildings)footprints.add(building.p);
+    }
+    const ferryPassable=(terrain,p)=>terrain.tiles[p]!==T.rock && !terrain.fire?.[p];
+    const reachable=new Uint8Array(map.tiles.length);
+    for(const {camp,tribe} of seats) {
+      if(tribe.level<4)continue;
+      const {queue,size}=routes(map,camp.p,Infinity,null,ferryPassable);
+      for(let i=0;i<size;i++)if(reachable[queue[i]]<2)reachable[queue[i]]++;
+    }
+    const candidates=[];
+    for(let p=0;p<map.tiles.length;p++) {
+      if(reachable[p]<2 || ![T.grass,T.forest,T.meadow].includes(map.tiles[p]) ||
+          map.resource[p] && map.resource[p]!==RESOURCE.wood || footprints.has(p))continue;
+      const d=distance(center,p);
+      const neutral=!world.zoneCamps[sandbox.zoneAt(p)];
+      const centralNeutral=neutral && d<=Math.min(WIDTH,HEIGHT)*.26;
+      candidates.push({p,score:d+(centralNeutral?0:WIDTH)+(neutral?0:Math.min(WIDTH,HEIGHT)*.23)});
+    }
+    candidates.sort((a,b)=>a.score-b.score || a.p-b.p);
+    let best=Infinity,result=null;
+    for(const {p,score} of candidates) {
+      if(score>=best)break;
+      const base=treeGround(p,TREE_ALTAR_RADIUS);
+      if(base.length<13 || base.some(q=>footprints.has(q) || !dryLand(map,q) || map.fire?.[q] ||
+          map.resource[q] && map.resource[q]!==RESOURCE.wood))continue;
+      const clearing=treeGround(p,3);
+      let clearance=13;
+      for(const q of footprints)clearance=Math.min(clearance,distance(p,q));
+      const rank=score+Math.max(0,13-clearance)*2.2+
+        clearing.filter(q=>map.resource[q]===RESOURCE.wood || map.treeStage?.[q]).length*.55+
+        clearing.filter(q=>map.tiles[q]===T.forest).length*.24+base.filter(q=>map.road[q]).length*.65;
+      if(rank>=best)continue;
+      const search=routes(map,p,TREE_RANGE*2,null,(terrain,q)=>distance(p,q)<=TREE_RANGE && safeWalk(terrain,q));
+      const zone=Array.from(search.queue.subarray(0,search.size));
+      if(zone.filter(q=>dryLand(map,q)).length<25)continue;
+      best=rank;
+      result={p,zone};
     }
     return result;
   }
@@ -4351,7 +4435,8 @@
     if (ageOf(world,attacker)<18 || ageOf(world,target)<18) return '只能令成年人物交手。';
     if (attacker.embarked || target.embarked) return '请等待人物登陆后下令。';
     if (!attacker.trip && !target.trip && !attacker.guard && !target.guard &&
-        routes(world.map,attacker.p,Infinity,target.p).steps[target.p]<0) return '两人之间没有可步行的路线。';
+        routes(world.map,attacker.p,Infinity,target.p).steps[target.p]<0 &&
+        !(conflict?.manualBattle(world,attacker,target) && conflict.canEngageRanged(world,attacker,target.p,0))) return '两人之间没有可步行的路线。';
     if (attacker.attackTarget===targetId) return null;
     stopAttack(world,attackerId);
     if(attacker.insideBuilding!=null)interrupt(world,attacker);
@@ -4554,9 +4639,11 @@
     if (!tree) {
       const seats = activeSeats(world);
       if (seats.filter(seat => seat.tribe.level >= 5).length < 2) return;
-      const site = treeSite(world);
+      const site = treeSite(world,seats);
       if (!site) return;
       world.tree = { ...site, round: 0 };
+      for (const p of treeGround(site.p,3)) clearForestTile(world,p);
+      living.repairRoads(world,treeAltarTiles(world));
       openTreeRound(world,seats);
     } else if (!tree.open && world.tick >= tree.nextAt) {
       openTreeRound(world,activeSeats(world));
@@ -5136,9 +5223,9 @@
   root.Shanhe = { WIDTH, HEIGHT, DAY, YEAR, DEFAULT_SEED, T, RESOURCE, tiers, stats, talentText, structures, buildingLimits, index, xOf, yOf, dayOf,
     ageOf, distance, hash, realmColors, realmColorIndex, newRealmColor, isWalkable, create, draw, deploy, advance, members, membersByCamp, aliveUnits, reportCamp, personAt, beds, houseCapacity,
     support, describe, rarityFor, birthRarity, serialize, restore, foodRange, tribeOf, leaderOf, upgradeChecks, industryHint, settlementHint, openPack,
-    treeReport, treeContains, diplomacyReport, routeReport, frontierReport, surveyReport, personWork, fordReport, fordLandings, cardOdds, cardRank, cardHistory, isWater, DEFAULT_LAWS,
+    treeReport, treeContains, treeAltarContains, treeAltarTiles, diplomacyReport, routeReport, frontierReport, surveyReport, personWork, fordReport, fordLandings, cardOdds, cardRank, cardHistory, isWater, DEFAULT_LAWS,
     validCardTemplate, createDefaultCardCatalog, cardCatalog, commandAttack, stopAttack, workNeeds, provokeWar, BLOODLINES,
-    throwLife, jobs, pruneDeadUnits, damageBoat, settlementSim: { landRoute, traversalRevision, membersChanged, moveMember, setTask, uniqueName, safeWalk, residentTerrain, hallTier, moodEvent, interrupt, flee, escapeFire, exitBuilding, routes, order, gatherSpot, woodLesson, buildingPlot, reachableIron, farmArea, makeCamp, makeUnit, taskTick, buildEffort, renewStocks, cancelExpansion, growFields, feedCamp, releaseBuilder, log, random, inheritLineage, neighbors, killUnit, pruneDeadUnits, returnGuard, resumeTaskAfterFight, updateWorldDevelopment, canTravel, viableFrontier, frontierSite, withdrawBlocked, rockFreeThrow, updateProject, spreadTarget, ringSlot, militaryCenter, orderAtCamp, hasHome, clearTreeStage, clearForestTile, clearCampForest, inCampClearing, hasAdjacentWood, plantForestWood } };
+    throwLife, jobs, pruneDeadUnits, damageBoat, settlementSim: { landRoute, traversalRevision, membersChanged, moveMember, setTask, uniqueName, safeWalk, residentTerrain, residentTrail, hallTier, moodEvent, interrupt, flee, escapeFire, exitBuilding, routes, order, gatherSpot, woodLesson, buildingPlot, reachableIron, farmArea, makeCamp, makeUnit, taskTick, buildEffort, renewStocks, cancelExpansion, growFields, feedCamp, releaseBuilder, log, random, inheritLineage, neighbors, killUnit, pruneDeadUnits, returnGuard, resumeTaskAfterFight, updateWorldDevelopment, canTravel, viableFrontier, frontierSite, withdrawBlocked, rockFreeThrow, updateProject, spreadTarget, ringSlot, militaryCenter, orderAtCamp, hasHome, clearTreeStage, clearForestTile, clearCampForest, inCampClearing, hasAdjacentWood, plantForestWood } };
 
   if (typeof module !== 'undefined' && module.exports) {
     require('./combat-sim.js');

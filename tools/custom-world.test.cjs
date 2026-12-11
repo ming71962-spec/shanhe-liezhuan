@@ -51,7 +51,8 @@ test('同卡共用先祖技能，宣战集结后出现真实前摇、远射、�
   right.buildings.push({ p:S.index(51,41),type:'palisade',hp:290 });
   for (const unit of sources.slice(0,4)) {
     assert.deepEqual(unit.card.abilities,ShanheAbilities.arenaCard(S.cardCatalog().find(card => card.key === unit.card.key)).abilities);
-    assert.ok(unit.legend && unit.ageLimit >= 100);
+    const ageBonus=[0,0,8,14,20][unit.card.tier];
+    assert.ok(unit.legend && unit.ageLimit>=64+ageBonus && unit.ageLimit<=83+ageBonus);
   }
   assert.equal(S.provokeWar(world,left.id,right.id),null);
   assert.equal(S.diplomacyReport(world)[0].stance,'敌对');
@@ -96,7 +97,9 @@ test('成熟部落接壤时可在没有人为干预和共同采集的情况下�
 test('足员聚落主动建造英雄蓝图与军用建筑，缺粮影响派工并在恢复后可用巡逻', () => {
   const world = worldAt();
   const camp = addCamp(world,35,3);
-  camp.store.iron=15;
+  camp.store.iron=40;
+  camp.store.wood=320;
+  globalThis.ShanheSandbox.setLaw(world,'reproduction',false);
   for (let i=0;i<12;i++) resident(world,camp,i === 0 ? 5 : i === 1 ? 7 : 45+i,34+i%5,39+(i%3));
   camp.buildings.push({ p:S.index(32,40),type:'house' },{ p:S.index(34,38),type:'house' },
     { p:S.index(35,38),type:'house' },{ p:S.index(36,40),type:'field',crop:10 },
@@ -182,7 +185,7 @@ test('自然繁殖保留代际和来源，三类血脉各自生效，后代无�
   for (const unit of offspring.filter(unit=>unit.lineage)) assert.ok(S.personAt(world,unit.lineage.founder));
 });
 
-test('世界等级带来周期性可定位的流寇营地，且等级越高队伍越大', () => {
+test('世界等级缩短流寇周期并加强头目，队伍规模随目标城人口调整', () => {
   const squads = [4,10].map(level => {
     const world = worldAt(level);
     const camp = addCamp(world,45,3);
@@ -195,7 +198,9 @@ test('世界等级带来周期性可定位的流寇营地，且等级越高队�
     S.advance(world,3*S.DAY,now);
     assert.ok(battle.visual(world).units.some(unit=>unit.role==='raider'));
     assert.equal(S.restore(S.serialize(world),now).raids[0].id,raid.id);
-    return raid.people.length;
+    return {count:raid.people.length,wait:world.nextRaidDay-1,strength:raid.people[0].card.base[0]};
   });
-  assert.ok(squads[1] > squads[0]);
+  assert.deepEqual(squads.map(raid=>raid.count),[2,2]);
+  assert.ok(squads[1].wait<squads[0].wait);
+  assert.ok(squads[1].strength>squads[0].strength);
 });

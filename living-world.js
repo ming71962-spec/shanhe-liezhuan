@@ -21,7 +21,7 @@
   const roll=(world,a,salt)=>S.hash(world.seed+a.id*1979+world.tick*379+salt*1031);
 
   function drawRoad(world,p,surface){
-    if(!roadGround(world.map,p))return;
+    if(!roadGround(world.map,p) || S.treeAltarContains(world,p))return;
     W.clearForestTile(world,p);
     if(world.map.road[p]>=surface)return;
     world.map.road[p]=surface;
@@ -33,10 +33,11 @@
 
   const roadRoutes=new WeakMap();
   function roadTree(world,p){
-    const {map}=world;
+    const {map}=world,altar=world.tree?.p;
     let cache=roadRoutes.get(map);
-    if(!cache || cache.revision!==map.revision || cache.fieldRevision!==map.fieldRevision){
+    if(!cache || cache.revision!==map.revision || cache.fieldRevision!==map.fieldRevision || cache.altar!==altar){
       const fields=new Uint8Array(size);
+      for(const at of S.treeAltarTiles(world))fields[at]=1;
       for (const ruin of world.ruins) fields[ruin.p]=1;
       for(const camp of world.camps){
         for(const b of [...camp.buildings,camp.project].filter(Boolean)){
@@ -44,7 +45,7 @@
           if(b.type==='dock') fields[b.p]=1;
         }
       }
-      roadRoutes.set(map,cache={revision:map.revision,fieldRevision:map.fieldRevision,fields,trees:new Map()});
+      roadRoutes.set(map,cache={revision:map.revision,fieldRevision:map.fieldRevision,altar,fields,trees:new Map()});
     }
     if(!cache.trees.has(p)){
       if(cache.trees.size>=20)cache.trees.delete(cache.trees.keys().next().value);
@@ -55,7 +56,7 @@
 
   function connect(world,camp,building,tree){
     if(!roadBuildings.has(building.type) || building.ruin ||
-        !roadGround(world.map,camp.p) || !roadGround(world.map,building.p))return false;
+        !roadGround(world.map,camp.p) || !roadGround(world.map,building.p) || S.treeAltarContains(world,camp.p))return false;
     const search=tree??roadTree(world,camp.p);
     if(search.steps[building.p]<0)return false;
     const civic=W.hallTier(camp);
@@ -78,7 +79,7 @@
     for (const camp of world.camps) for (const building of camp.buildings)
       if (building.type==='dock'){docks.add(building.p);activeDocks.add(building.p);}
     for(const p of changed)if(activeDocks.has(p))W.clearForestTile(world,p);
-    const allowed=(terrain,p)=>roadGround(terrain,p) && !docks.has(p);
+    const allowed=(terrain,p)=>roadGround(terrain,p) && !docks.has(p) && !S.treeAltarContains(world,p);
     const dirty=map.dirty??=new Set(), cuts=[];
     for (const p of changed) if (map.road[p] && !allowed(map,p)) {
       cuts.push([p,map.road[p]]);

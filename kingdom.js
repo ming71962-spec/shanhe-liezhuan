@@ -910,7 +910,7 @@
       return score;
     };
     return shoreline(world,search(world,camp.p),35)
-      .filter(site=>(world.zones[B.zoneAt(site.p)]===camp.tribe || site.distance<=10) && !occupied.has(site.p))
+      .filter(site=>(world.zones[B.zoneAt(site.p)]===camp.tribe || site.distance<=10) && !occupied.has(site.p) && !S.treeAltarContains(world,site.p))
       .map(site=>({...site,space:clearance(site.p)}))
       .filter(site=>site.space>=2)
       .sort((a,b)=>Number(b.space>=3)-Number(a.space>=3) || a.distance-b.distance || b.space-a.space ||
