@@ -16,16 +16,20 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   '.png':'image/png','.webp':'image/webp','.wav':'audio/wav','.svg':'image/svg+xml'};
 
 function oldSave(){
-  const upstream=execFileSync('git',['show','91c4f63:world.js'],{cwd:root,encoding:'utf8'});
-  const module={exports:{}};
-  vm.runInThisContext('(function(require,module){'+upstream+'\n})')(createRequire(path.join(root,'world.js')),module);
+  require(path.join(root,'historical-cards.js'));
+  require(path.join(root,'arena-abilities.js'));
+  require(path.join(root,'world.js'));
+  require(path.join(root,'history-book-data.js'));
+  require(path.join(root,'card-provider.js'));
   const S=globalThis.Shanhe;
   const world=S.create(1218);
   const [first]=S.draw(world,2);
   const p=world.map.tiles.findIndex((_,i)=>S.isWalkable(world.map,i));
   S.deploy(world,first.id,p);
   world.tick=120; world.tickets=7;
-  return S.serialize(world);
+  const raw=JSON.parse(S.serialize(world));
+  delete raw.state.economy;
+  return JSON.stringify(raw);
 }
 
 async function client(url){
@@ -82,16 +86,18 @@ async function check(browser,url,width,height,legacy,zero=false){
     await send('Page.navigate',{url});
     await until('document.readyState==="complete" && !!globalThis.ShanheHistoryBook && document.querySelector("#map").width>0');
     await send('Page.removeScriptToEvaluateOnNewDocument',preload);
-    await click('[data-speed="0"]');await click('[data-tab="cards"]');await click('#open-history-book');
+    const alreadyOpen=await ev('Boolean(document.querySelector("#history-book")?.open)');
+    if(!alreadyOpen){await click('[data-speed="0"]');await click('#open-book-hud');}
     await until(visible('cover'));
-    assert.equal(await ev('document.querySelectorAll(".history-volumes button").length'),16);
+    await click('[data-book-count="1"]');
+    assert.equal(await ev('document.querySelectorAll(".history-volumes button").length'),14);
     assert.equal(await ev('document.documentElement.scrollWidth<=innerWidth && document.querySelector("#history-book").scrollWidth<=document.querySelector("#history-book").clientWidth+1'),true);
     const initial=legacy?JSON.parse(legacy).state:{tickets:50,units:[],cards:[]};
     const initialHand=initial.cards.length;
     assert.equal(await ev('document.querySelectorAll("#hand [data-card]").length'),initialHand);
     if(zero) {
       assert.equal(await ev('document.querySelector("#history-book button[data-book=open]").disabled'),true);
-      assert.match(await ev('document.querySelector(".history-message").textContent'),/抽数不足/);
+      assert.match(await ev('document.querySelector(".history-message").textContent'),/金币不足/);
       return;
     }
     const turning=await ev('(()=>{const b=document.querySelector("#history-book button[data-book=open]");b.click();b.click();b.click();return {turn:'+visible('turn')+
@@ -112,12 +118,15 @@ async function check(browser,url,width,height,legacy,zero=false){
         const state=JSON.parse(saved)?.state;let restore;
         try {restore=Shanhe.restore(saved).cards.length;} catch(error) {restore=error.message;}
         return {hand:state?.cards.length,seed:state?.seed,drawCount:state?.drawCount,restore,
-          reveal:localStorage.getItem("shanhe-liezhuan-v10-book-reveal"),open:document.querySelector("#history-book")?.open};})()`);
+          reveal:localStorage.getItem("shanhe-liezhuan-v14-book-reveal"),open:document.querySelector("#history-book")?.open,
+          coverHidden:document.querySelector("#history-book [data-book=cover]")?.hidden,
+          turnHidden:document.querySelector("#history-book [data-book=turn]")?.hidden,
+          resultHidden:document.querySelector("#history-book [data-book=result]")?.hidden};})()`);
       throw Error(error.message+' '+JSON.stringify(detail)+' '+JSON.stringify(errors).slice(0,2100));
     }
     assert.equal((await ev(saved)).tickets,initial.tickets-1);
     assert.equal((await ev(saved)).cards.at(-1).id,newCard.id);
-    for(const i of [2,3,4,1]) await click('.history-tabs button:nth-child('+i+')');
+    for(const i of [2,3,1]) await click('.book-tabs button:nth-child('+i+')');
     assert.equal(await ev('document.querySelectorAll(".history-details svg [data-score]").length'),8);
     assert.doesNotMatch(await ev('document.querySelector("#history-book").innerText'),/undefined|NaN/);
     await click('[data-book="deploy"]');

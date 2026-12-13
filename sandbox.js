@@ -454,7 +454,7 @@
         // The brush lays forest ground, not a tree on every tile. Existing resources
         // and the stump-to-sapling countdown are never overwritten.
         if(before!==T.forest && changeTile(world,p,T.forest))changes.add(p);
-        if(W.plantForestWood(map,p,25))dirty(world,p);
+        if(W.plantForestWood(map,p,4+Math.floor(S.hash(world.seed+p*491)*2)))dirty(world,p);
         continue;
       }
       else if((tool==='ore' || tool==='iron') && dry(world,p)){kind=tool==='iron'?R.iron:R.stone;capacity=kind===R.iron?24:32;if(kind===R.iron)world.ironRevealed=true;}
@@ -547,8 +547,7 @@
             !W.inCampClearing(world,p) && choose(23,p)<.14){
           // The forest floor can spread beneath a canopy that already occupies the adjacent tiles.
           if(spread && changeTile(world,p,T.forest)){revised=true;forests++;forestSpread++;}
-          if(newTrees<8 && W.plantForestWood(map,p,20)){
-            map.stock[p]=Math.min(8,map.capacity[p]);
+          if(newTrees<8 && W.plantForestWood(map,p,4+Math.floor(S.hash(world.seed+p*491)*2))){
             dirty(world,p);
             newTrees++;
           }
@@ -707,10 +706,6 @@
       if(map.burnt[p] && dry(world,p)){
         map.burnt[p]=0;
         if (map.tiles[p]!==T.hill) revised=changeTile(world,p,T.meadow) || revised;
-        dirty(world,p);
-      }
-      if(map.tiles[p]===T.forest && map.resource[p]===R.wood && map.stock[p]<map.capacity[p] && !S.treeAltarContains(world,p)){
-        map.stock[p]=Math.min(map.capacity[p],map.stock[p]+2.4);
         dirty(world,p);
       }
     }

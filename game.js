@@ -72,7 +72,7 @@
   let animalKind='deer', audioOn=true, heardBattle=world.warClock;
   const MAP_LAYERS=[['kingdom','王国'],['city','城邦'],['diplomacy','外交'],['terrain','山河']];
   let selected=null, following=false, hover=-1, mapLayerIndex=0, bounds=true, space=false, drag=null, grab=null, skyEffects=[];
-  let modalKind='', historyFilter='all', seen=world.eventSequence??0, lastHotspot=null;
+  let modalKind='', historyFilter='all', handRankFilter='ALL', preBookSpeed=0, seen=world.eventSequence??0, lastHotspot=null;
   let loadNotice='';
 
   function loadWorld(){
@@ -162,18 +162,30 @@
     if(tool)canvas.focus({preventScroll:true});
   }
 
+  const RANK_ORDER={UR:5,SSR:4,'SR+':3,SR:2,R:1,N:0};
   function renderHand(){
     const hand=$('hand'), oldScroll=hand.scrollLeft;
-    hand.innerHTML=world.cards.map(card=>'<button type="button" class="rank-'+rarity(card)+'" data-card="'+card.id+'"><canvas width="18" height="18" aria-hidden="true"></canvas><span>'+
-      esc(card.name)+'<small>'+S.cardRank(card)+'</small></span></button>').join('');
-    for(const [i,face] of [...hand.querySelectorAll('canvas')].entries())view.face(face,world.cards[i]);
+    const sorted=[...world.cards].sort((a,b)=>(RANK_ORDER[S.cardRank(b)]??0)-(RANK_ORDER[S.cardRank(a)]??0) || b.id-a.id);
+    const visible=handRankFilter==='ALL'?sorted:sorted.filter(card=>S.cardRank(card)===handRankFilter);
+    hand.innerHTML=visible.map(card=>{
+      const rank=S.cardRank(card);
+      const reinc=card.reincarnation>=2?' · 第'+card.reincarnation+'轮回':'';
+      return '<button type="button" class="rank-'+rarity(card)+'" data-card="'+card.id+'"><canvas width="18" height="18" aria-hidden="true"></canvas><span>'+
+        esc(card.name)+'<small>'+rank+reinc+'</small></span></button>';
+    }).join('') || '<span class="hand-empty">'+(world.cards.length?'该品阶暂无手牌':'暂无手牌，点击「进入山河史书」抽卡')+'</span>';
+    for(const [i,face] of [...hand.querySelectorAll('canvas')].entries())view.face(face,visible[i]);
     hand.scrollLeft=oldScroll;
-    $('hand-count').textContent=world.cards.length?'手牌 '+world.cards.length:'暂无手牌';
+    $('hand-count').textContent=world.cards.length?'手牌 '+world.cards.length+(handRankFilter==='ALL'?'':'（当前 '+visible.length+'）'):'暂无手牌';
+    for(const btn of $('hand-filters').querySelectorAll('[data-rank-filter]'))btn.setAttribute('aria-pressed',String(btn.dataset.rankFilter===handRankFilter));
     markHand();renderTotals();
   }
 
   function renderTotals(){
     const alive=world.units.filter(unit=>unit.alive);
+    const econ=S.ensureEconomy(world);
+    const readyPity=Object.values(econ.pityPacks).reduce((sum,n)=>sum+n,0);
+    const readyAch=S.getAchievements?.().claimableCount ?? 0;
+    const totalReady=readyPity+readyAch;
     $('date').textContent=shortDate(world.tick);
     $('population').textContent=alive.length;
     $('kingdoms').textContent=new Set(world.camps.filter(camp=>camp.formed && world.tribes[camp.tribe]).map(camp=>camp.tribe)).size;
@@ -181,8 +193,24 @@
     const battles=O.hotspots(world).length, battleJump=$('battle-jump');
     battleJump.disabled=!battles;
     battleJump.title=battles?'查看交火点（'+battles+' 处），重复点击切换':'四海升平';
-    $('ticket-badge').textContent=world.tickets;
-    for(const button of document.querySelectorAll('[data-draw]'))button.disabled=world.tickets<Number(button.dataset.draw);
+    $('coin-badge').textContent=econ.coins.toLocaleString('zh-CN');
+    $('jade-badge').textContent=econ.jade.toLocaleString('zh-CN');
+    $('ticket-badge').textContent=world.cards.length?world.cards.length+'张':world.tickets+'抽';
+    for(const id of ['open-book-hud','open-history-book']){
+      const el=$(id);if(!el)continue;
+      el.classList.toggle('has-pity',totalReady>0);
+      el.dataset.pityCount=totalReady>0?String(totalReady):'';
+    }
+  }
+  function flushAchievements(){
+    const notices=S.drainAchievementNotices?.() ?? [];
+    if(!notices.length)return;
+    const sum=notices.reduce((total,n)=>total+n.reward,0);
+    const text=notices.length===1
+      ?'解锁功业「'+notices[0].name+'」· 史书内可领 +'+notices[0].reward+' 古玉'
+      :'解锁 '+notices.length+' 项山河功业（含「'+notices[0].name+'」等），可领 +'+sum+' 古玉';
+    toast(text);
+    renderTotals();
   }
   function flashNews(){
     const events=world.history.filter(event=>event.sequence>seen);
@@ -194,6 +222,7 @@
       $('ticker-text').replaceWith(item);
     }
     if(rewards.length)toast(rewards[0].message);
+    flushAchievements();
     if(events.some(event=>['建国','开战','占领','灭国'].includes(event.type)))sound.play('horn');
     seen=world.eventSequence??seen;
   }
@@ -203,20 +232,49 @@
     selected={ kind,id };following=false;renderInspector();
   }
   function closeInspector(){selected=null;following=false;$('inspector').hidden=true;}
+  const animalAt=id=>world.animals.find(a=>a.id===id);
   function renderInspector(){
     if(!selected)return;
-    const entity=selected.kind==='unit'?S.personAt(world,selected.id):S.reportCamp(world,selected.id);
+    const {kind,id}=selected;
+    const entity=kind==='unit'?S.personAt(world,id):kind==='animal'?animalAt(id):
+      kind==='tree'?S.treeReport(world,Infinity):S.reportCamp(world,id);
     if(!entity){closeInspector();return;}
     $('inspector').hidden=false;
-    $('inspector-kind').textContent=selected.kind==='unit'?'人物':entity.formed?'王国':'聚落';
+    $('inspector-kind').textContent=kind==='unit'?'人物':kind==='animal'?'野生动物':kind==='tree'?'黄金之树':entity.formed?'王国':'聚落';
     const body=$('inspector-content');
-    const next=selected.kind==='unit'?unitDetails(entity):campDetails(entity);
+    const next=kind==='unit'?unitDetails(entity):kind==='animal'?animalDetails(entity):
+      kind==='tree'?treeDetails(entity):campDetails(entity);
     if(body.innerHTML===next)return;
     body.innerHTML=next;
     const face=body.querySelector('canvas');if(face)view.face(face,entity.card);
   }
   function stats(values){
     return '<div class="inspect-grid">'+values.map(([name,value])=>'<span>'+esc(name)+'<b>'+esc(value)+'</b></span>').join('')+'</div>';
+  }
+  function animalDetails(a){
+    const profile=L.animalProfile(world,a);
+    const state={graze:'觅食',roam:'巡游',flee:'逃跑',hunt:'捕猎中',raid:'袭击部落'}[a.state];
+    return '<h2>'+esc(profile.name)+'</h2>'+stats([
+      ['状态',a.hp>0?state:'死亡'],['生命值',Math.ceil(a.hp)+' / '+a.maxHp],
+      ['攻击力',a.attack],['移速',profile.speed]
+    ])+(a.hp>0?'<button type="button" data-inspect="follow-animal" aria-pressed="'+following+'">跟随</button>':'');
+  }
+  function treeDetails(tree){
+    const state=tree.open?'争夺中':tree.fruits.some(f=>f.carrier!=null)?'果实运送中':'休眠';
+    const occupants=tree.presence.reduce((total,side)=>total+side.count,0);
+    const claim=tree.open && tree.owner?Math.min(100,Math.floor(tree.occupied/tree.required*100)):0;
+    const shares=tree.open?tree.presence.map(side=>[side.name,(side.count/occupants*100).toFixed(1)+'% · '+side.count+' 人']):[];
+    const history=tree.fruits.map(f=>{
+      const carrier=S.personAt(world,f.carrier);
+      return '<li>'+esc('第 '+f.round+' 轮 · '+f.winner+' · '+f.status)+
+        (carrier?.alive?' <button type="button" data-person="'+carrier.id+'">定位护果使者 · '+esc(carrier.card.name)+'</button>':'')+'</li>';
+    });
+    return '<h2>黄金之树</h2>'+stats([['轮次',tree.round],['状态',state],
+      ['占领方',tree.open && tree.owner || '暂无'],['占领进度',claim+'%']])+
+      '<section class="inspect-section"><h3>圈内各势力占比</h3>'+
+      (shares.length?stats(shares):'<p class="quiet">当前无争夺方。</p>')+'</section>'+
+      '<section class="inspect-section"><h3>历届归属</h3>'+
+      (history.length?'<ol>'+history.join('')+'</ol>':'<p class="quiet">尚无归属记录。</p>')+'</section>';
   }
   function personChip(person,name,role){
     const label=(role?role+' · ':'')+(person?.card.name ?? name);
@@ -267,7 +325,7 @@
     const lifespan=world.laws.oldAge?
       '<progress class="bar-life" aria-label="寿命" max="'+unit.ageLimit+'" value="'+Math.min(age,unit.ageLimit)+'"></progress><p class="quiet">寿命 '+age+' / '+unit.ageLimit+' 岁</p>':
       '<p class="quiet">寿命 '+age+' 岁 · ∞ 不老</p>';
-    return '<div class="inspect-heading rank-'+rarity(card)+'"><canvas aria-hidden="true"></canvas><div><h2>'+esc(card.name)+'</h2><p><strong>'+S.cardRank(card)+
+    return '<div class="inspect-heading rank-'+rarity(card)+'"><canvas aria-hidden="true"></canvas><div><h2>'+esc(card.name)+(card.reincarnation>=2?' <small class="reinc-tag">第'+card.reincarnation+'轮回</small>':'')+'</h2><p><strong>'+S.cardRank(card)+
       '</strong> · '+esc(K.office(world,unit))+(unit.legend?' · '+esc(unit.legend):'')+'</p></div></div>'+
       (kingdom?'<button type="button" data-camp="'+kingdom.id+'"><span style="color:'+V.tribeColor(camp.tribe,world)+'">'+flagSvg+'</span>'+esc(K.name(world,camp.tribe))+'国</button>':'')+
       '<div class="quiet" style="margin-top:.35rem">'+esc(S.describe(unit))+' · Lv.'+num(unit.level)+' · '+(unit.level===12?'满级':num(unit.xp)+' / '+K.xpToNext(unit.level)+' XP')+' · 击杀 '+num(unit.kills)+' · 子女 '+children+'</div>'+
@@ -290,7 +348,7 @@
       '<section class="inspect-section"><h3>天赋与性格</h3><p>'+esc([...new Set([...card.skills,...talents,...abilities.map(item=>item.name)])].join('、')||'无特殊天赋')+'</p><p class="quiet">'+esc(card.temper.join('、')||'未显现')+'</p></section>'+
       (lineage?'<section class="inspect-section"><h3>'+esc(lineage.name)+'</h3><p>'+esc(lineage.text)+'</p><button type="button" data-person="'+unit.lineage.founder+'">'+esc(unit.lineage.name)+'</button> · 第 '+unit.lineage.generation+' 代</section>':'')+
       (story&&story.source?'<section class="inspect-section"><a href="'+esc(story.source)+'" target="_blank" rel="noopener noreferrer">历史名士资料</a></section>':'')+
-      '<div class="inspect-actions"><button type="button" data-inspect="favorite" aria-pressed="'+Boolean(unit.favorite)+'">'+starSvg(Boolean(unit.favorite))+(unit.favorite?'已星标':'星标')+'</button>'+
+      '<div class="inspect-actions"><button type="button" data-inspect="dossier">查阅史书原档</button><button type="button" data-inspect="favorite" aria-pressed="'+Boolean(unit.favorite)+'">'+starSvg(Boolean(unit.favorite))+(unit.favorite?'已星标':'星标')+'</button>'+
       (unit.alive?'<button type="button" data-inspect="follow" aria-pressed="'+following+'">跟随</button><button type="button" data-inspect="attack" aria-pressed="'+(attackPicker===unit.id)+'">下令攻击</button>'+
       (unit.attackTarget?'<button type="button" data-inspect="retreat">撤回指令</button>':''):'')+'</div>';
   }
@@ -377,11 +435,18 @@
   }
 
   function showOdds(){
-    const odds=S.cardOdds(world), tiers=['N','R','SR','SR+','SSR','UR'];
-    dialog('odds','抽卡概率','<table class="odds-table"><thead><tr><th>品阶</th><th>单张概率</th></tr></thead><tbody>'+
-      [odds.n,odds.r,odds.sr,odds.plus,odds.ssr,odds.ur].map((weight,i)=>'<tr class="rank-'+(i===3?'SR':tiers[i])+'"><td>'+tiers[i]+'</td><td>'+
-        (weight/100).toLocaleString('zh-CN',{maximumFractionDigits:3})+'%</td></tr>').join('')+
-      '</tbody></table><p class="quiet">六档开局开放。历史名士每位可获得一次，名士领齐后该部分概率归回 SR。</p>');
+    const normal=S.gachaRates('normal'), jade=S.gachaRates('jade');
+    const rows=[['N','N','n'],['R','R','r'],['SR','SR','sr'],['SR+','SR','plus'],['SSR','SSR','ssr'],['UR','UR','ur']];
+    const pct=w=>(w/100).toLocaleString('zh-CN',{maximumFractionDigits:2})+'%';
+    dialog('odds','抽卡概率与保底规则','<table class="odds-table"><thead><tr><th>品阶</th><th>金币卷（100 金币）</th><th>古玉秘卷（10 古玉）</th></tr></thead><tbody>'+
+      rows.map(([label,cls,key])=>'<tr class="rank-'+cls+'"><td>'+label+'</td><td>'+pct(normal[key])+'</td><td>'+pct(jade[key])+'</td></tr>').join('')+
+      '</tbody></table>'+
+      '<section class="inspect-section"><h3>50 抽双轨保底礼卷</h3>'+
+      '<p class="quiet">• <b>金币卷</b>（基础/断代/6 地域卷稀有度概率完全一致）：累计 <b>25 抽</b>送「保底 SR+ 包」（SR系 : SSR = 10:1），累计 <b>50 抽</b>送「随机 SSR 包」。</p>'+
+      '<p class="quiet">• <b>古玉秘卷</b>（剔除 N 卡，高 SSR/UR 概率）：累计 <b>25 抽</b>送「保底 SSR+ 包」（SSR : UR = 10:1），累计 <b>50 抽</b>送「随机 UR 包」。</p></section>'+
+      '<section class="inspect-section"><h3>重复名士与轮回</h3>'+
+      '<p class="quiet">• 若抽中的历史名士<b>已在手牌未投放或仍在世</b>，不生成同名分身，自动返还 <b>50 古玉</b>（相当于 5 抽）。</p>'+
+      '<p class="quiet">• 若该名士<b>已投放世界且已逝世</b>，再次抽中可重新获得，卡面标注「第 N 轮回」。</p></section>');
   }
   function showSettings(){
     dialog('settings','存档与世界','<div class="dialog-actions"><button type="button" data-settings="save">保存世界</button>'+
@@ -396,9 +461,10 @@
     $('new-shape').value=world.scenario==='islands'?'islands':'continent';
   }
   function replaceWorld(next,rate=0){
-    world=next;grab=null;drag=null;hover=-1;skyEffects=[];seen=world.eventSequence??0;lastHotspot=null;tableReset();
+    historyBook?.clearJournal?.();
+    world=next;grab=null;drag=null;hover=-1;skyEffects=[];seen=world.eventSequence??0;lastHotspot=null;handRankFilter='ALL';tableReset();
     heardBattle=world.warClock;
-    view.setWorld(world);changeSpeed(rate);renderHand();renderTotals();updateHint();dirty=true;save();modal.close();
+    view.setWorld(world);S.syncAchievements?.(world);changeSpeed(rate);renderHand();renderTotals();updateHint();dirty=true;save();modal.close();
   }
   function tableReset(){
     clearTool();closeInspector();$('ticker').hidden=true;historyFilter='all';
@@ -495,6 +561,9 @@
       else{B.thunder(world,p,cells);sound.play('thunder');flashNews();}
       dirty=true;renderInspector();return;
     }
+    const animal=view.pickAnimal(local.x,local.y);
+    if(animal){openInspector('animal',animal.id);return;}
+    if(view.pickTree(local.x,local.y)){openInspector('tree',world.tree.p);return;}
     if(unit){openInspector('unit',unit.id);return;}
     const site=world.camps.find(item=>item.p===p||item.buildings.some(building=>building.p===p)) ??
       (bounds&&!S.isWater(world.map.tiles[p])?campAt(p):null);
@@ -579,7 +648,7 @@
   document.addEventListener('keydown',event=>{
     if(!event.repeat)sound.unlock();
     const key=event.key.toLowerCase();
-    if(modal.open || $('history-book').open)return;
+    if(modal.open || $('history-book')?.open)return;
     if(key==='escape'){clearTool();closeInspector();return;}
     if(event.target.matches?.('input,select,textarea') || key===' '&&event.target.matches?.('button'))return;
     const deltas={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
@@ -595,7 +664,7 @@
   document.addEventListener('pointerdown',()=>sound.unlock(),true);
   document.addEventListener('click',event=>{
     const button=event.target.closest?.('button');
-    if(button && !button.disabled && !button.dataset.draw && !['sound','quick-start'].includes(button.id))sound.play('click');
+    if(button && !button.disabled && !button.dataset.draw && !['sound','quick-start'].includes(button.id) && !button.closest('#history-book'))sound.play('click');
   });
   window.addEventListener('blur',()=>{space=false;grab=null;drag=null;canvas.classList.remove('dragging');});
   for(const button of document.querySelectorAll('[data-speed]'))button.addEventListener('click',()=>changeSpeed(Number(button.dataset.speed)));
@@ -615,15 +684,35 @@
     const key=Number(button.dataset.card), next=selectedCard===key?null:key;clearTool();selectedCard=next;setTools();updateHint();
   });
   const historyBook=root.ShanheHistoryBook?.mount($('history-book'),{
-    world:()=>world, save, renderHand, soundEnabled:()=>audioOn,
+    world:()=>world, save, renderHand, renderTotals, toast, flushAchievements, soundEnabled:()=>audioOn,
+    drawFace:(el,card)=>view.face(el,card),
+    personChronicle:unit=>O.personChronicle(world,unit),
+    chronicleDate,
+    onOpen(){
+      preBookSpeed=speed;
+      if(speed>0)changeSpeed(0);
+    },
+    onClose(){
+      if(preBookSpeed>0)changeSpeed(preBookSpeed);
+      preBookSpeed=0;
+      renderTotals();
+    },
     deploy(card) {
-      if(!world.cards.some(item=>item.id===card.id)) return;
-      clearTool(); selectedCard=card.id; setTools(); markHand(); updateHint(); canvas.focus();
+      if(!world.cards.some(item=>item.id===card.id))return;
+      chooseTab('cards');
+      clearTool();selectedCard=card.id;setTools();updateHint();
+      toast('已选中 '+S.cardRank(card)+' '+card.name+'，点击地图陆地即可投放。');
+    },
+    enterWorld() {
+      if(world.cards.length)chooseTab('cards');
+      if(speed===0 && world.units.length)changeSpeed(1);
     },
   });
-  $('open-history-book')?.addEventListener('click',()=>historyBook?.open(1));
-  for(const button of document.querySelectorAll('[data-draw]'))button.addEventListener('click',()=>{
-    historyBook?.open(Number(button.dataset.draw));
+  $('open-book-hud')?.addEventListener('click',()=>historyBook?.open(10));
+  $('open-history-book')?.addEventListener('click',()=>historyBook?.open(10));
+  $('hand-filters')?.addEventListener('click',event=>{
+    const button=event.target.closest('[data-rank-filter]');if(!button)return;
+    handRankFilter=button.dataset.rankFilter;renderHand();
   });
   function updateTerritoryButton(){
     const [layer,label]=MAP_LAYERS[mapLayerIndex];
@@ -701,8 +790,15 @@
       const person=S.personAt(world,Number(button.dataset.person));if(person){openInspector('unit',person.id);view.focus(person.p);}
       return;
     }
+    if(selected?.kind==='animal' && button.dataset.inspect==='follow-animal'){
+      const animal=animalAt(selected.id);
+      if(animal?.hp>0){following=!following;if(following)view.focus(animal.p);}
+      renderInspector();
+      return;
+    }
     if(selected?.kind!=='unit')return;
     const id=selected.id, person=S.personAt(world,id);
+    if(button.dataset.inspect==='dossier'){historyBook?.inspectCard(person.card,person);return;}
     if(button.dataset.inspect==='favorite'){B.favorite(world,id);dirty=true;flashNews();}
     else if(button.dataset.inspect==='follow'&&person.alive){following=!following;if(following)view.focus(person.p);}
     else if(button.dataset.inspect==='attack'){clearTool();attackPicker=id;setTools();updateHint();}
@@ -751,14 +847,24 @@
       const step=STEP_MS/speed, frameLimit=speed>=12?10:3, begin=performance.now();
       accumulator=Math.min(step*(frameLimit+2),accumulator+delta);
       let worked=0;
+      const sceneSounds=new Set();
+      if(accumulator>=step)S.settlementSim.beginFrameBatch?.(world);
       while(accumulator>=step&&worked<frameLimit&&(worked===0||performance.now()-begin<13)){
         S.advance(world);accumulator-=step;worked++;dirty=true;
+        for(const cue of world.sceneSounds ?? [])sceneSounds.add(cue);
+        if(world.tick%3===0 && world.camps.some(camp=>{
+          const project=camp.project;
+          return project?.progress>0 && S.members(world,camp).some(u=>u.p===project.p &&
+            u.task?.target===project.p && ['build','assistBuild'].includes(u.task.type));
+        }))sceneSounds.add('buildTap');
       }
       if(worked){
         const effects=root.ShanheWorldConflict.visual(world)?.effects??[];
         if(effects.some(e=>e.time>=heardBattle && e.type==='cannonFire'))sound.play('cannon');
         else if(effects.some(e=>e.time>=heardBattle && ['slash','block','sweep'].includes(e.type)))sound.play('blade');
         heardBattle=world.warClock;
+        for(const cue of ['wolfBite','treeContest','buildDone','treeFall','huntKill','buildTap'])
+          if(sceneSounds.has(cue) && sound.play(cue))break;
       }
     }
     if(now-lastUpdate>=350){renderTotals();renderInspector();flashNews();lastUpdate=now;}
@@ -777,7 +883,10 @@
   }
   try{audioOn=localStorage.getItem(SOUND_PREF)!=='off';}catch{}
   updateSound();updateTerritoryButton();
-  view.setWorld(world);changeSpeed(world.tick===0?1:0);setTools();renderTotals();renderHand();updateHint();checkLegacy();
-  historyBook?.recover();
+  view.setWorld(world);S.syncAchievements?.(world);changeSpeed(world.tick===0?1:0);setTools();renderTotals();renderHand();updateHint();checkLegacy();
+  const recoveredReveal=historyBook?.recover();
+  if(!recoveredReveal && world.tick===0 && world.units.length===0 && world.cards.length===0){
+    historyBook?.open(10,{welcome:true});
+  }
   requestAnimationFrame(frame);
 })(globalThis);

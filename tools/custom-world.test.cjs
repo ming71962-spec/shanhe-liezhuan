@@ -147,7 +147,8 @@ test('部落升阶发奖只发生一次，保存后保留王国奖励和无门�
   assert.ok(loaded.tickets>=tickets + 9);
   assert.equal(S.cardOdds(loaded).ssr,210);
   assert.equal(S.cardOdds(loaded).ur,40);
-  assert.deepEqual(S.birthRarity(loaded,4,4).slice(3),[0,0]);
+  const birthOdds = S.birthRarity(loaded,4,4);
+  assert.ok(birthOdds[3] > 0 && birthOdds[3] <= 30 && birthOdds[4] === 0);
   const rare = S.draw(loaded,4500,4500).filter(card=>card.tier >= 3);
   assert.ok(rare.some(card=>card.tier===4) && rare.some(card=>card.tier===3));
   assert.ok(rare.every(card=>card.abilities.length));

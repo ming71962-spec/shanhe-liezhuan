@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
 
-  const intervals={ click:.095,brush:.16,land:.16,draw:.21,rare:.55,thunder:.8,rain:.35,blade:.29,cannon:.7,horn:1.8 };
+  const intervals={ click:.095,brush:.16,land:.16,draw:.21,rare:.55,thunder:.8,rain:.35,blade:.29,cannon:.7,horn:1.8,buildTap:1.35,buildDone:.85,treeFall:.8,huntKill:.75,wolfBite:.9,treeContest:3 };
   const presets={
     click:[[370,520,.075,.20,'sine']],
     brush:[[155,260,.10,.17,'triangle']],
@@ -10,11 +10,18 @@
     rare:[[523,548,.20,.22,'triangle'],[659,691,.21,.19,'sine',.07],[784,823,.28,.19,'sine',.14],[1047,1095,.27,.11,'sine',.22]],
     thunder:[[67,37,.42,.25,'sine']],
     rain:[],
+    buildTap:[[475,310,.062,.085,'triangle']],
+    buildDone:[[415,438,.12,.10,'sine'],[550,610,.15,.09,'sine',.06]],
+    treeFall:[[130,69,.19,.14,'triangle']],
+    huntKill:[[340,250,.11,.085,'sine']],
+    wolfBite:[[215,104,.11,.11,'triangle']],
+    treeContest:[[392,410,.22,.12,'sine'],[587,620,.27,.10,'sine',.09]],
     blade:[[830,420,.075,.09,'triangle']],
     cannon:[[94,43,.22,.19,'sine']],
     horn:[[147,154,.32,.25,'triangle'],[196,199,.31,.16,'sine',.12],[220,214,.38,.15,'triangle',.23]]
   };
   const noisePresets={thunder:[.52,255,.40,'lowpass'],rain:[.26,1370,.15,'lowpass'],
+    treeFall:[.22,570,.15,'lowpass'],wolfBite:[.13,920,.13,'bandpass'],
     blade:[.08,1240,.12,'bandpass'],cannon:[.29,385,.24,'lowpass'],brush:[.06,760,.10,'lowpass']};
 
   function create(){
@@ -68,7 +75,8 @@
         return false;
       }
       const now=context.currentTime;
-      if(now-last<.041 || now-(played.get(kind)??-Infinity)<intervals[kind])return false;
+      const scenic=['buildTap','buildDone','treeFall','huntKill','wolfBite','treeContest'].includes(kind);
+      if(now-last<(scenic?.24:.041) || now-(played.get(kind)??-Infinity)<intervals[kind])return false;
       last=now;played.set(kind,now);
       for(const [from,to,length,peak,shape,delay=0] of presets[kind]){
         const osc=context.createOscillator(), env=context.createGain(), at=now+.008+delay;

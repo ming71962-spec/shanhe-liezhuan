@@ -37,6 +37,7 @@
     const shore=new Map(),wakes=new Map(),bubbles=new Map(),felling=new Map(),treeArt=new Map(),smoothPos=new Map();
     let shallowFish=[];
     let lastPoseTime=null;
+    let visibleAnimals=new Map();
     let visibleResidents={ world:null,poses:new Map(),indoors:new Map() };
     let selected,following,showBounds,mapLayer='kingdom',hover,selectedCard,attackPicker,speed,accumulator,activeBrush,grab,skyEffects;
   function pixel(ctx, x, y, w, h, color) {
@@ -143,19 +144,16 @@
       pixel(ctx,half(bx-w*.5),half(by-.5),w,1.5,'#142d235c');
       pixel(ctx,half(bx-w*.3),half(by+.5),half(w*.6),1,'#17382848');
     }
-    const sway=phase==null?0:phase<.53 ? .011*Math.sin(phase*12) :
-      .095*Math.sin((phase-.53)*Math.PI*9)*Math.max(0,(1-phase)/.47);
-    if(angle || sway){
-      ctx.save();ctx.translate(bx,by);ctx.rotate(angle+sway);
+    const struck=phase!=null && phase>=.57 && phase<.93;
+    const age=struck?(phase-.57)/.36:0;
+    const shift=struck?Math.sin(age*Math.PI*4)*(1-age):0;
+    if(angle){
+      ctx.save();ctx.translate(bx,by);ctx.rotate(angle);
       ctx.drawImage(sprite,-treeOriginX,-treeOriginY);ctx.restore();
-    }else ctx.drawImage(sprite,bx-treeOriginX,by-treeOriginY);
-    if(phase!=null && phase>=.57 && phase<.97){
-      const age=(phase-.57)/.4;
-      for(let i=0;i<6;i++){
-        const dir=i%2?1:-1;
-        pixel(ctx,bx+dir*(1.1+(3+i*.7)*age),by-3-(2.2+i*.4)*Math.sin(age*Math.PI),
-          1.15-age*.45,.85,i%3?'#e7bc80':'#ac794d');
-      }
+    }else ctx.drawImage(sprite,bx+shift-treeOriginX,by-treeOriginY);
+    if(struck)for(let i=0;i<1+(p%2);i++){
+      const dir=i?1:-1;
+      pixel(ctx,bx+dir*(1.2+3.4*age),by-2-3*Math.sin(age*Math.PI),.7,.65,i?'#e7bc80':'#ac794d');
     }
   }
 
@@ -959,22 +957,77 @@
     lifeGlyph(ctx,rows,left,top,ink);
   }
 
-  function drawAnimal(ctx,a,x,y,now=0,moving=false){
+  function drawProject(ctx,project,worker,now){
+    const x=S.xOf(project.p)*P,y=S.yOf(project.p)*P;
+    const ratio=Math.max(0,Math.min(1,project.progress/S.settlementSim.recipe(project).work));
+    pixel(ctx,x,y+3,8,5,'#6f503a');
+    pixel(ctx,x+.5,y+3.5,7,4,'#a27a54');
+    if(ratio>=.35){
+      pixel(ctx,x+1,y+2,6,4.5,'#bf9366');
+      pixel(ctx,x+1,y+4,6,.5,'#765237');
+      pixel(ctx,x,y+1,8,1,'#deb985');
+      pixel(ctx,x,y+5,8,.7,'#deb985');
+    }
+    const top=ratio>=.35?0:3;
+    for(const dx of [.5,6.5])for(const dy of [0,2]){
+      pixel(ctx,x+dx,y+top+dy,1,3,'#614830');
+      pixel(ctx,x+dx,y+top+dy,1,.5,'#efc695');
+    }
+    if(ratio>=.75){
+      ctx.beginPath();ctx.moveTo(x-.5,y+2);ctx.lineTo(x+4,y-3.5);ctx.lineTo(x+8.5,y+2);
+      ctx.lineTo(x-.5,y+2);ctx.strokeStyle='#e7c69a';ctx.lineWidth=.85;ctx.stroke();
+      pixel(ctx,x+3.65,y-2.3,.7,4.3,'#af8358');
+    }
+    pixel(ctx,x,y+8,8,1.25,'#292c2c');
+    if(ratio>0)pixel(ctx,x,y+8,8*ratio,1.25,'#f1c46b');
+    if(worker && speed && !reducedMotion.matches)
+      drawWorkParticles(ctx,x+4,y+4,'hammer',workPhaseAt(now,worker.id),1);
+  }
+
+  function drawWildlifeEffect(ctx,effect,age){
+    if(age<0 || age>=1)return;
+    const {type,from,to}=effect;
+    const x=(S.xOf(from)+.5)*P,y=(S.yOf(from)+.38)*P;
+    const tx=(S.xOf(to)+.5)*P,ty=(S.yOf(to)+.38)*P;
+    const dx=tx-x,dy=ty-y;
+    const bite=type==='bite'||type==='biteHuman';
+    const impact=type==='arrow'?.54:bite?.27:.10;
+    ctx.save();
+    if(type==='arrow' && age<impact){
+      const part=age/impact,px=x+dx*part,py=y+dy*part-Math.sin(Math.PI*part)*4;
+      ctx.translate(px,py);ctx.rotate(Math.atan2(dy-11*Math.cos(Math.PI*part),dx));
+      pixel(ctx,-5,-.32,5,.65,'#f2d5a4');pixel(ctx,-.5,-.7,1.2,1.4,'#fff9d7');
+    }else if(age>=impact){
+      const t=(age-impact)/(1-impact);
+      ctx.globalAlpha=1-t;
+      if(type!=='arrow'){
+        ctx.save();ctx.translate(tx,ty);ctx.rotate(Math.atan2(dy,dx));
+        ctx.strokeStyle=bite?'#db4150':'#fff7e7';ctx.lineWidth=.8;
+        for(const offset of bite?[-1.3,0,1.3]:[0]){
+          ctx.beginPath();ctx.moveTo(-2+offset,-2.6);ctx.quadraticCurveTo(3+offset,0,-2+offset,2.6);ctx.stroke();
+        }
+        ctx.restore();
+      }
+      for(let i=0;i<4;i++)
+        pixel(ctx,tx+(i-1.5)*(1+t*3),ty-1-Math.sin(t*Math.PI)*(i+1),.7,.7,i%2?'#ffefe0':'#d14d54');
+    }
+    ctx.restore();
+  }
+
+  function drawAnimal(ctx,a,x,y,now,facing,gait,moving,flash,down){
     const cx=half(x), cy=half(y);
-    const dxMove=S.xOf(a.p)-S.xOf(a.previous);
-    const facing=dxMove<0?-1:dxMove>0?1:(a.id&1?1:-1);
     const animated=!reducedMotion.matches;
     const t=animated?(now+a.id*293):0;
-    const stepFrame=moving && animated ? (Math.floor(t/155)&1) : 0;
+    const stepFrame=moving && animated && gait<.5;
     const idleCycle=animated && !moving ? Math.sin(t/520) : 0;
     const graze=!moving && idleCycle>.52 ? .5 : 0;
     const breath=!moving && Math.sin(t/410)>.6 ? -.5 : 0;
     const m=(dx,dy,w,h,ink)=>{
       const rx=facing>0?cx+dx:cx-dx-w;
-      pixel(ctx,half(rx),half(cy+dy),half(w),half(h),ink);
+      pixel(ctx,half(rx),half(cy+dy),half(w),half(h),flash && ink.length===7?'#fff6df':ink);
     };
     const kind=a.kind;
-    if(a.hp===0){
+    if(down){
       const coat=kind==='sheep'?'#dcd8cc':kind==='rabbit'?'#b5b2aa':kind==='wolf'?'#5c656e':'#9a6a42';
       m(-2,.5,4,1.5,coat);
       m(-1.5,.5,2,.5,'#2f3338');
@@ -1109,12 +1162,13 @@
   }
 
   function residentPositions(units,alpha,actors,now) {
-    const poses=new Map(),bins=new Map(),indoors=new Map(),tracked=[];
+    const poses=new Map(),bins=new Map(),indoors=new Map(),tracked=[],seen=new Set();
     const relaxed=reducedMotion.matches,playing=Boolean(speed) && !relaxed;
     const dt=lastPoseTime==null ? 1/60 : Math.min(.07,Math.max(0,(now-lastPoseTime)/1000));
     lastPoseTime=now;
     const tileAtPose=(x,y)=>S.index(Math.floor(x),Math.floor(y));
-    const settle=24,decay=Math.exp(-settle*dt),handoff=Math.exp(-13*dt),gaitEase=1-Math.exp(-12*dt);
+    const settle=15,decay=Math.exp(-settle*dt),handoff=Math.exp(-13*dt),gaitEase=1-Math.exp(-12*dt);
+    const maxStep=Math.max(.26,(speed || 1)*.18)*(dt*60);
     const walkingGround=(x,y,ferry)=>x>=0 && x<WIDTH && y>=0 && y<HEIGHT &&
       (ferry ? world.map.tiles[tileAtPose(x,y)]!==T.rock : S.settlementSim.residentTerrain(world.map,tileAtPose(x,y)));
     for(const unit of units){
@@ -1123,22 +1177,65 @@
         smoothPos.delete(id);
         continue;
       }
+      seen.add(id);
       const actor=actors.get(id);
       if(unit.insideBuilding!=null && !actor){
-        smoothPos.delete(id);
         if(!indoors.has(unit.insideBuilding))indoors.set(unit.insideBuilding,[]);
         indoors.get(unit.insideBuilding).push(unit);
+        const door=residentPoint(unit.insideBuilding);
+        let state=smoothPos.get(id);
+        if(!state){
+          const angle=S.hash(id*397+19)*Math.PI*2;
+          state={wx:door.x,wy:door.y,vx:0,vy:0,walkDist:0,gait:0,facing:unit.facing || 1,tile:unit.insideBuilding,
+            biasX:Math.cos(angle)*.16,biasY:Math.sin(angle)*.16,shiftX:0,shiftY:0,ready:true,hiddenInside:true,lastSeen:now};
+          smoothPos.set(id,state);
+          continue;
+        }
+        state.lastSeen=now;
+        state.tile=unit.insideBuilding;
+        const distToDoor=Math.hypot(state.wx-door.x,state.wy-door.y);
+        if(playing && !state.hiddenInside && distToDoor>.08 && distToDoor<=3.5){
+          const prevX=state.wx,prevY=state.wy;
+          const ox=state.wx-door.x,oy=state.wy-door.y;
+          const sx=state.vx+settle*ox,sy=state.vy+settle*oy;
+          let nx=door.x+(ox+sx*dt)*decay,ny=door.y+(oy+sy*dt)*decay;
+          const d=Math.hypot(nx-prevX,ny-prevY);
+          if(d>maxStep){
+            const s=maxStep/d;
+            nx=prevX+(nx-prevX)*s;ny=prevY+(ny-prevY)*s;
+          }
+          state.vx=(state.vx-settle*sx*dt)*decay;
+          state.vy=(state.vy-settle*sy*dt)*decay;
+          state.wx=nx;state.wy=ny;
+          const step=Math.hypot(state.wx-prevX,state.wy-prevY);
+          state.walkDist+=step;
+          state.gait+=(Math.min(1,step/Math.max(.001,dt)/1.1)-state.gait)*gaitEase;
+          if(Math.abs(state.vx)>.13)state.facing=Math.sign(state.vx);
+          if(Math.hypot(state.wx-door.x,state.wy-door.y)<=.08){
+            state.wx=door.x;state.wy=door.y;state.vx=state.vy=state.gait=0;state.hiddenInside=true;
+          }else{
+            poses.set(id,{x:state.wx,y:state.wy,index:id,tile:tileAtPose(state.wx,state.wy),facing:state.facing,
+              stride:(state.walkDist*1.45)%1,gait:state.gait,moving:state.gait>.055});
+          }
+          continue;
+        }
+        state.wx=door.x;state.wy=door.y;state.vx=state.vy=state.gait=0;
+        state.hiddenInside=true;state.route=null;state.tick=world.tick;state.from=unit.previous;state.trail=null;
         continue;
       }
       let state=smoothPos.get(id);
-      const teleport=state && S.distance(state.tile,unit.p)>3.5;
+      if(state?.hiddenInside)state.hiddenInside=false;
       const trail=S.settlementSim.residentTrail(world,unit);
+      const trailStart=trail?.tiles[0] ?? unit.previous;
+      const multiTile=Boolean(trail && trail.tiles.length>1 && state && S.distance(state.tile,trailStart)<=3.5);
+      const teleport=state && !multiTile && S.distance(state.tile,unit.p)>3.5;
       if(!state || teleport){
         const center=residentPoint(unit.p),angle=S.hash(id*397+19)*Math.PI*2;
         state={wx:center.x,wy:center.y,vx:0,vy:0,walkDist:0,gait:0,facing:unit.facing || 1,tile:unit.p,
-          biasX:Math.cos(angle)*.16,biasY:Math.sin(angle)*.16,shiftX:0,shiftY:0};
+          biasX:Math.cos(angle)*.16,biasY:Math.sin(angle)*.16,shiftX:0,shiftY:0,hiddenInside:false,lastSeen:now};
         smoothPos.set(id,state);
       }
+      state.lastSeen=now;
       if(state.tick!==world.tick || state.tile!==unit.p || state.from!==unit.previous || state.trail!==trail || !state.route){
         state.route=teleport ? visualRoute({...unit,previous:unit.p,moveVia:null},null,null) : visualRoute(unit,trail,state.route);
         state.tick=world.tick;state.trail=trail;state.from=unit.previous;
@@ -1146,7 +1243,8 @@
       state.tile=unit.p;
       const aim=actor ? { x:actor.beforeX+(actor.x-actor.beforeX)*alpha,y:actor.beforeY+(actor.y-actor.beforeY)*alpha } :
         routePoint(state.route,alpha);
-      const reset=teleport || Math.hypot(state.wx-aim.x,state.wy-aim.y)>3.5;
+      const resetLimit=multiTile ? Math.max(3.5,trail.tiles.length+2) : 3.5;
+      const reset=teleport || Math.hypot(state.wx-aim.x,state.wy-aim.y)>resetLimit;
       if(reset || !state.ready){
         state.wx=aim.x;state.wy=aim.y;state.vx=state.vy=state.walkDist=state.gait=0;
         state.ready=true;
@@ -1156,6 +1254,9 @@
       if(!bins.has(cell))bins.set(cell,[]);
       bins.get(cell).push(current);
       tracked.push({unit,state,actor,aim,current,reset});
+    }
+    for(const [id,state] of smoothPos){
+      if(!seen.has(id) && (state.lastSeen==null || now-state.lastSeen>15000))smoothPos.delete(id);
     }
     for(const {unit,state,actor,aim,current,reset} of tracked){
       let {x,y}=aim;
@@ -1185,9 +1286,18 @@
         if(playing && !reset){
           const ox=state.wx-x,oy=state.wy-y;
           const sx=state.vx+settle*ox,sy=state.vy+settle*oy;
-          const nx=x+(ox+sx*dt)*decay,ny=y+(oy+sy*dt)*decay;
-          state.vx=(state.vx-settle*sx*dt)*decay;
-          state.vy=(state.vy-settle*sy*dt)*decay;
+          let nx=x+(ox+sx*dt)*decay,ny=y+(oy+sy*dt)*decay;
+          const rawStep=Math.hypot(nx-state.wx,ny-state.wy);
+          if(rawStep>maxStep){
+            const scale=maxStep/rawStep;
+            nx=state.wx+(nx-state.wx)*scale;
+            ny=state.wy+(ny-state.wy)*scale;
+            state.vx=(nx-state.wx)/Math.max(.001,dt);
+            state.vy=(ny-state.wy)/Math.max(.001,dt);
+          }else{
+            state.vx=(state.vx-settle*sx*dt)*decay;
+            state.vy=(state.vy-settle*sy*dt)*decay;
+          }
           if(walkingGround(nx,ny,ferry)){state.wx=nx;state.wy=ny;}
           else{
             if(walkingGround(nx,state.wy,ferry))state.wx=nx;else state.vx=0;
@@ -1377,6 +1487,36 @@
       if(pose && unit){pose.x=grab.x+S.xOf(unit.p)-S.xOf(grab.origin);pose.y=grab.y+S.yOf(unit.p)-S.yOf(grab.origin);}
     }
     visibleResidents={world,poses,indoors};
+    const wildlife=world.wildlifeEffects ?? [];
+    const effectsAt=(event)=>reducedMotion.matches || !speed ? .6 : world.tick-event.at+alpha;
+    const wildlifeBy=new Map(),wildlifeHits=new Map();
+    for(const effect of wildlife){
+      if(effectsAt(effect)>=1)continue;
+      const bite=effect.type==='bite'||effect.type==='biteHuman';
+      wildlifeBy.set((bite?'a':'u')+effect.source,effect);
+      wildlifeHits.set((effect.type==='biteHuman'?'u':'a')+effect.target,effect);
+    }
+    visibleAnimals=new Map();
+    for(const a of world.animals){
+      const fromX=S.xOf(a.previous),fromY=S.yOf(a.previous);
+      const swing=wildlifeBy.get('a'+a.id),hit=wildlifeHits.get('a'+a.id);
+      const hitAge=hit?effectsAt(hit)-(hit.type==='arrow'?.54:hit.type==='bite'?.28:0):-1;
+      const travel=reducedMotion.matches?1:alpha*alpha*(3-2*alpha);
+      const x=fromX+(S.xOf(a.p)-fromX)*travel+.5, y=fromY+(S.yOf(a.p)-fromY)*travel+.5;
+      const facing=swing?Math.sign(S.xOf(swing.to)-S.xOf(swing.from))||a.facing:a.facing;
+      const moving=a.p!==a.previous || Boolean(swing);
+      const gait=((now+a.id*173)/(a.state==='roam'?270:185))%1;
+      const lunge=swing&&!reducedMotion.matches?Math.sin(effectsAt(swing)*Math.PI)*.28:0;
+      const recoil=hitAge>=0 && hitAge<.4&&!reducedMotion.matches?(.4-hitAge)*.42:0;
+      const toward=(event,axis)=>event?Math.sign(axis(event.to)-axis(event.from)):0;
+      visibleAnimals.set(a.id,{a,x:x+toward(swing,S.xOf)*lunge+toward(hit,S.xOf)*recoil,
+        y:y+toward(swing,S.yOf)*lunge+toward(hit,S.yOf)*recoil,
+        facing,moving,gait,flash:hitAge>=0 && hitAge<.25,down:!a.hp && (!hit || hitAge>=0)});
+    }
+    if(following && selected?.kind==='animal'){
+      const pose=visibleAnimals.get(selected.id);
+      if(pose?.a.hp>0)({x:camera.x,y:camera.y}=pose);
+    }
     if (following && watched?.alive) {
       const pose=poses.get(watched.id);
       if(pose)({ x:camera.x,y:camera.y }=pose);
@@ -1527,10 +1667,11 @@
       if (!camp.formed && !residents.length) continue;
       const x = S.xOf(camp.p) * P + P/2, y = S.yOf(camp.p) * P + P/2, color = tribeColor(camp.tribe,world);
       for(const building of camp.buildings)addBuilding(building,color);
-      if (camp.project) {
-        const bx = S.xOf(camp.project.p)*P, by = S.yOf(camp.project.p)*P;
-        pixel(ctx,bx,by+3,8,1,'#ddc78a'); pixel(ctx,bx,by+6,8,1,'#ddc78a');
-        pixel(ctx,bx+1,by+1,1,7,'#7e5d3f');pixel(ctx,bx+6,by+1,1,7,'#7e5d3f');
+      if (camp.project && within(S.xOf(camp.project.p),S.yOf(camp.project.p))) {
+        const project=camp.project;
+        const worker=residents.find(u=>u.p===project.p && u.task?.target===project.p &&
+          ['build','assistBuild'].includes(u.task.type) && u.task.cursor>=u.task.path.length);
+        drawProject(ctx,project,worker,now);
       }
       if (!camp.buildings.some(b=>b.type==='bonfire')) {
         pixel(ctx,x-3,y+2,6,2,'#4a4732');pixel(ctx,x-2,y,4,3,'#b17447');
@@ -1600,12 +1741,10 @@
       const count=boat.stage==='sailing'?(boat.passengers??[]).filter(id=>S.personAt(world,id)?.alive).length:0;
       if(count>0)banners.push({x,y,dx:0,dy:-14,text:String(count),color,kind:'boat'});
     }
-    for(const a of world.animals){
-      const px=S.xOf(a.previous),py=S.yOf(a.previous),part=reducedMotion.matches?1:alpha;
-      const x=(px+(S.xOf(a.p)-px)*part+.5)*P,y=(py+(S.yOf(a.p)-py)*part+.5)*P;
-      if(x*camera.scale/P+xOffset<-12 || x*camera.scale/P+xOffset>viewport.width+12 ||
-        y*camera.scale/P+yOffset<-12 || y*camera.scale/P+yOffset>viewport.height+12)continue;
-      paint.push({kind:'animal',a,x,py:y,y:y+4,p:a.p});
+    for(const pose of visibleAnimals.values()){
+      const {a}=pose,x=pose.x*P,y=pose.y*P;
+      if(!within(Math.floor(pose.x),Math.floor(pose.y)))continue;
+      paint.push({kind:'animal',pose,x,py:y,y:y+4,p:a.p});
     }
     const lastX = (xOffset + WIDTH*camera.scale), lastY = (yOffset + HEIGHT*camera.scale);
     const route = watched?.alive && !watched.attackTarget ? watched.task : null;
@@ -1626,7 +1765,7 @@
       if(!visual || !within(Math.floor(visual.x),Math.floor(visual.y)))continue;
       const task=unit.task, actor=battleActors.get(unit.id);
       const chopping=!actor && !unit.quarrel && task?.type==='gather' && task.kind===S.RESOURCE.wood
-        && task.cursor>=task.path.length && unit.p===(task.stand??task.target) && treeStage(task.target)===0;
+        && task.progress>0 && task.cursor>=task.path.length && unit.p===(task.stand??task.target) && treeStage(task.target)===0;
       if(chopping && speed && !reducedMotion.matches && !liveChops.has(task.target))
         liveChops.set(task.target,workPhaseAt(now,unit.id));
       const sameTree=chopping && unit.p===task.target;
@@ -1663,7 +1802,10 @@
     function paintResident({unit,visual,actor,side,x,py:y}) {
       const camp = S.reportCamp(world,unit.camp), color = camp ? tribeColor(camp.tribe,world) : '#f2e2b1';
       const officer=camp?.formed && camp.leader===unit.id, captain=camp?.army?.captain===unit.id;
+      const wildlifeAttack=wildlifeBy.get('u'+unit.id),wildlifeHit=wildlifeHits.get('u'+unit.id);
       let weapon=null;
+      if(wildlifeAttack || unit.task?.type==='hunt')
+        weapon=root.ShanheLiving?.huntWeapon(unit);
       if(actor){
         weapon=actor.weapon;
       }else if(unit.militia||captain){
@@ -1677,19 +1819,23 @@
       const swing=unit.fightSwing?.tick===world.tick ? unit.fightSwing : null;
       const reaction=unit.fightReaction?.tick===world.tick ? unit.fightReaction : null;
       const preparing=action?.strikeAt>world.tick;
-      const focusTile=swing?.aim ?? (preparing ? action.aim : rival?.p) ?? unit.task?.path[unit.task.cursor] ?? unit.previous;
+      const focusTile=wildlifeAttack?.to ?? wildlifeHit?.from ?? swing?.aim ?? (preparing ? action.aim : rival?.p) ?? unit.task?.path[unit.task.cursor] ?? unit.previous;
       const faceX=S.xOf(unit.p)-S.xOf(unit.previous) || S.xOf(focusTile)-S.xOf(unit.p);
       const horizontal = Math.sign(S.xOf(focusTile)-S.xOf(unit.p));
       const vertical = Math.sign(S.yOf(focusTile)-S.yOf(unit.p));
       const pressed = !actor && rival && unit.p===rival.p ? unit.id<rival.id ? -1 : 1 : 0;
-      const impact = reaction?.kind==='hit' && alpha<.57;
+      const wildlifeRecoil=wildlifeHit && effectsAt(wildlifeHit)>=.24 && effectsAt(wildlifeHit)<.67;
+      const shotAge=wildlifeAttack?.type==='arrow'?effectsAt(wildlifeAttack):1;
+      const bowRelease=Math.max(0,1-shotAge/.54);
+      const wildlifeLunge=wildlifeAttack?.type==='slash'?1.6*Math.sin(effectsAt(wildlifeAttack)*Math.PI):0;
+      const impact = wildlifeRecoil || reaction?.kind==='hit' && alpha<.57;
       const block = reaction?.kind==='block' && alpha<.72;
       const evade = reaction?.kind==='dodge' && alpha<.75;
       const posed = reducedMotion.matches ? 0 : 1;
       const task=unit.task, animate=Boolean(speed) && !reducedMotion.matches;
       const swimming=S.isWater(world.map.tiles[visual.tile ?? unit.p]);
       const battlePose=actor?combatPose(actor,actorFx.get(actor.key),battleTime,visual.facing):null;
-      const pose=posed*(impact?-(1-alpha)*1.4:preparing?-.35-alpha*.4:swing?(1-alpha)*1.2:0);
+      const pose=posed*(impact?-(1-alpha)*1.4:preparing?-.35-alpha*.4:swing?(1-alpha)*1.2:wildlifeLunge-bowRelease*.9);
       const playPhase=!actor && animate && child && !fight?(world.tick-unit.playLeapAt+alpha)/1.6:-1;
       const detailed=!actor && !fight;
       const tool=detailed?residentTool(task):null;
@@ -1697,7 +1843,7 @@
       const cargo=detailed?(unit.cargo>0?unit.cargoKind:carrying?S.RESOURCE.wood:task?.type==='forgeHaul'?S.RESOURCE.iron:null):null;
       const working=animate && tool && task.cursor>=task.path.length && unit.p===(task.stand??task.target);
       const napping=detailed && !swimming && task?.type==='treeNap' && task.cursor>=task.path.length && unit.p===task.target;
-      const facing=actor ? visual.facing : side ? -side : fight ? Math.sign(horizontal || faceX) || visual.facing : visual.facing;
+      const facing=actor ? visual.facing : side ? -side : fight || wildlifeAttack || wildlifeHit ? Math.sign(horizontal || faceX) || visual.facing : visual.facing;
       const phaseOffset=workOffset(unit.id);
       const staggeredStep = (visual.stride + (unit.id * 0.29)) % 1;
       const rx=x+(battlePose?.dx ?? horizontal*pose+pressed*1.2);
@@ -1706,7 +1852,8 @@
         child,weapon,facing,step:staggeredStep,time:now+phaseOffset,playPhase,napping,
         flash:impact?'white':false,moving:visual.moving,gait:visual.gait,
         swimming,animate,tool,cargo,foodKind:unit.foodKind,
-        weaponSwing:posed*(swing && alpha<.75?1-alpha:0),
+        weaponSwing:posed*(swing && alpha<.75?1-alpha:Math.max(bowRelease,wildlifeLunge/1.6)),
+        weaponAim:wildlifeAttack?Math.atan2(S.yOf(focusTile)-S.yOf(unit.p),S.xOf(focusTile)-S.xOf(unit.p)):0,
         weaponWindup:posed*(preparing ? .75 : 0),
         workPhase:working?workPhaseAt(now,unit.id):-1,
         ...battlePose?.options
@@ -1784,9 +1931,16 @@
       else if(entry.kind==='resident')paintResident(entry);
       else if(entry.kind==='actorResident')paintActorResident(entry);
       else if(entry.kind==='raider')drawResident(ctx,entry.x,entry.py,'#e29a7b',{weapon:'sword'});
-      else if(entry.kind==='animal')drawAnimal(ctx,entry.a,entry.x,entry.py,now,entry.a.p!==entry.a.previous);
+      else if(entry.kind==='animal'){
+        const {a,gait,facing,moving,flash,down}=entry.pose;
+        const y=entry.py-(moving&&!reducedMotion.matches?Math.sin(gait*Math.PI)*.72:0);
+        if(selected?.kind==='animal' && selected.id===a.id)circle(ctx,entry.x,y+1,4.8,'#ffe4a6',true);
+        drawAnimal(ctx,a,entry.x,y,now,facing,gait,moving,flash,down);
+        if(a.hp>0 && a.hp<a.maxHp)drawWorldHpBar(ctx,entry.x-4,y-4,a.hp,a.maxHp);
+      }
       else if(entry.kind==='goldTree')goldTree(ctx,entry.p,now,wonder.open);
     }
+    for(const effect of wildlife)drawWildlifeEffect(ctx,effect,effectsAt(effect));
     drawThrownItems(ctx,world.thrownItems,world.tick,reducedMotion.matches?1:alpha);
     worldBattleLayer(ctx,battleView,effects,battleTime);
     hazards(ctx,now);
@@ -2324,8 +2478,10 @@
       if(world.tree){
         const x=S.xOf(world.tree.p)+.5,y=S.yOf(world.tree.p)+.5;
         circle(ctx,x,y,3.2,'#392b19');
-        pixel(ctx,x-.6,y-2.7,1.2,5.4,'#ffcc54');
-        pixel(ctx,x-2.7,y-.6,5.4,1.2,'#ffcc54');
+        ctx.fillStyle='#ffcc54';ctx.beginPath();
+        ctx.moveTo(x,y-3);ctx.lineTo(x+.85,y-.85);ctx.lineTo(x+3,y);ctx.lineTo(x+.85,y+.85);
+        ctx.lineTo(x,y+3);ctx.lineTo(x-.85,y+.85);ctx.lineTo(x-3,y);ctx.lineTo(x-.85,y-.85);
+        ctx.closePath();ctx.fill();
         pixel(ctx,x-1,y-1,2,2,'#fff0a0');
       }
     }
@@ -2402,7 +2558,7 @@
     function focus(p,zoomIn=true){if(p<0)return;camera.x=S.xOf(p)+.5;camera.y=S.yOf(p)+.5;if(zoomIn)camera.scale=Math.max(camera.scale,Math.min(15,camera.fit*2.8));}
     function setWorld(next){
       world=next;B.updateZones(world);paintTerrain();borders=null;ownership=null;borderRevision='';visibleResidents={world:null,poses:new Map(),indoors:new Map()};
-      wakes.clear();felling.clear();bubbles.clear();smoothPos.clear();
+      wakes.clear();felling.clear();bubbles.clear();smoothPos.clear();visibleAnimals.clear();
       lastPoseTime=null;
       resize();fit();
     }
@@ -2678,6 +2834,24 @@
         }
         ctx.globalAlpha=1;
       }
+    }
+
+    function pickTree(px,py){
+      if(!world.tree)return false;
+      if(S.treeAltarContains(world,tileAt(px,py)))return true;
+      const point=atScreen(px,py),p=world.tree.p;
+      const x=(point.x-S.xOf(p)-.5)*P,y=(point.y-S.yOf(p)-.7)*P;
+      return y<=0 && y>=wonderFoot-wonderHeight && Math.abs(x)<=wonderWidth*.42;
+    }
+
+    function pickAnimal(px,py){
+      const point=atScreen(px,py);
+      let best=Math.max(.55,7/camera.scale),animal=null;
+      for(const {a,x,y} of visibleAnimals.values()){
+        const gap=Math.hypot(point.x-x,point.y-y+.16);
+        if(a.hp>0 && gap<best){best=gap;animal=a;}
+      }
+      return animal;
     }
 
     function pick(px,py){
@@ -3160,7 +3334,7 @@
       ({ selected,following,showBounds,mapLayer,hover,selectedCard,attackPicker,speed,accumulator,activeBrush,grab,skyEffects }=options);
       drawWorld(options.now);
     }
-    return { setWorld,resize,fit,focus,zoom,atScreen,tileAt,clampCamera,camera,render,pick,face };
+    return { setWorld,resize,fit,focus,zoom,atScreen,tileAt,clampCamera,camera,render,pick,pickAnimal,pickTree,face };
   }
   root.ShanheView={ create,tribeColor,rankColors };
 })(globalThis);
