@@ -34,29 +34,30 @@
   const stockKeys = ['', 'food', 'wood', 'stone', 'iron', 'gold'];
   const foodKinds=['berries','wheat','bread','meat','fish'];
   const mealOrder=['bread','meat','fish','berries','wheat'];
+  const WOOD_WORK = 9;
   const buildingTiers={
-    house:[null,{cost:3,work:3,beds:2},{cost:5,work:5,beds:3},{cost:7,stone:3,work:7,beds:4},
-      {cost:10,stone:6,iron:1,work:10,beds:5},{cost:14,stone:10,iron:2,work:14,beds:6}],
-    hall:[null,{cost:8,work:7,beds:1,houseLimit:2},{cost:11,stone:5,work:10,beds:2,houseLimit:3},
-      {cost:17,stone:12,iron:2,work:15,beds:2,houseLimit:4}],
-    windmill:[null,{cost:7,work:6},{cost:9,stone:4,work:9}],
-    watchtower:[null,{cost:9,stone:3,work:8},{cost:7,stone:10,work:11}]
+    house:[null,{cost:3,work:10,beds:2},{cost:5,work:18,beds:3},{cost:7,stone:3,work:26,beds:4},
+      {cost:10,stone:6,iron:1,work:36,beds:5},{cost:14,stone:10,iron:2,work:48,beds:6}],
+    hall:[null,{cost:8,work:22,beds:1,houseLimit:2},{cost:11,stone:5,work:34,beds:2,houseLimit:3},
+      {cost:17,stone:12,iron:2,work:50,beds:2,houseLimit:4}],
+    windmill:[null,{cost:7,work:18},{cost:9,stone:4,work:28}],
+    watchtower:[null,{cost:9,stone:3,work:24},{cost:7,stone:10,work:34}]
   };
   const structures = {
-    tent: { name: '帐篷', cost: 2, work: 2.8, beds: 2 },
+    tent: { name: '帐篷', cost: 2, work:9, beds: 2 },
     house: { name:'民居', ...buildingTiers.house[1] }, hall: { name:'市政厅', ...buildingTiers.hall[1] },
-    bonfire: {name:'篝火',cost:0,work:1,beds:2,houseLimit:2},
-    windmill: {name:'风车',...buildingTiers.windmill[1]}, well: {name:'水井',cost:5,stone:2,work:5,beds:0,houseLimit:2},
-    mine: {name:'矿井',cost:8,stone:2,work:7,beds:0},
+    bonfire: {name:'篝火',cost:0,work:2,beds:2,houseLimit:2},
+    windmill: {name:'风车',...buildingTiers.windmill[1]}, well: {name:'水井',cost:5,stone:2,work:16,beds:0,houseLimit:2},
+    mine: {name:'矿井',cost:8,stone:2,work:24,beds:0},
     watchtower: {name:'哨塔',...buildingTiers.watchtower[1],beds:0,hp:290,armor:.17},
-    field: { name: '麦田', cost: 0, work: 1.6, beds: 0 }, quarry: { name: '采石场', cost: 7, work: 4.8, beds: 0 },
-    workshop: { name: '石器工坊', cost: 8, work: 5.2, beds: 0 },
-    dock: { name: '沿海码头', cost: 8, work: 4, beds: 0 },
-    forge: { name: '锻炉', cost: 9, work: 6, beds: 0 },
-    granary: { name: '粮仓', cost: 8, work: 5, beds: 0 },
-    barracks: { name: '兵营', cost: 12, stone: 5, work: 10, beds: 2, hp: 340, armor: .18 },
-    palisade: { name: '木墙', cost: 10, stone: 2, work: 8, beds: 0, hp: 290, armor: .20 },
-    capital: { name: '石制主城', cost: 20, stone: 14, work: 16, beds: 2, houseLimit:4, hp: 1200, armor: .32 },
+    field: { name: '麦田', cost: 0, work:5, beds: 0 }, quarry: { name: '采石场', cost: 7, work:16, beds: 0 },
+    workshop: { name: '石器工坊', cost: 8, work:18, beds: 0 },
+    dock: { name: '沿海码头', cost: 8, work:14, beds: 0 },
+    forge: { name: '锻炉', cost: 9, work:20, beds: 0 },
+    granary: { name: '粮仓', cost: 8, work:16, beds: 0 },
+    barracks: { name: '兵营', cost: 12, stone: 5, work:34, beds: 2, hp: 340, armor: .18 },
+    palisade: { name: '木墙', cost: 10, stone: 2, work:26, beds: 0, hp: 290, armor: .20 },
+    capital: { name: '石制主城', cost: 20, stone: 14, work:56, beds: 2, houseLimit:4, hp: 1200, armor: .32 },
     ...Object.fromEntries(Object.entries(sharedAbilities?.DEFENSES ?? {}).map(([type,defense]) => [type,
       { ...defense,cost:defense.cost.wood,stone:defense.cost.stone,beds:0 }]))
   };
@@ -82,6 +83,7 @@
 
   talentText['渠田传习'] = '在本聚落参与日常建设时，本地农田每日长势提升 25%。多名携带者的效果不叠加。';
   talentText['纺具改良'] = '在本聚落时，最早建成的三栋木屋各增加 1 张床。可与巧居同时生效。';
+  talentText['善猎'] = '具备狩猎专长，部落有猎物时会优先外出捕猎获取肉食。';
 
   function hash(n) {
     n = Math.imul(n ^ (n >>> 16), 0x21f0aaad);
@@ -100,7 +102,14 @@
   }
   function random(world) { return hash(world.seed + Math.imul(++world.randomCounter, 15485863)); }
   const dayOf = world => Math.floor(world.tick / DAY);
-  const ageOf = (world, unit) => unit.deathAge ?? unit.startAge + Math.floor((world.tick - unit.joinDay * DAY) / (DAY * YEAR));
+  const CHILD_GROWTH = 2.5;
+  const ageOf = (world, unit) => {
+    if (unit.deathAge != null) return unit.deathAge;
+    const elapsed = Math.max(0, (world.tick - unit.joinDay * DAY) / (DAY * YEAR));
+    if (unit.startAge >= 18) return unit.startAge + Math.floor(elapsed);
+    const youthSpan = (18 - unit.startAge) / CHILD_GROWTH;
+    return elapsed < youthSpan ? unit.startAge + Math.floor(elapsed * CHILD_GROWTH) : 18 + Math.floor(elapsed - youthSpan);
+  };
   const baseline = (world, unit) => ageOf(world, unit) < 10 ? 0.56 : ageOf(world, unit) < 18 ? 0.72 : 1;
   const productivity = (world, unit) => ageOf(world, unit) < 10 ? 0.5 : ageOf(world, unit) < 18 ? 0.8 : 1;
   const isWater = type => type === T.sea || type === T.shallow || type === T.ford;
@@ -164,7 +173,7 @@
     if(map.tiles[p]!==T.forest || map.resource[p] || map.treeStage?.[p] || map.road?.[p] ||
         map.fire?.[p] || map.burnt?.[p] || hasAdjacentWood(map,p))return false;
     map.resource[p]=RESOURCE.wood;
-    map.capacity[p]=map.stock[p]=capacity;
+    map.capacity[p]=map.stock[p]=clamp(capacity,4,7);
     return true;
   }
 
@@ -186,7 +195,7 @@
     for(const [p,,roll] of candidates){
       if(planted>=goal)return;
       const basin=ford && xOf(p)>=34 && xOf(p)<=86 && yOf(p)>=32 && yOf(p)<=54;
-      const capacity=basin?(xOf(p)<59?23:38):17+Math.floor(roll*10);
+      const capacity=basin?5+Math.floor(roll*3):4+Math.floor(roll*2);
       if(plantForestWood(map,p,capacity))planted++;
     }
   }
@@ -279,17 +288,14 @@
     return map;
   }
 
-  function initSystems() {
+  function create(seed = DEFAULT_SEED, scenario = null, terrain = null) {
     kingdoms??=root.ShanheKingdoms;
     sandbox??=root.ShanheSandbox;
     living??=root.ShanheLiving;
     conflict??=root.ShanheWorldConflict;
-  }
-
-  function create(seed = DEFAULT_SEED, scenario = null, terrain = null) {
-    initSystems();
     const ford = scenario === 'ford' ? { p: FORD, owner: null, stage: 'neutral', trades: 0 } : null;
     const world={ seed, scenario:scenario ?? 'continent', tick: 0, randomCounter: 0, nextUnit: 1, nextCamp: 1, nextCard: 1, level: 1, tickets: 50, drawCount: 0,
+      economy: createEconomy(50),
       units: [], cards: [], camps: [], tribes: {}, clans:{}, nextClan:1, nextGear:1, pairs: [], events: [], expeditions: [], nextTrip: 1, ironRevealed: false, packs: [],
       tree: null, fruits: [], relations: {}, quarrels: [], raids: [], recruits: [], warClock: 0, ford,
       laws:{ ...DEFAULT_LAWS }, zones:Array(WIDTH*HEIGHT/64).fill(0), zoneCamps:Array(WIDTH*HEIGHT/64).fill(0), boats:[], nextBoat:1, plots:{}, history:[], discoveries:{ kingdoms:[], population:0, generation:0 },
@@ -316,10 +322,553 @@
       world.history.unshift(event);
       if (world.history.length > 600) world.history.length = 600;
     }
+    achOnLog(type, message);
+  }
+
+  const ACHIEVEMENT_STORAGE_KEY = 'shanhe-achievements-v1';
+  const ACHIEVEMENT_CATEGORIES = [
+    { id: 'all', label: '全部功业' },
+    { id: 'gacha', label: '抽卡与气运' },
+    { id: 'collection', label: '图鉴与轮回' },
+    { id: 'civilization', label: '文明与建设' },
+    { id: 'lineage', label: '繁衍与血脉' },
+    { id: 'world', label: '大世界奇观' },
+  ];
+  const RARE_AWAKEN_SKILLS = ['治水营田', '渠田传习', '营造法度', '百工巧作', '纺具改良', '霸王之勇'];
+
+  const ACHIEVEMENTS = [
+    // 一、抽卡与气运（20 项，185 古玉）
+    { id: 'gacha_draws_10', cat: 'gacha', name: '初展史卷', desc: '累计翻阅山河史书 10 抽', reward: 3, goal: 10, stat: 'totalDraws' },
+    { id: 'gacha_draws_50', cat: 'gacha', name: '手不释卷', desc: '累计翻阅山河史书 50 抽', reward: 5, goal: 50, stat: 'totalDraws' },
+    { id: 'gacha_draws_150', cat: 'gacha', name: '博览群史', desc: '累计翻阅山河史书 150 抽', reward: 8, goal: 150, stat: 'totalDraws' },
+    { id: 'gacha_draws_500', cat: 'gacha', name: '万卷藏锋', desc: '累计翻阅山河史书 500 抽', reward: 12, goal: 500, stat: 'totalDraws' },
+    { id: 'gacha_draws_1500', cat: 'gacha', name: '史海浩瀚', desc: '累计翻阅山河史书 1500 抽', reward: 20, goal: 1500, stat: 'totalDraws' },
+    { id: 'gacha_jade_10', cat: 'gacha', name: '初试秘卷', desc: '古玉秘卷累计翻阅 10 抽', reward: 5, goal: 10, stat: 'jadeDraws' },
+    { id: 'gacha_jade_50', cat: 'gacha', name: '玉简长明', desc: '古玉秘卷累计翻阅 50 抽', reward: 10, goal: 50, stat: 'jadeDraws' },
+    { id: 'gacha_jade_150', cat: 'gacha', name: '天府秘藏', desc: '古玉秘卷累计翻阅 150 抽', reward: 20, goal: 150, stat: 'jadeDraws' },
+    { id: 'gacha_pity_1', cat: 'gacha', name: '初启礼卷', desc: '首次开启保底礼卷', reward: 5, goal: 1, stat: 'pityOpens' },
+    { id: 'gacha_pity_10', cat: 'gacha', name: '礼卷纷呈', desc: '累计开启 10 次保底礼卷', reward: 10, goal: 10, stat: 'pityOpens' },
+    { id: 'gacha_pity_ssr', cat: 'gacha', name: '名臣降世', desc: '开启 1 次「随机 SSR 包」', reward: 5, goal: 1, stat: 'pitySsrOpens' },
+    { id: 'gacha_pity_ur', cat: 'gacha', name: '天命降临', desc: '开启 1 次「随机 UR 包」', reward: 10, goal: 1, stat: 'pityUrOpens' },
+    { id: 'gacha_lucky_normal_ssr', cat: 'gacha', name: '紫气东来', desc: '在普通金币卷中直出 1 张 SSR', reward: 8, goal: 1, stat: 'normalRawSsr' },
+    { id: 'gacha_lucky_raw_ur', cat: 'gacha', name: '金光破晓', desc: '在非保底卡池中直出 1 张 UR', reward: 12, goal: 1, stat: 'rawUr' },
+    { id: 'gacha_multi_gold', cat: 'gacha', name: '一发入魂', desc: '单次十连内同时抽出至少 2 张 SSR/UR', reward: 12, goal: 1, stat: 'multiGoldTen' },
+    { id: 'gacha_no_n_ten', cat: 'gacha', name: '满堂华彩', desc: '单次十连零 N 卡且至少 3 张 SR 及以上', reward: 8, goal: 1, stat: 'noNTen' },
+    { id: 'gacha_n_streak_10', cat: 'gacha', name: '纯黑非酋', desc: '连续 10 抽全部抽出 N 卡', reward: 5, goal: 10, stat: 'maxNStreak' },
+    { id: 'gacha_n_streak_20', cat: 'gacha', name: '极黑非酋', desc: '连续 20 抽全部抽出 N 卡', reward: 12, goal: 20, stat: 'maxNStreak' },
+    { id: 'gacha_dup_1', cat: 'gacha', name: '名士重逢', desc: '首次触发重复名士返还古玉', reward: 5, goal: 1, stat: 'dupRefunds' },
+    { id: 'gacha_dup_10', cat: 'gacha', name: '故人频归', desc: '累计触发 10 次重复名士返还古玉', reward: 10, goal: 10, stat: 'dupRefunds' },
+
+    // 二、史书图鉴与轮回（16 项，170 古玉）
+    { id: 'col_hist_5', cat: 'collection', name: '青史初识', desc: '史书图鉴累计收录 5 位历史名士', reward: 4, goal: 5, value: s => s.collectedIds.length },
+    { id: 'col_hist_20', cat: 'collection', name: '群贤毕至', desc: '史书图鉴累计收录 20 位历史名士', reward: 6, goal: 20, value: s => s.collectedIds.length },
+    { id: 'col_hist_60', cat: 'collection', name: '星河璀璨', desc: '史书图鉴累计收录 60 位历史名士', reward: 10, goal: 60, value: s => s.collectedIds.length },
+    { id: 'col_hist_150', cat: 'collection', name: '百代名流', desc: '史书图鉴累计收录 150 位历史名士', reward: 16, goal: 150, value: s => s.collectedIds.length },
+    { id: 'col_hist_400', cat: 'collection', name: '千秋万象', desc: '史书图鉴累计收录 400 位历史名士', reward: 24, goal: 400, value: s => s.collectedIds.length },
+    { id: 'col_ssr_1', cat: 'collection', name: '初得名臣', desc: '图鉴收录 1 位 SSR 名士', reward: 5, goal: 1, value: s => s.collectedSsrIds.length },
+    { id: 'col_ssr_10', cat: 'collection', name: '名将云集', desc: '图鉴收录 10 位不同 SSR 名士', reward: 12, goal: 10, value: s => s.collectedSsrIds.length },
+    { id: 'col_ur_1', cat: 'collection', name: '初见天命', desc: '图鉴收录 1 位 UR 名士', reward: 10, goal: 1, value: s => s.collectedUrIds.length },
+    { id: 'col_ur_5', cat: 'collection', name: '帝王将相', desc: '图鉴收录 5 位不同 UR 名士', reward: 20, goal: 5, value: s => s.collectedUrIds.length },
+    { id: 'col_region_3', cat: 'collection', name: '行遍九州', desc: '收录来自至少 3 个大区的历史名士', reward: 6, goal: 3, value: s => s.collectedRegions.length },
+    { id: 'col_region_6', cat: 'collection', name: '环宇通史', desc: '集齐全部 6 大地域历史名士', reward: 15, goal: 6, value: s => s.collectedRegions.length },
+    { id: 'col_era_3', cat: 'collection', name: '古今贯通', desc: '收录来自至少 3 个不同时代的名士', reward: 8, goal: 3, value: s => s.collectedEras.length },
+    { id: 'col_deploy_10', cat: 'collection', name: '初入尘寰', desc: '累计向大世界投放 10 张人物卡', reward: 3, goal: 10, stat: 'totalDeploys' },
+    { id: 'col_deploy_100', cat: 'collection', name: '百人入世', desc: '累计向大世界投放 100 张人物卡', reward: 8, goal: 100, stat: 'totalDeploys' },
+    { id: 'col_reinc_1', cat: 'collection', name: '再世为人', desc: '召唤 1 位第 2 轮回及以上历史名士', reward: 8, goal: 1, stat: 'reincarnationDraws' },
+    { id: 'col_reinc_5', cat: 'collection', name: '三生三世', desc: '累计触发 5 次名士轮回或单人达第 3 轮回', reward: 15, goal: 5, value: s => s.maxReincarnation >= 3 ? 5 : s.reincarnationDraws },
+
+    // 三、文明演进与建设（16 项，133 古玉）
+    { id: 'civ_camp_1', cat: 'civilization', name: '薪火初燃', desc: '建立首个定居聚落', reward: 4, goal: 1, stat: 'maxCamps' },
+    { id: 'civ_lv2', cat: 'civilization', name: '农耕铁器', desc: '任意聚落升至 2 级', reward: 4, goal: 2, stat: 'maxTribeLevel' },
+    { id: 'civ_lv3', cat: 'civilization', name: '工坊商路', desc: '任意聚落升至 3 级', reward: 6, goal: 3, stat: 'maxTribeLevel' },
+    { id: 'civ_lv4', cat: 'civilization', name: '粮仓坚壁', desc: '任意聚落升至 4 级', reward: 8, goal: 4, stat: 'maxTribeLevel' },
+    { id: 'civ_lv5', cat: 'civilization', name: '王城初立', desc: '任意聚落升至 5 级', reward: 10, goal: 5, stat: 'maxTribeLevel' },
+    { id: 'civ_lv6', cat: 'civilization', name: '文明极盛', desc: '任意聚落使用黄金果登顶 6 级', reward: 15, goal: 6, stat: 'maxTribeLevel' },
+    { id: 'civ_kingdom_1', cat: 'civilization', name: '首建王国', desc: '世界诞生第 1 座王国', reward: 6, goal: 1, stat: 'maxKingdoms' },
+    { id: 'civ_kingdom_2', cat: 'civilization', name: '双雄并立', desc: '同世同时存在 2 座王国', reward: 10, goal: 2, stat: 'maxKingdoms' },
+    { id: 'civ_kingdom_4', cat: 'civilization', name: '群雄逐鹿', desc: '同世同时存在 4 座王国', reward: 15, goal: 4, stat: 'maxKingdoms' },
+    { id: 'civ_house_field', cat: 'civilization', name: '安居乐业', desc: '同世建成首栋木屋与农田', reward: 3, goal: 1, stat: 'houseAndField' },
+    { id: 'civ_stone_tool', cat: 'civilization', name: '石器初成', desc: '聚落居民制成首把石器', reward: 3, goal: 1, stat: 'stoneTools' },
+    { id: 'civ_iron_fitting', cat: 'civilization', name: '百炼成钢', desc: '聚落锻造出首件铁件', reward: 5, goal: 1, stat: 'ironFittings' },
+    { id: 'civ_capital', cat: 'civilization', name: '石城雄峙', desc: '聚落建成石制主城', reward: 10, goal: 1, stat: 'capitalsBuilt' },
+    { id: 'civ_buildings_50', cat: 'civilization', name: '大兴土木', desc: '跨档累计建成或升级 50 座建筑', reward: 10, goal: 50, stat: 'buildingsBuilt' },
+    { id: 'civ_pop_50', cat: 'civilization', name: '人丁兴旺', desc: '同世在世人口达到 50 人', reward: 8, goal: 50, stat: 'maxPopulation' },
+    { id: 'civ_pop_120', cat: 'civilization', name: '盛世宏图', desc: '同世在世人口达到 120 人', reward: 16, goal: 120, stat: 'maxPopulation' },
+
+    // 四、繁衍与血脉演化（14 项，215 古玉）
+    { id: 'lin_birth_1', cat: 'lineage', name: '初闻啼哭', desc: '迎来第 1 位自然繁衍新生儿', reward: 3, goal: 1, stat: 'totalBirths' },
+    { id: 'lin_birth_25', cat: 'lineage', name: '瓜瓞绵绵', desc: '跨档累计迎来 25 位自然新生儿', reward: 6, goal: 25, stat: 'totalBirths' },
+    { id: 'lin_birth_150', cat: 'lineage', name: '宗族繁盛', desc: '跨档累计迎来 150 位自然新生儿', reward: 12, goal: 150, stat: 'totalBirths' },
+    { id: 'lin_birth_600', cat: 'lineage', name: '生生不息', desc: '跨档累计迎来 600 位自然新生儿', reward: 20, goal: 600, stat: 'totalBirths' },
+    { id: 'lin_pairs_10', cat: 'lineage', name: '百年好合', desc: '单世促成至少 10 对伴侣结亲', reward: 5, goal: 10, stat: 'maxPairs' },
+    { id: 'lin_gen_5', cat: 'lineage', name: '五世同堂', desc: '自然繁衍诞生第 5 代后代', reward: 10, goal: 5, stat: 'maxGeneration' },
+    { id: 'lin_gen_10', cat: 'lineage', name: '十代世家', desc: '自然繁衍诞生第 10 代后代', reward: 18, goal: 10, stat: 'maxGeneration' },
+    { id: 'lin_blood_1', cat: 'lineage', name: '血脉初醒', desc: '自然繁衍首次继承名士血脉', reward: 6, goal: 1, stat: 'lineageBirths' },
+    { id: 'lin_blood_3types', cat: 'lineage', name: '三脉齐聚', desc: '累计见证霸王血脉、巧匠传人、将门之后 3 种传承', reward: 15, goal: 3, value: s => s.lineageTypes.length },
+    { id: 'lin_blood_gen3', cat: 'lineage', name: '世胄绵延', desc: '诞生第 3 代及以上血脉继承者', reward: 15, goal: 3, stat: 'maxLineageGen' },
+    { id: 'lin_rare_skill_1', cat: 'lineage', name: '奇能初现', desc: '自然繁衍首次觉醒高阶稀有技能（治水营田/百工巧作等）', reward: 20, goal: 1, stat: 'rareSkillBirths' },
+    { id: 'lin_rare_skill_5', cat: 'lineage', name: '绝艺传承', desc: '跨档累计自然觉醒 5 次高阶稀有技能', reward: 25, goal: 5, stat: 'rareSkillBirths' },
+    { id: 'lin_prodigy_ssr', cat: 'lineage', name: '天纵奇才', desc: '自然繁衍诞生 1 位天生 SSR 后代（极小概率）', reward: 25, goal: 1, stat: 'prodigySsrBirths' },
+    { id: 'lin_miracle_child', cat: 'lineage', name: '旷世神童', desc: '自然繁衍诞生天生 SSR 且带稀有技能，或六维全优后代', reward: 35, goal: 1, stat: 'miracleBirths' },
+
+    // 五、大世界奇观与征伐（14 项，137 古玉）
+    { id: 'wld_survey', cat: 'world', name: '陆路踏勘', desc: '探路者带回首处可拓荒地点', reward: 3, goal: 1, stat: 'surveys' },
+    { id: 'wld_branch_camp', cat: 'world', name: '开枝散叶', desc: '拓荒队成功建立分城', reward: 8, goal: 1, stat: 'branchCamps' },
+    { id: 'wld_ford_trade', cat: 'world', name: '渡口通商', desc: '两岸聚落首次在渡口易货通商', reward: 8, goal: 1, stat: 'fordTrades' },
+    { id: 'wld_overseas', cat: 'world', name: '跨海通航', desc: '两个王国建立跨海外交往来', reward: 10, goal: 1, stat: 'overseasLinks' },
+    { id: 'wld_trades_20', cat: 'world', name: '四海商旅', desc: '跨档累计完成 20 次行旅易货或补给', reward: 10, goal: 20, stat: 'tradeDeliveries' },
+    { id: 'wld_tree_ripe', cat: 'world', name: '圣树结实', desc: '见证黄金之树结出黄金果', reward: 5, goal: 1, stat: 'fruitsRipened' },
+    { id: 'wld_fruit_1', cat: 'world', name: '初尝仙果', desc: '首次见证聚落夺得黄金果', reward: 10, goal: 1, stat: 'fruitsWon' },
+    { id: 'wld_fruit_3', cat: 'world', name: '三度问鼎', desc: '跨档累计见证 3 次黄金果归属', reward: 18, goal: 3, stat: 'fruitsWon' },
+    { id: 'wld_renown_500', cat: 'world', name: '名扬四海', desc: '出现声望达到 500 的人物', reward: 8, goal: 500, stat: 'maxRenown' },
+    { id: 'wld_renown_1200', cat: 'world', name: '千古留名', desc: '出现声望达到 1200 的传奇人物', reward: 15, goal: 1200, stat: 'maxRenown' },
+    { id: 'wld_age_80', cat: 'world', name: '期颐之寿', desc: '出现寿龄达到 80 岁的高寿人物', reward: 10, goal: 80, stat: 'maxAge' },
+    { id: 'wld_kills_5', cat: 'world', name: '战功赫赫', desc: '出现累计击败 5 名对手的战将', reward: 12, goal: 5, stat: 'maxKills' },
+    { id: 'wld_firefight', cat: 'world', name: '烈火英雄', desc: '聚落居民成功扑灭城中火灾', reward: 8, goal: 1, stat: 'firesPutOut' },
+    { id: 'wld_rebuild', cat: 'world', name: '浴火重生', desc: '聚落在原址修复被毁建筑', reward: 12, goal: 1, stat: 'rebuilds' },
+  ];
+
+  let achCustomStorage = null;
+  let achCache = null;
+  const achNoticeQueue = [];
+
+  function defaultAchStats() {
+    return {
+      totalDraws: 0, jadeDraws: 0, pityOpens: 0, pitySsrOpens: 0, pityUrOpens: 0,
+      normalRawSsr: 0, rawUr: 0, multiGoldTen: 0, noNTen: 0, nStreak: 0, maxNStreak: 0,
+      dupRefunds: 0, totalDeploys: 0, reincarnationDraws: 0, maxReincarnation: 0,
+      collectedIds: [], collectedSsrIds: [], collectedUrIds: [], collectedRegions: [], collectedEras: [],
+      maxCamps: 0, maxTribeLevel: 1, maxKingdoms: 0, houseAndField: 0, stoneTools: 0,
+      ironFittings: 0, capitalsBuilt: 0, buildingsBuilt: 0, maxPopulation: 0,
+      totalBirths: 0, maxPairs: 0, maxGeneration: 0, lineageBirths: 0, lineageTypes: [], maxLineageGen: 0,
+      rareSkillBirths: 0, prodigySsrBirths: 0, miracleBirths: 0,
+      surveys: 0, branchCamps: 0, fordTrades: 0, overseasLinks: 0, tradeDeliveries: 0,
+      fruitsRipened: 0, fruitsWon: 0, maxRenown: 0, maxAge: 0, maxKills: 0, firesPutOut: 0, rebuilds: 0,
+    };
+  }
+
+  function achStorage() {
+    if (achCustomStorage) return achCustomStorage;
+    try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; }
+  }
+
+  function loadAchState() {
+    if (achCache) return achCache;
+    const base = { version: 1, unlocked: {}, claimed: {}, stats: defaultAchStats() };
+    const store = achStorage();
+    if (store) {
+      try {
+        const raw = store.getItem(ACHIEVEMENT_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (parsed.unlocked && typeof parsed.unlocked === 'object') base.unlocked = { ...parsed.unlocked };
+            if (parsed.claimed && typeof parsed.claimed === 'object') base.claimed = { ...parsed.claimed };
+            if (parsed.stats && typeof parsed.stats === 'object') {
+              for (const [k, defVal] of Object.entries(base.stats)) {
+                const v = parsed.stats[k];
+                if (Array.isArray(defVal)) base.stats[k] = Array.isArray(v) ? [...new Set(v)] : [];
+                else if (Number.isFinite(v)) base.stats[k] = v;
+              }
+            }
+          }
+        }
+      } catch {}
+    }
+    achCache = base;
+    return achCache;
+  }
+
+  function saveAchState() {
+    if (!achCache) return;
+    const store = achStorage();
+    if (!store) return;
+    try { store.setItem(ACHIEVEMENT_STORAGE_KEY, JSON.stringify(achCache)); } catch {}
+  }
+
+  function normalizeMacroRegion(region) {
+    if (!region) return null;
+    if (['东亚', '东南亚', '大洋洲'].includes(region)) return '东亚';
+    if (region === '南亚') return '南亚';
+    if (region === '西亚') return '西亚';
+    if (['非洲', '北非', '东非', '西非'].includes(region)) return '非洲';
+    if (region === '欧洲') return '欧洲';
+    if (region === '美洲') return '美洲';
+    return null;
+  }
+
+  function pushUnique(arr, val) {
+    if (val != null && !arr.includes(val)) { arr.push(val); return true; }
+    return false;
+  }
+
+  function recordCollectedHistorical(stats, hk) {
+    if (!hk) return false;
+    let changed = pushUnique(stats.collectedIds, hk);
+    const rec = root.ShanheCardProvider?.record?.(hk);
+    if (rec) {
+      if (rec.tier === 'SSR') changed = pushUnique(stats.collectedSsrIds, hk) || changed;
+      if (rec.tier === 'UR') changed = pushUnique(stats.collectedUrIds, hk) || changed;
+      const macro = normalizeMacroRegion(rec.region);
+      if (macro) changed = pushUnique(stats.collectedRegions, macro) || changed;
+      if (rec.era) changed = pushUnique(stats.collectedEras, rec.era) || changed;
+    }
+    return changed;
+  }
+
+  function achProgressOf(item, stats) {
+    const val = typeof item.value === 'function' ? item.value(stats) : (stats[item.stat] ?? 0);
+    return Math.max(0, Number.isFinite(val) ? Math.floor(val) : 0);
+  }
+
+  function evaluateAchievements() {
+    const state = loadAchState();
+    let changed = false;
+    const now = Date.now();
+    for (const item of ACHIEVEMENTS) {
+      if (state.unlocked[item.id]) continue;
+      if (achProgressOf(item, state.stats) >= item.goal) {
+        state.unlocked[item.id] = now;
+        changed = true;
+        achNoticeQueue.push({ id: item.id, name: item.name, reward: item.reward, cat: item.cat });
+        if (achNoticeQueue.length > 40) achNoticeQueue.shift();
+      }
+    }
+    if (changed) saveAchState();
+    return changed;
+  }
+
+  function achOnLog(type, message) {
+    const state = loadAchState();
+    const s = state.stats;
+    let dirty = false;
+    if (type === '建造') {
+      s.buildingsBuilt++; dirty = true;
+      if (message.includes('石制主城')) s.capitalsBuilt++;
+    } else if (type === '重建') { s.rebuilds++; dirty = true; }
+    else if (type === '救火') { s.firesPutOut++; dirty = true; }
+    else if (type === '制器') { s.stoneTools++; dirty = true; }
+    else if (type === '锻造') { s.ironFittings++; dirty = true; }
+    else if (type === '踏勘' && message.includes('可拓荒')) { s.surveys++; dirty = true; }
+    else if (type === '拓荒' && message.includes('建立分城')) { s.branchCamps++; dirty = true; }
+    else if (type === '渡口' && message.includes('商路开通')) { s.fordTrades++; dirty = true; }
+    else if (type === '通航') { s.overseasLinks++; dirty = true; }
+    else if (type === '易货' || type === '补给') { s.tradeDeliveries++; dirty = true; }
+    else if (type === '黄金之树' && message.includes('已成熟')) { s.fruitsRipened++; dirty = true; }
+    if (dirty) {
+      if (!evaluateAchievements()) saveAchState();
+    }
+  }
+
+  function achOnPull(draws, { mode, pityPack }) {
+    if (!draws.length) return;
+    const state = loadAchState();
+    const s = state.stats;
+    if (pityPack) {
+      s.pityOpens++;
+      if (pityPack === 'ssr') s.pitySsrOpens++;
+      if (pityPack === 'ur') s.pityUrOpens++;
+    } else {
+      s.totalDraws += draws.length;
+      if (mode === 'jade') s.jadeDraws += draws.length;
+    }
+    let highCount = 0, nCount = 0, srPlusCount = 0;
+    for (const d of draws) {
+      const card = d.card;
+      if (card.tier === 0) {
+        nCount++;
+        s.nStreak++;
+        if (s.nStreak > s.maxNStreak) s.maxNStreak = s.nStreak;
+      } else {
+        s.nStreak = 0;
+      }
+      if (card.tier >= 2) srPlusCount++;
+      if (card.tier >= 3) highCount++;
+      if (!pityPack) {
+        if (mode !== 'jade' && card.tier === 3) s.normalRawSsr++;
+        if (card.tier === 4) s.rawUr++;
+      }
+      if (d.duplicate && d.jadeRefund > 0) s.dupRefunds++;
+      if (d.reincarnation >= 2) {
+        s.reincarnationDraws++;
+        if (d.reincarnation > s.maxReincarnation) s.maxReincarnation = d.reincarnation;
+      }
+      if (card.historical) recordCollectedHistorical(s, card.historical);
+    }
+    if (!pityPack && draws.length >= 10) {
+      if (highCount >= 2) s.multiGoldTen++;
+      if (nCount === 0 && srPlusCount >= 3) s.noNTen++;
+    }
+    if (!evaluateAchievements()) saveAchState();
+  }
+
+  function achOnDeploy() {
+    const state = loadAchState();
+    state.stats.totalDeploys++;
+    if (!evaluateAchievements()) saveAchState();
+  }
+
+  function achOnBirth(world, child) {
+    const state = loadAchState();
+    const s = state.stats;
+    s.totalBirths++;
+    if (world.pairs.length > s.maxPairs) s.maxPairs = world.pairs.length;
+    if (child.generation > s.maxGeneration) s.maxGeneration = child.generation;
+    if (child.lineage) {
+      s.lineageBirths++;
+      pushUnique(s.lineageTypes, child.lineage.trait);
+      if (child.lineage.generation > s.maxLineageGen) s.maxLineageGen = child.lineage.generation;
+    }
+    if (child.card.rareAwakened) s.rareSkillBirths++;
+    if (child.card.naturalProdigy) s.prodigySsrBirths++;
+    if ((child.card.naturalProdigy && child.card.rareAwakened) || child.card.sixGifted) s.miracleBirths++;
+    if (!evaluateAchievements()) saveAchState();
+  }
+
+  function achOnWorldSync(world) {
+    if (!world) return;
+    const state = loadAchState();
+    const s = state.stats;
+    let dirty = false;
+    const bump = (key, val) => { if (val > s[key]) { s[key] = val; dirty = true; } };
+    const alive = world.units.filter(u => u.alive);
+    const formedCamps = world.camps.filter(c => c.formed).length;
+    const kingdoms = activeSeats(world);
+    const highest = kingdoms.reduce((v, seat) => Math.max(v, seat.tribe.level), 1);
+    bump('maxCamps', formedCamps);
+    bump('maxKingdoms', kingdoms.length);
+    bump('maxTribeLevel', highest);
+    bump('maxPopulation', alive.length);
+    bump('maxPairs', world.pairs?.length ?? 0);
+    if (world.milestones?.house && world.milestones?.field) bump('houseAndField', 1);
+    for (const camp of world.camps) {
+      if (camp.buildings?.some(b => b.type === 'capital')) bump('capitalsBuilt', 1);
+    }
+    for (const u of alive) {
+      bump('maxGeneration', u.generation ?? 0);
+      bump('maxRenown', Math.floor(u.renown ?? 0));
+      bump('maxAge', ageOf(world, u));
+      bump('maxKills', u.kills ?? 0);
+      if (u.lineage) {
+        if (pushUnique(s.lineageTypes, u.lineage.trait)) dirty = true;
+        bump('maxLineageGen', u.lineage.generation ?? 0);
+      }
+    }
+    if (Array.isArray(world.economy?.collected)) {
+      for (const hk of world.economy.collected) {
+        if (recordCollectedHistorical(s, hk)) dirty = true;
+      }
+    }
+    if (dirty) {
+      if (!evaluateAchievements()) saveAchState();
+    }
+  }
+
+  function getAchievements() {
+    const state = loadAchState();
+    evaluateAchievements();
+    let unlockedCount = 0, claimedCount = 0, claimableCount = 0, totalReward = 0, claimedReward = 0, claimableReward = 0;
+    const items = ACHIEVEMENTS.map(item => {
+      const progress = Math.min(item.goal, achProgressOf(item, state.stats));
+      const unlocked = Boolean(state.unlocked[item.id]);
+      const claimed = Boolean(state.claimed[item.id]);
+      totalReward += item.reward;
+      if (unlocked) unlockedCount++;
+      if (claimed) { claimedCount++; claimedReward += item.reward; }
+      else if (unlocked) { claimableCount++; claimableReward += item.reward; }
+      return {
+        id: item.id, cat: item.cat, name: item.name, desc: item.desc,
+        reward: item.reward, goal: item.goal, progress,
+        unlocked, claimed, claimable: unlocked && !claimed,
+        unlockedAt: state.unlocked[item.id] ?? 0,
+      };
+    });
+    return { items, stats: { ...state.stats }, unlockedCount, claimedCount, claimableCount, totalReward, claimedReward, claimableReward };
+  }
+
+  function claimAchievement(world, id) {
+    const item = ACHIEVEMENTS.find(a => a.id === id);
+    if (!item || !world) return { ok: false, jade: 0, item: null };
+    const state = loadAchState();
+    evaluateAchievements();
+    if (!state.unlocked[id] || state.claimed[id]) return { ok: false, jade: 0, item };
+    state.claimed[id] = Date.now();
+    saveAchState();
+    grantCurrency(world, { jade: item.reward }, `功业「${item.name}」`);
+    return { ok: true, jade: item.reward, item };
+  }
+
+  function claimAllAchievements(world) {
+    if (!world) return { count: 0, totalJade: 0, ids: [] };
+    const state = loadAchState();
+    evaluateAchievements();
+    const ids = [];
+    let totalJade = 0;
+    const now = Date.now();
+    for (const item of ACHIEVEMENTS) {
+      if (state.unlocked[item.id] && !state.claimed[item.id]) {
+        state.claimed[item.id] = now;
+        ids.push(item.id);
+        totalJade += item.reward;
+      }
+    }
+    if (ids.length) {
+      saveAchState();
+      grantCurrency(world, { jade: totalJade }, `领取 ${ids.length} 项山河功业`);
+    }
+    return { count: ids.length, totalJade, ids };
+  }
+
+  function drainAchievementNotices() {
+    return achNoticeQueue.splice(0, achNoticeQueue.length);
+  }
+
+  function resetAchievements() {
+    achCache = null;
+    achNoticeQueue.length = 0;
+    const store = achStorage();
+    if (store) { try { store.removeItem(ACHIEVEMENT_STORAGE_KEY); } catch {} }
+  }
+
+  function setAchievementStorage(storage) {
+    achCustomStorage = storage || null;
+    achCache = null;
+  }
+
+  const ECONOMY = {
+    COIN_COST: 100,
+    JADE_COST: 10,
+    START_COINS: 5000,
+    START_JADE: 0,
+    DUP_JADE_REFUND: 50,
+    MID_PITY: 25,
+    MAJOR_PITY: 50,
+    PITY_RATIO_HIGH: 1 / 11,
+    NORMAL_RATES: { n: 6400, r: 2400, sr: 900, plus: 100, ssr: 180, ur: 20 },
+    JADE_RATES: { n: 0, r: 4500, sr: 4050, plus: 300, ssr: 1000, ur: 150 },
+  };
+
+  function createEconomy(startTickets = 50) {
+    const coins = Math.max(0, Math.floor(startTickets)) * ECONOMY.COIN_COST;
+    return {
+      coins,
+      jade: ECONOMY.START_JADE,
+      normalDraws: 0,
+      jadeDraws: 0,
+      pityPacks: { srPlus: 0, ssr: 0, ssrPlus: 0, ur: 0 },
+      reincarnations: {},
+      collected: [],
+      _syncedTickets: Math.floor(coins / ECONOMY.COIN_COST),
+    };
+  }
+
+  function ensureEconomy(world) {
+    if (!world.economy || typeof world.economy !== 'object') {
+      world.economy = createEconomy(world.tickets ?? 50);
+      world.economy.normalDraws = Math.max(0, Math.floor(world.drawCount ?? 0));
+      const collected = new Set();
+      const deadLives = {};
+      for (const c of world.cards ?? []) {
+        const hk = c.historical ?? (c.key?.startsWith('hist:') ? c.key : null);
+        if (hk) collected.add(hk);
+      }
+      for (const u of world.units ?? []) {
+        const hk = u.card?.historical ?? (u.card?.key?.startsWith('hist:') ? u.card.key : null);
+        if (!hk) continue;
+        collected.add(hk);
+        if (!u.alive) deadLives[hk] = Math.max(deadLives[hk] ?? 0, u.card.reincarnation ?? 1);
+      }
+      world.economy.collected = [...collected];
+      world.economy.reincarnations = deadLives;
+    }
+    const econ = world.economy;
+    econ.coins = Math.max(0, Math.floor(Number.isFinite(econ.coins) ? econ.coins : (world.tickets ?? 0) * ECONOMY.COIN_COST));
+    econ.jade = Math.max(0, Math.floor(Number.isFinite(econ.jade) ? econ.jade : 0));
+    econ.normalDraws = Math.max(0, Math.floor(Number.isFinite(econ.normalDraws) ? econ.normalDraws : 0));
+    econ.jadeDraws = Math.max(0, Math.floor(Number.isFinite(econ.jadeDraws) ? econ.jadeDraws : 0));
+    econ.pityPacks = {
+      srPlus: Math.max(0, Math.floor(econ.pityPacks?.srPlus ?? 0)),
+      ssr: Math.max(0, Math.floor(econ.pityPacks?.ssr ?? 0)),
+      ssrPlus: Math.max(0, Math.floor(econ.pityPacks?.ssrPlus ?? 0)),
+      ur: Math.max(0, Math.floor(econ.pityPacks?.ur ?? 0)),
+    };
+    if (!econ.reincarnations || typeof econ.reincarnations !== 'object') econ.reincarnations = {};
+    if (!Array.isArray(econ.collected)) econ.collected = [];
+    // Reconcile if external caller or legacy test directly mutated world.tickets
+    if (Number.isFinite(world.tickets) && Number.isFinite(econ._syncedTickets) && world.tickets !== econ._syncedTickets) {
+      const delta = world.tickets - econ._syncedTickets;
+      econ.coins = Math.max(0, econ.coins + delta * ECONOMY.COIN_COST);
+    }
+    world.tickets = Math.floor(econ.coins / ECONOMY.COIN_COST);
+    econ._syncedTickets = world.tickets;
+    return econ;
+  }
+
+  function syncTickets(world) {
+    const econ = world.economy;
+    if (!econ) return;
+    world.tickets = Math.floor(econ.coins / ECONOMY.COIN_COST);
+    econ._syncedTickets = world.tickets;
+  }
+
+  function grantCurrency(world, { coins = 0, jade = 0 } = {}, reason = null, at = null, unit = null) {
+    const econ = ensureEconomy(world);
+    const addCoins = Math.max(0, Math.floor(coins));
+    const addJade = Math.max(0, Math.floor(jade));
+    econ.coins += addCoins;
+    econ.jade += addJade;
+    syncTickets(world);
+    if (reason && (addCoins || addJade)) {
+      const parts = [];
+      if (addCoins) parts.push(`${addCoins} 金币`);
+      if (addJade) parts.push(`${addJade} 古玉`);
+      log(world, '里程碑奖励', `${reason}，获得 ${parts.join('、')}。`, at, unit);
+    }
+    return { coins: econ.coins, jade: econ.jade };
+  }
+
+  function spendCurrency(world, currency, amount) {
+    const econ = ensureEconomy(world);
+    const cost = Math.max(0, Math.floor(amount));
+    if (currency === 'coins') {
+      if (econ.coins < cost) return false;
+      econ.coins -= cost;
+      syncTickets(world);
+      return true;
+    }
+    if (currency === 'jade') {
+      if (econ.jade < cost) return false;
+      econ.jade -= cost;
+      return true;
+    }
+    return false;
+  }
+
+  function historicalKeyOf(card) {
+    if (!card) return null;
+    if (typeof card.historical === 'string' && card.historical) return card.historical;
+    if (typeof card.key === 'string' && card.key.startsWith('hist:')) return card.key;
+    if (card.rank === 'SR+' && typeof card.key === 'string') return card.key;
+    return null;
+  }
+
+  function historicalState(world, key) {
+    const econ = ensureEconomy(world);
+    const inHand = world.cards.some(c => historicalKeyOf(c) === key);
+    const aliveOnMap = world.units.some(u => u.alive && historicalKeyOf(u.card) === key);
+    const deadUnits = world.units.filter(u => !u.alive && historicalKeyOf(u.card) === key);
+    const maxDeadLife = deadUnits.reduce((m, u) => Math.max(m, u.card.reincarnation ?? 1), 0);
+    const recorded = econ.reincarnations[key] ?? 0;
+    const pastLives = Math.max(recorded, maxDeadLife, deadUnits.length);
+    return { inHand, aliveOnMap, pastLives, collected: econ.collected.includes(key) };
   }
 
   function rarityFor() {
-    return [6250,2450,1050,210,40];
+    return [6400, 2400, 1000, 180, 20];
+  }
+
+  function gachaRates(mode = 'normal') {
+    return mode === 'jade' ? { ...ECONOMY.JADE_RATES } : { ...ECONOMY.NORMAL_RATES };
   }
 
   function availableHistorical(world, catalog = cardCatalog()) {
@@ -329,18 +878,15 @@
 
   function cardOdds(world) {
     const catalog = cardCatalog();
-    let [n,r,sr,ssr,ur] = rarityFor();
-    if (!catalog.some(card => card.tier === 3)) { n += ssr; ssr = 0; }
-    if (!catalog.some(card => card.tier === 4)) { n += ur; ur = 0; }
-    const plus = availableHistorical(world,catalog).length ? sr * PLUS_SHARE : 0;
-    return { n,r,sr:sr-plus,plus,ssr,ur };
+    const r = { ...ECONOMY.NORMAL_RATES };
+    if (!catalog.some(card => card.tier === 3)) { r.n += r.ssr; r.ssr = 0; }
+    if (!catalog.some(card => card.tier === 4)) { r.n += r.ur; r.ur = 0; }
+    return r;
   }
 
-  function cardRank(card) { return card.rank === 'SR+' || card.tier === 2 && card.historical ? 'SR+' : tiers[card.tier]; }
+  function cardRank(card) { return card.rank === 'SR+' || (card.historical && card.tier === 2) ? 'SR+' : tiers[card.tier]; }
   function cardHistory(card) {
     if (card.historical && card.history && card.source) return card;
-    const dossier=root.ShanheCardProvider?.record?.(card.key);
-    if(dossier && (dossier.biography || dossier.source)) return {history:dossier.biography,source:dossier.source};
     return historicalCards.find(item => item.key === card.historical);
   }
   function rollTier(world, weights) {
@@ -363,7 +909,7 @@
     return familyNames[surname] + givenNames[given] + ' ' + id;
   }
 
-  function makeCard(world, tier) {
+  function makeCard(world, tier, birthOpts = null) {
     const id = world.nextCard++;
     const sex = random(world) < 0.5 ? '女' : '男';
     const ordered = stats.map((_, i) => ({ index: i, roll: random(world) })).sort((a,b) => a.roll - b.roll);
@@ -383,7 +929,21 @@
     const temper = personality.map(label => ({ label, roll: random(world) })).sort((a,b) => a.roll - b.roll).slice(0, 1 + Math.floor(random(world) * 5)).map(item => item.label);
     const name = world.units ? uniqueName(world) :
       catalogSurnames[Math.floor(random(world)*catalogSurnames.length)] + givenNames[Math.floor(random(world)*22)];
-    return { id, name, tier, sex, base, caps, skills, temper, portrait: Math.floor(random(world) * 700) };
+    const card = { id, name, tier, sex, base, caps, skills, temper, portrait: Math.floor(random(world) * 700) };
+    if (gifted === 6) card.sixGifted = true;
+    if (birthOpts) {
+      if (tier === 3) card.naturalProdigy = true;
+      const rareChance = Math.min(0.0035, 0.0015 + (birthOpts.parentTierSum ?? 0) * 0.0002 + (birthOpts.hasLineage ? 0.0005 : 0));
+      // Use deterministic hash keyed by seed + card id so world.randomCounter stays unperturbed for replay seeds.
+      if (hash((world.seed ?? 1) + id * 31337 + 911) < rareChance) {
+        const pool = RARE_AWAKEN_SKILLS.filter(sk => !skills.includes(sk));
+        if (pool.length) {
+          skills.push(pool[Math.floor(hash((world.seed ?? 1) + id * 7919 + 433) * pool.length)]);
+          card.rareAwakened = true;
+        }
+      }
+    }
+    return card;
   }
 
   function validCardTemplate(card) {
@@ -398,10 +958,18 @@
   }
 
   function materializeCard(world, template) {
-    const { key,name,tier,sex,base,caps,skills,temper,portrait,rank,history,source } = template;
+    const { key,name,tier,sex,base,caps,skills,temper,portrait,rank,history,source,birth,death,place,attrs8,civilian,reincarnation } = template;
     const card = { id: world.nextCard++, key, name, tier, sex, base: [...base], caps: [...caps],
       skills: [...skills], temper: [...temper], portrait: Number.isInteger(portrait) ? portrait : 0, ...kingdoms.cardFields(template) };
     if (rank === 'SR+' || key.startsWith('hist:')) Object.assign(card,{ historical: key, history, source });
+    else if (history) card.history = history;
+    if (rank === 'SR+') card.rank = 'SR+';
+    if (Number.isInteger(birth)) card.birth = birth;
+    if (Number.isInteger(death)) card.death = death;
+    if (place) card.place = place;
+    if (attrs8) card.attrs8 = { ...attrs8 };
+    if (civilian) card.civilian = true;
+    if (Number.isInteger(reincarnation) && reincarnation >= 1) card.reincarnation = reincarnation;
     return tier >= 2 ? (root.ShanheAbilities?.arenaCard({ ...card, abilities: template.abilities, archetype: template.archetype }) ?? card) : card;
   }
 
@@ -429,6 +997,144 @@
     return cachedCatalog;
   }
 
+  function rollSlot(world, rateObj) {
+    const entries = [['n', rateObj.n], ['r', rateObj.r], ['sr', rateObj.sr], ['plus', rateObj.plus], ['ssr', rateObj.ssr], ['ur', rateObj.ur]];
+    const total = entries.reduce((sum, [, w]) => sum + w, 0);
+    let r = random(world) * total;
+    for (const [slot, w] of entries) {
+      r -= w;
+      if (r < 0) return slot;
+    }
+    return 'n';
+  }
+
+  function resolveSinglePull(world, slot, { catalog, ordinary, plusPool, ssrPool, urPool, prefer, volumeMeta }) {
+    const econ = ensureEconomy(world);
+    const provider = root.ShanheCardProvider;
+    const filterFn = typeof prefer === 'function' ? prefer : null;
+    const pickFrom = list => list[Math.floor(random(world) * list.length)];
+
+    // Decide template
+    let template = null;
+    if (slot === 'ur') {
+      const scoped = filterFn ? urPool.filter(filterFn) : urPool;
+      template = scoped.length ? pickFrom(scoped) : (urPool.length ? pickFrom(urPool) : null);
+    } else if (slot === 'ssr') {
+      const scoped = filterFn ? ssrPool.filter(filterFn) : ssrPool;
+      template = scoped.length ? pickFrom(scoped) : (ssrPool.length ? pickFrom(ssrPool) : null);
+    } else if (slot === 'plus') {
+      const scoped = filterFn ? plusPool.filter(filterFn) : plusPool;
+      if (scoped.length) {
+        template = pickFrom(scoped);
+      } else if (volumeMeta && typeof provider?.generateCivilian === 'function') {
+        // Volume has 0 SR+ records (e.g. 远古卷 / 南亚卷): smoothly produce era/region-matched high SR civilian
+        template = provider.generateCivilian(world, 2, volumeMeta, () => random(world));
+      } else if (plusPool.length) {
+        template = pickFrom(plusPool);
+      } else {
+        template = pickFrom(ordinary[2]);
+      }
+    } else {
+      const tier = slot === 'sr' ? 2 : slot === 'r' ? 1 : 0;
+      if (volumeMeta && typeof provider?.generateCivilian === 'function') {
+        template = provider.generateCivilian(world, tier, volumeMeta, () => random(world));
+      } else {
+        const pool = ordinary[tier];
+        const scoped = filterFn ? pool.filter(filterFn) : [];
+        template = pickFrom(scoped.length ? scoped : pool);
+      }
+    }
+    if (!template) template = pickFrom(ordinary[0]);
+
+    const hk = historicalKeyOf(template);
+    if (hk) {
+      if (!econ.collected.includes(hk)) econ.collected.push(hk);
+      const state = historicalState(world, hk);
+      if (state.inHand || state.aliveOnMap) {
+        const preview = materializeCard(world, template);
+        econ.jade += ECONOMY.DUP_JADE_REFUND;
+        world.drawCount++;
+        return {
+          card: preview,
+          duplicate: true,
+          duplicateReason: state.inHand ? '手牌已有未投放' : '该名士仍在世间',
+          jadeRefund: ECONOMY.DUP_JADE_REFUND,
+          reincarnation: 0,
+        };
+      }
+      const life = state.pastLives > 0 ? state.pastLives + 1 : 1;
+      const card = materializeCard(world, { ...template, reincarnation: life });
+      world.drawCount++;
+      world.cards.push(card);
+      return { card, duplicate: false, duplicateReason: '', jadeRefund: 0, reincarnation: life };
+    }
+
+    const card = materializeCard(world, template);
+    world.drawCount++;
+    world.cards.push(card);
+    return { card, duplicate: false, duplicateReason: '', jadeRefund: 0, reincarnation: 0 };
+  }
+
+  function pullGacha(world, opts = {}) {
+    const econ = ensureEconomy(world);
+    const { mode = 'normal', count = 1, prefer = null, volumeMeta = null, pityPack = null } = opts;
+    const catalog = cardCatalog();
+    const ordinary = tiers.map((_, tier) => catalog.filter(c => c.tier === tier && c.rank !== 'SR+'));
+    const plusPool = catalog.filter(c => c.rank === 'SR+');
+    const ssrPool = ordinary[3];
+    const urPool = ordinary[4];
+    const ctx = { catalog, ordinary, plusPool, ssrPool, urPool, prefer, volumeMeta };
+    const draws = [];
+    const pityEarned = [];
+
+    if (pityPack) {
+      if (!Object.hasOwn(econ.pityPacks, pityPack) || econ.pityPacks[pityPack] < 1) {
+        return { draws: [], pityEarned: [], jadeRefundTotal: 0 };
+      }
+      econ.pityPacks[pityPack]--;
+      let slot = 'ssr';
+      if (pityPack === 'srPlus') {
+        slot = random(world) < ECONOMY.PITY_RATIO_HIGH ? 'ssr' : (random(world) < 0.12 ? 'plus' : 'sr');
+      } else if (pityPack === 'ssr') {
+        slot = 'ssr';
+      } else if (pityPack === 'ssrPlus') {
+        slot = random(world) < ECONOMY.PITY_RATIO_HIGH ? 'ur' : 'ssr';
+      } else if (pityPack === 'ur') {
+        slot = 'ur';
+      }
+      draws.push(resolveSinglePull(world, slot, ctx));
+    } else {
+      const currency = mode === 'jade' ? 'jade' : 'coins';
+      const unitCost = currency === 'jade' ? ECONOMY.JADE_COST : ECONOMY.COIN_COST;
+      const totalCost = unitCost * count;
+      if (count <= 0 || !spendCurrency(world, currency, totalCost)) {
+        return { draws: [], pityEarned: [], jadeRefundTotal: 0 };
+      }
+      const rates = gachaRates(mode);
+      if (!ssrPool.length) { rates.n += rates.ssr; rates.ssr = 0; }
+      if (!urPool.length) { rates.n += rates.ur; rates.ur = 0; }
+      for (let i = 0; i < count; i++) {
+        const slot = rollSlot(world, rates);
+        draws.push(resolveSinglePull(world, slot, ctx));
+        if (mode === 'jade') {
+          econ.jadeDraws++;
+          const phase = econ.jadeDraws % ECONOMY.MAJOR_PITY;
+          if (phase === ECONOMY.MID_PITY) { econ.pityPacks.ssrPlus++; pityEarned.push('ssrPlus'); }
+          else if (phase === 0) { econ.pityPacks.ur++; pityEarned.push('ur'); }
+        } else {
+          econ.normalDraws++;
+          const phase = econ.normalDraws % ECONOMY.MAJOR_PITY;
+          if (phase === ECONOMY.MID_PITY) { econ.pityPacks.srPlus++; pityEarned.push('srPlus'); }
+          else if (phase === 0) { econ.pityPacks.ssr++; pityEarned.push('ssr'); }
+        }
+      }
+    }
+    syncTickets(world);
+    achOnPull(draws, { mode, pityPack });
+    const jadeRefundTotal = draws.reduce((s, d) => s + (d.jadeRefund ?? 0), 0);
+    return { draws, pityEarned, jadeRefundTotal };
+  }
+
   function receiveCards(world, amount, prefer) {
     const result = [];
     const rates = rarityFor();
@@ -450,8 +1156,13 @@
   }
 
   function draw(world, count = 1, profileTickets = 0, prefer) {
-    const drawn = receiveCards(world, Math.min(count, world.tickets + profileTickets), prefer);
-    world.tickets = Math.max(0, world.tickets - drawn.length);
+    ensureEconomy(world);
+    const available = world.tickets + profileTickets;
+    const take = Math.min(count, available);
+    const drawn = receiveCards(world, take, prefer);
+    const spentTickets = Math.min(world.tickets, drawn.length);
+    world.economy.coins = Math.max(0, world.economy.coins - spentTickets * ECONOMY.COIN_COST);
+    syncTickets(world);
     return drawn;
   }
 
@@ -460,15 +1171,35 @@
     return pack ? receiveCards(world, pack.count) : [];
   }
 
+  function initialRenown(card) {
+    const attrs8 = card.attrs8 ?? (card.historical ? root.ShanheCardProvider?.record(card.historical)?.attributes : null);
+    const fame = Number.isFinite(attrs8?.fame) ? clamp(attrs8.fame, 0, 100) : null;
+    if (fame == null) return 1;
+    const isHist = Boolean(card.historical || card.rank === 'SR+');
+    if (card.tier >= 4) return Math.round(80 + (fame / 100) * 80);
+    if (card.tier === 3) return Math.round(35 + (fame / 100) * 55);
+    if (isHist && card.tier === 2) return Math.round(15 + (fame / 100) * 25);
+    return Math.max(1, Math.round(1 + (fame / 100) * [3, 5, 7][clamp(card.tier ?? 0, 0, 2)]));
+  }
+
+  function initialMood(card) {
+    const attrs8 = card.attrs8 ?? (card.historical ? root.ShanheCardProvider?.record(card.historical)?.attributes : null);
+    const happiness = Number.isFinite(attrs8?.happiness) ? clamp(attrs8.happiness, 0, 100) : null;
+    if (happiness == null) return 20;
+    return clamp(Math.round(5 + (happiness / 100) * 40), -100, 100);
+  }
+
   function makeUnit(world, card, p, parents = null, camp = null) {
     card = { ...card, ...kingdoms.cardFields(card) };
     if (!card.historical && !cardRank(card).includes('+') && world.units.some(unit=>unit.alive && unit.card.name===card.name)) {
       card.name=uniqueName(world,card.name,card.id);
     }
+    const startRenown = parents ? 1 : initialRenown(card);
+    const startMood = parents ? 20 : initialMood(card);
     const unit = { id: world.nextUnit++, card, p, previous: p, priorTile:p, moveBudget:0, moveVia:null, facing:1, camp, home:null, insideBuilding:null, joinDay: dayOf(world), startAge: parents ? 0 : 18,
       level:1,xp:0,gear:{weapon:null,armor:null},clan:null,parents, generation:parents ? 1 + Math.max(...parents.map(id=>personAt(world,id)?.generation ?? 0)) : 0, favorite:false, kills:0, titles:[], spouse: null, task: null, cargo: 0, cargoKind: 0, hp: 88 + card.base[1] * 2, maxHp: 88 + card.base[1] * 2,
-      renown: 1, ageLimit: 64 + Math.floor(random(world) * 20), attrs: card.base.slice(), skilledWork: 0, alive: true,
-      hungry: 0, mood:20, thought:null, bestFriend:null, job:null, brainCooldowns:{}, outsideTicks: 0, joinedDay: null, trip: null };
+      renown: startRenown, ageLimit: 64 + Math.floor(random(world) * 20), attrs: card.base.slice(), skilledWork: 0, alive: true,
+      hungry: 0, mood:startMood, thought:null, bestFriend:null, job:null, brainCooldowns:{}, outsideTicks: 0, joinedDay: null, trip: null };
     world.units.push(unit);
     membersChanged(world);
     return unit;
@@ -481,7 +1212,8 @@
     const unit = makeUnit(world, card, p);
     makeFounder(unit);
     unit.favorite = card.tier >= 3 || cardRank(card) === 'SR+';
-    log(world, '投放', `${card.name}来到山河。`, p, unit.id);
+    log(world, '投放', card.reincarnation >= 2 ? `${card.name}（第 ${card.reincarnation} 轮回）重临山河。` : `${card.name}来到山河。`, p, unit.id);
+    achOnDeploy();
     return unit;
   }
 
@@ -1410,9 +2142,13 @@
       (campAt(world,camp.army.target) ?? world.camps.find(other=>other.formed && kingdoms.enemies(world,camp.tribe,other.tribe)));
     const civil=['house','field'].includes(type), buildings=camp.buildings;
     const isLarge = LARGE_BUILDINGS.has(type);
-    const depth=civil?Math.min(15,Math.max(2,(buildings.filter(b=>b.type===type).length-2)*1.25)):0;
+    const depth = type === 'house'
+      ? Math.min(18, 4 + buildings.filter(b => b.type === 'house').length * 1.25)
+      : type === 'field'
+        ? Math.min(16, 4.5 + buildings.filter(b => b.type === 'field').length * 1.1)
+        : 0;
     const districtUse=new Map();
-    if(district && civil && depth>7)for(const building of buildings)if(['field','house'].includes(building.type)){
+    if(district && civil)for(const building of buildings)if(['field','house'].includes(building.type)){
       const zone=sandbox.zoneAt(building.p);
       districtUse.set(zone,(districtUse.get(zone) ?? 0)+1);
     }
@@ -1481,24 +2217,27 @@
       let group = 0;
       if (type !== 'field') {
         const px = xOf(p), py = yOf(p);
-        let blocked = false, tightHouse = false;
+        let blocked = false, tightHouse = false, closeHouse = false;
         for (const a of anchors) {
           const dx = Math.abs(px - a.x), dy = Math.abs(py - a.y);
           const cheb = Math.max(dx, dy);
           if (isLarge || a.large) {
             if (cheb < 4) { blocked = true; break; }
           } else if (a.bonfire) {
-            // Keep at least 2 clear plaza tiles around bonfire (center distance >= 3).
+            // Keep at least 2 clear plaza tiles around bonfire; prefer >= 5 tiles for houses.
             if (cheb < 3) { blocked = true; break; }
+            if (type === 'house' && cheb < 5) closeHouse = true;
           } else if (cheb < 3) {
             // Regular buildings require >= 3 tiles (24px); house may gracefully fall back to >= 2.5 on tiny islands.
             if (type === 'house' && Math.hypot(dx, dy) >= 2.5) tightHouse = true;
             else { blocked = true; break; }
+          } else if (type === 'house' && cheb < 4) {
+            closeHouse = true;
           }
         }
         if (blocked) continue;
         if (isLarge) group = outerRingWater(map, p) <= 2 ? 0 : 1;
-        else group = tightHouse ? 2 : 0;
+        else group = tightHouse ? 2 : closeHouse ? 1 : 0;
       }
       if(group>bestGroup) continue;
       const open=[T.grass,T.meadow].includes(map.tiles[p]);
@@ -1507,7 +2246,8 @@
       if(depth){
         const edge=Math.min(steps,distanceFromBuildings(camp,p));
         const roadside=neighbors(p).some(q=>map.road[q]);
-        placement=steps*.23+Math.abs(steps-depth-2)*.65+edge*.65-Number(roadside)*2.6+Number(Boolean(map.road[p]))*2+(districtUse.get(sandbox.zoneAt(p)) ?? 0)*.7;
+        const centerPenalty=steps<5?(5-steps)*2.2:0;
+        placement=steps*.16+Math.abs(steps-depth)*.7+edge*.2+centerPenalty-Number(roadside)*1.8+Number(Boolean(map.road[p]))*2+(districtUse.get(sandbox.zoneAt(p)) ?? 0)*1.6;
       }
       if (type==='windmill') placement-=ringSpace*1.3;
       if(mineralSites.length){
@@ -1558,6 +2298,7 @@
     const choices=[];
     const add=(type,tier=1,site=null)=>choices.push({type,tier,site});
     const savingForMill=!mill && camp.low && camp.store.wood<7;
+    if (!farm && people.length>=12 && !fields && camp.store.food<need*.38) add('field');
     if (!farm) add('windmill');
     if (farm && fields<2) add('field');
     if (farm && houseCount<2 || savingForMill && houseCount===0 && camp.store.wood>=3) add('house');
@@ -1590,7 +2331,7 @@
     if (tower && civic===3 && camp.stableDays>=24) add('watchtower',2,tower);
     const searched=new Set();
     for (const {type,tier,site} of choices) {
-      if (savingForMill && !farm && (type!=='house' || tier!==1 || houseCount>0)) continue;
+      if (savingForMill && !farm && type!=='field' && (type!=='house' || tier!==1 || houseCount>0)) continue;
       if (!funded(camp,{type,tier})) continue;
       if (!site && searched.has(type)) continue;
       if (!site) searched.add(type);
@@ -1689,27 +2430,43 @@
 
   function roam(world,unit,camp,type,base=camp.p,radius=4,center=camp.p) {
     const casual=['wander','play','socialize'].includes(type);
-    const governing=type==='govern', patrolling=type==='patrol';
-    const eligible=p=>distance(unit.p,p)>=(type==='wander' || patrolling ? 4 : 1) &&
-      (!governing || world.zoneCamps[sandbox.zoneAt(p)]===camp.id) &&
-      (!patrolling || distance(base,p)>=3 && distance(base,p)<=radius);
+    const governing=type==='govern', patrolling=type==='patrol', playing=type==='play';
+    const minMove=type==='wander' || type==='socialize' ? 5 : playing ? 4 : patrolling ? 3 : 1;
+    const eligible=p=>distance(unit.p,p)>=minMove &&
+      (!patrolling || p!==unit.previous && p!==unit.priorTile && distance(base,p)>=3 && distance(base,p)<=radius) &&
+      (!governing || world.zoneCamps[sandbox.zoneAt(p)]===camp.id);
+    const playSpot=p=>eligible(p) && distance(center,p)>=5 && distance(center,p)<=14 &&
+      [T.grass,T.meadow,T.forest].includes(world.map.tiles[p]);
+    const outerSpot=p=>eligible(p) && distance(center,p)>=6 && distance(center,p)<=22;
     const roll = hash(world.seed + unit.id * 391 + world.tick * 79);
     if ((casual || governing) && camp) {
       const owned = [];
       for (let z = 0; z < world.zoneCamps.length; z++) if (world.zoneCamps[z] === camp.id) owned.push(z);
       if (owned.length) {
-        const useNeighbor = !governing && roll >= 0.825;
+        const useNeighbor = !governing && !playing && roll >= 0.88;
         let pick = -1;
-        if (!governing && !useNeighbor && unit.home != null && roll < 0.28) {
-          const nearHome = roamTiles(world.map, unit.home, 5, safeWalk);
+        const allowHome = !governing && !useNeighbor && unit.home != null && roll < 0.10 &&
+          (!playing || distance(unit.home, camp.p) > 5);
+        if (allowHome) {
+          const nearHome = roamTiles(world.map, unit.home, 6, safeWalk);
           const off = Math.floor(hash(world.seed + unit.id * 613 + world.tick * 43) * nearHome.length);
-          for (let i = 0; i < Math.min(8, nearHome.length); i++) {
+          for (let i = 0; i < Math.min(10, nearHome.length); i++) {
             const q = nearHome[(off + i) % nearHome.length];
             if (eligible(q) && dryLand(world.map,q) && safeWalk(world.map,q)) { pick = q; break; }
           }
         }
         if (pick < 0) {
-          const zIdx = owned[Math.floor(hash(world.seed + unit.id * 719 + world.tick * 53) * owned.length)];
+          const zoneDist = z => {
+            const zx = (z % ZONE_COLS) * ZONE_SIZE + 4, zy = Math.floor(z / ZONE_COLS) * ZONE_SIZE + 4;
+            return Math.hypot(zx - xOf(center), zy - yOf(center));
+          };
+          const outerOwned = owned.filter(z => {
+            const d = zoneDist(z);
+            return playing ? d >= 5 && d <= 16 : d >= 6 && d <= 22;
+          });
+          const preferOuter = !governing && outerOwned.length > 0 && hash(world.seed + unit.id * 503 + world.tick * 67) < 0.84;
+          const pool = preferOuter ? outerOwned : owned;
+          const zIdx = pool[Math.floor(hash(world.seed + unit.id * 719 + world.tick * 53) * pool.length)];
           let targetZone = zIdx;
           if (useNeighbor) {
             const zc = zIdx % ZONE_COLS, zr = Math.floor(zIdx / ZONE_COLS);
@@ -1720,7 +2477,9 @@
             }
             if (adjZones.length) targetZone = adjZones[Math.floor(hash(world.seed + unit.id * 827 + world.tick * 61) * adjZones.length)];
           }
-          pick = pickZoneTile(world,targetZone,unit,1,eligible);
+          const prefCheck = playing ? playSpot : (casual && preferOuter ? outerSpot : eligible);
+          pick = pickZoneTile(world,targetZone,unit,1,prefCheck);
+          if (pick < 0 && prefCheck !== eligible) pick = pickZoneTile(world,targetZone,unit,2,eligible);
         }
         if (pick >= 0 && (governing || distance(center,pick)<=26)) {
           const dest=spreadTarget(world,pick,unit,2,eligible);
@@ -1728,15 +2487,28 @@
         }
       }
     }
-    const effRadius = casual ? Math.max(radius, 8) : radius;
-    const maxSpan = casual ? 24 : 15;
+    const effRadius = playing ? Math.max(radius, 12) : casual ? Math.max(radius, 10) : radius;
+    const maxSpan = playing ? 16 : casual ? 24 : 15;
     const choices = roamTiles(world.map,base,effRadius,casual?canSwimWalk:safeWalk);
     const offset = Math.floor(roll * choices.length);
-    for (let i = 0; i < Math.min(12,choices.length); i++) {
-      const raw = choices[(offset+i)%choices.length];
-      if (!eligible(raw) || raw===base || distance(center,raw)>maxSpan || !dryLand(world.map,raw)) continue;
-      const p=spreadTarget(world,raw,unit,2,eligible);
-      if (order(world,unit,type,p)) return true;
+    for (const strictOuter of (casual ? [true, false] : [false])) {
+      for (let i = 0; i < Math.min(20,choices.length); i++) {
+        const raw = choices[(offset+i)%choices.length];
+        if (!eligible(raw) || raw===base || distance(center,raw)>maxSpan || !dryLand(world.map,raw)) continue;
+        if (strictOuter && (playing ? !playSpot(raw) : distance(center,raw)<6)) continue;
+        const p=spreadTarget(world,raw,unit,2,eligible);
+        if (order(world,unit,type,p)) return true;
+      }
+    }
+    if (patrolling || casual) {
+      const relaxed = p => distance(unit.p,p)>=(patrolling ? 3 : 2) &&
+        (!patrolling || p!==unit.previous && distance(base,p)<=radius);
+      for (let i = 0; i < Math.min(12,choices.length); i++) {
+        const raw = choices[(offset+i)%choices.length];
+        if (!relaxed(raw) || raw===base || distance(center,raw)>maxSpan || !dryLand(world.map,raw)) continue;
+        const p=spreadTarget(world,raw,unit,2,relaxed);
+        if (order(world,unit,type,p)) return true;
+      }
     }
     return false;
   }
@@ -1876,7 +2648,7 @@
       (light ? distance(camp.p,person.task.target)<=5 : (person.practice?.wood ?? 0)>=3));
     if (!mentor) return false;
     const task = mentor.task;
-    const timeLeft = task.path.length - task.cursor + Math.ceil(Math.max(0,2.8 - task.progress));
+    const timeLeft = task.path.length - task.cursor + Math.ceil(Math.max(0,WOOD_WORK - task.progress) / 1.8);
     const time=light?Math.min(6,timeLeft):timeLeft;
     const path = residentPath(world.map,unit.p,task.target,false,time);
     if (!path || path.length>time) return false;
@@ -2032,15 +2804,16 @@
         Object.hasOwn(counts,other.job) && ageOf(world,other)>=18) counts[other.job]++;
     const woodTarget=camp.needs?.target.wood??27, stoneTarget=camp.needs?.target.stone??(level>=2?18:6);
     const ironTarget=camp.needs?.target.iron??10;
+    const foodAbundant=camp.formed && camp.store.food>=calories*2.5;
     const demand = {
-      farmer:8+Math.min(12,calories*4/(camp.store.food+1)),
-      hunter:camp.foods.meat<Math.max(12,people.length*.7)?(hasFields?8:16):hasFields?3:11,
-      woodcutter:camp.store.wood<woodTarget?12:6,
+      farmer:foodAbundant?5:8+Math.min(12,calories*4/(camp.store.food+1)),
+      hunter:foodAbundant?3:(camp.foods.meat<Math.max(12,people.length*.7)?(hasFields?8:16):hasFields?3:11),
+      woodcutter:camp.store.wood<woodTarget*.6?12:camp.store.wood<woodTarget?5:3,
       miner:camp.store.stone<stoneTarget || level>=2 && camp.store.iron<ironTarget?11:4,
       builder:camp.project?14:4,
       smith:camp.store.tools<Math.max(1,people.length/12)?14:3,
       blacksmith:(camp.store.fittings??0)<Math.max(12,people.length*.6)?12:4,
-      fisher:camp.foods.fish<Math.max(18,people.length)?10:2
+      fisher:foodAbundant?2:(camp.foods.fish<Math.max(18,people.length)?10:2)
     };
     if (!counts.builder && camp.project) demand.builder+=4;
     if (hasFields && !counts.farmer) demand.farmer+=5;
@@ -2050,17 +2823,44 @@
     unit.jobUntil=day+16+unit.id%7;
   }
 
-  function assignBuilding(world,unit,camp,people) {
+  function campJobCaps(world,camp,people,calories,unit=null) {
+    const famine=world.laws.hunger && camp.store.food<calories*.38;
+    const early=!camp.formed;
+    const woodTarget=camp.needs?.target.wood ?? 27;
+    let builders=0, woodcutters=0, foodWorkers=0;
+    for (const other of people) {
+      if (other===unit) continue;
+      const t=other.task;
+      if (!t) continue;
+      if (t.type==='build' || t.type==='pickup' || t.type==='assistBuild') builders++;
+      else if (t.type==='helpWood' || t.type==='gather' && t.kind===RESOURCE.wood) woodcutters++;
+      else if (t.type==='hunt' || t.type==='gather' && t.kind===RESOURCE.food) foodWorkers++;
+    }
+    const buildCap=camp.project && recipe(camp.project).work>=22 && people.length>=10 ? 3 : 2;
+    const woodCap=(early || famine)
+      ? Math.max(3,Math.ceil(people.length*.4))
+      : camp.store.wood>=woodTarget*.6 ? 1 : (people.length>=14 || camp.store.wood<woodTarget*.25 ? 3 : 2);
+    const foodAbundant=!famine && !early && !camp.low && camp.store.food>=calories*2.5;
+    const foodCap=foodAbundant ? (people.length>=10 || camp.store.food<calories*5 ? 2 : 1) : Infinity;
+    return {
+      famine, early, woodTarget, builders, buildCap, woodcutters, woodCap, foodWorkers, foodCap, foodAbundant,
+      canBuild:builders<buildCap, canWood:woodcutters<woodCap, canFood:foodWorkers<foodCap
+    };
+  }
+
+  function assignBuilding(world,unit,camp,people,caps=null) {
     const project = camp.project;
-    if (project && !project.worker && (project.materials || funded(camp,project))) {
+    const limits = caps ?? campJobCaps(world,camp,people,rationNeed(world,people),unit);
+    if (project && !project.worker && limits.canBuild && (project.materials || funded(camp,project))) {
       const ready=project.materials || project.type==='field' && project.tier===1;
       if (!order(world,unit,ready?'build':'pickup',ready?project.p:camp.p)) return false;
       if (ready) project.materials=true;
       project.worker = unit.id;
       return true;
     }
-    if (project?.materials && project.worker!==unit.id && ['cannon','frost','watchtower','palisade','barracks'].includes(project.type) &&
-        !people.some(person=>person.task?.type==='assistBuild' && person.task.target===project.p) &&
+    const assistantLimit = Math.max(1, limits.buildCap - 1);
+    if (project?.materials && project.worker!==unit.id && limits.canBuild &&
+        people.filter(person=>person.task?.type==='assistBuild' && person.task.target===project.p).length<assistantLimit &&
         order(world,unit,'assistBuild',project.p)) return true;
     const damage = camp.store.wood >= 2 && camp.store.stone >= 1 && camp.buildings.find(building =>
       structures[building.type]?.hp && building.hp < structures[building.type].hp*(hallTier(camp)>=2?.91:.70) &&
@@ -2085,27 +2885,29 @@
     return order(world,unit,'claim_land',cand.p,{ zone:cand.zone, reason:'前往边境宣称新领地' });
   }
 
-  function work(world,unit,camp,people,calories) {
+  function work(world,unit,camp,people,calories,caps=null) {
     const level = tribeOf(world,camp).level;
+    const limits = caps ?? campJobCaps(world,camp,people,calories,unit);
     if (foundationCrew(world,camp,people,calories).includes(unit) &&
-        (camp.project && assignBuilding(world,unit,camp,people) || gatherSpot(world,unit,camp,RESOURCE.wood))) return true;
+        (camp.project && assignBuilding(world,unit,camp,people,limits) || limits.canWood && gatherSpot(world,unit,camp,RESOURCE.wood))) return true;
     if (needsSmallCityFarmer(camp,people,calories) && gatherSpot(world,unit,camp,RESOURCE.food,isWalkable,'field')) return true;
     if (unit.woodTraining && !unit.woodTraining.complete && !unit.hungry &&
         gatherSpot(world,unit,camp,RESOURCE.wood)) return true;
-    if (camp.project && assignBuilding(world,unit,camp,people)) return true;
+    if (camp.project && limits.canBuild && assignBuilding(world,unit,camp,people,limits)) return true;
     switch (unit.job) {
-      case 'farmer': return camp.store.food<pantryTarget(world,camp,people,calories) && gatherSpot(world,unit,camp,RESOURCE.food,isWalkable,'field');
+      case 'farmer': return limits.canFood && camp.store.food<pantryTarget(world,camp,people,calories) && gatherSpot(world,unit,camp,RESOURCE.food,isWalkable,'field');
       case 'hunter': {
+        if (!limits.canFood) return false;
         const needsMeat=camp.foods.meat<Math.max(10,people.length*.6);
         const meatFirst=needsMeat && camp.foods.meat<=camp.foods.fish;
         return (meatFirst && living.assignHunt(world,unit,camp)) || assignFishing(world,unit,camp) ||
           (needsMeat && !meatFirst && living.assignHunt(world,unit,camp)) ||
           (camp.store.food<pantryTarget(world,camp,people,calories) && gatherSpot(world,unit,camp,RESOURCE.food,isWalkable,'wild'));
       }
-      case 'fisher': return assignFishing(world,unit,camp) ||
-        (camp.store.food<pantryTarget(world,camp,people,calories) && gatherSpot(world,unit,camp,RESOURCE.food,isWalkable,'wild'));
+      case 'fisher': return (!limits.foodAbundant || limits.canFood) && (assignFishing(world,unit,camp) ||
+        (limits.canFood && camp.store.food<pantryTarget(world,camp,people,calories) && gatherSpot(world,unit,camp,RESOURCE.food,isWalkable,'wild')));
       case 'woodcutter':
-        if(camp.store.wood >= (camp.needs?.target.wood ?? 27))return false;
+        if((!limits.canWood && !unit.pausedWood) || camp.store.wood >= limits.woodTarget)return false;
         if(!unit.woodTraining && woodLesson(world,unit,people))return true;
         if(!gatherSpot(world,unit,camp,RESOURCE.wood))return false;
         if(unit.pausedWood){
@@ -2114,7 +2916,7 @@
           noteWork(world,unit,'余粮恢复，恢复伐木。',unit.task.target);
         }
         return true;
-      case 'builder': return assignBuilding(world,unit,camp,people);
+      case 'builder': return assignBuilding(world,unit,camp,people,limits);
       case 'miner': return assignMining(world,unit,camp,people,level);
       case 'smith':
       case 'blacksmith': return assignIndustry(world,unit,camp,people,level);
@@ -2200,7 +3002,7 @@
     const attempted=new Set();
     for (let i=0;i<3;i++) {
       const slot=ringSlot(world,center,slotIdx,Math.max(4,roster.length),3,center===camp.p?7:6,
-        {unit,filter:p=>!attempted.has(p) && distance(unit.p,p)>=4});
+        {unit,filter:p=>!attempted.has(p) && distance(unit.p,p)>=3 && p!==unit.previous && p!==unit.priorTile});
       if (slot<0) break;
       if (order(world,unit,'patrol',slot)) return true;
       attempted.add(slot);
@@ -2264,17 +3066,18 @@
     const onFoundation=foundationCrew(world,camp,people,calories).includes(unit);
     if (adult && !ruler && !unit.militia) {
       bindJob(world,unit,camp,people,calories);
-      const mature=people.length>=12 && hallTier(camp)>=2;
-      const active=mature?laborShare(world,camp,people):0;
-      const crew=()=>work(world,unit,camp,people,calories) ||
-        (camp.store.wood<Math.min(33,camp.needs?.target.wood??27) && gatherSpot(world,unit,camp,RESOURCE.wood)) ||
-        assignBuilding(world,unit,camp,people) || assignFishing(world,unit,camp) ||
-        assignFood(world,unit,camp,'为聚落储备粮食',calories) ||
+      const caps=campJobCaps(world,camp,people,calories,unit);
+      const active=camp.formed && people.length>=6 ? laborShare(world,camp,people) : 0;
+      const crew=()=>work(world,unit,camp,people,calories,caps) ||
+        (caps.canWood && camp.store.wood<Math.min(33,caps.woodTarget) && gatherSpot(world,unit,camp,RESOURCE.wood)) ||
+        (caps.canBuild && assignBuilding(world,unit,camp,people,caps)) ||
+        ((!caps.foodAbundant || caps.canFood) && assignFishing(world,unit,camp)) ||
+        (caps.canFood && assignFood(world,unit,camp,'为聚落储备粮食',calories)) ||
         (!famine && assignClaimLand(world,unit,camp,people,calories));
       if (onFoundation) add(4,10,crew);
-      else if (mature && !famine && active>=.48) {
-        add(2,active<.55?7:3,crew);
-        add(2,active<.55?4:9,()=>roam(world,unit,camp,'wander'));
+      else if (camp.formed && !famine && active>=.46 && !unit.pausedWood && !(unit.woodTraining && !unit.woodTraining.complete) && !(camp.project && caps.canBuild)) {
+        add(2,active<.55?5:2,crew);
+        add(2,active<.55?6:10,()=>roam(world,unit,camp,'wander',camp.p,14));
       } else add(3,famine?3:active<.35?16:12,crew);
     }
     const canForage = !unit.militia && (adult && (!ruler || emergencyLeaderForager(world,unit,camp)) || age>=10 && age<18 && unit.id%3===0 &&
@@ -2293,9 +3096,13 @@
     if (age>=10 && ready('socialize')) add(2,unit.bestFriend?5:3,()=>cooldown('socialize',DAY*2,()=>{
       const friend = personAt(world,unit.bestFriend);
       const partner = friend?.alive && friend.camp===camp.id && !friend.trip && !friend.inCombat ? friend :
-        people.find(other=>other!==unit && ageOf(world,other)>=10 && !other.trip && !other.inCombat && distance(other.p,camp.p)<=10);
+        people.find(other=>other!==unit && ageOf(world,other)>=10 && !other.trip && !other.inCombat && distance(other.p,camp.p)<=24 && distance(other.p,unit.p)>=3);
       if (!partner) return false;
-      const meet = spreadTarget(world, distance(partner.p,camp.p)<=12?partner.p:camp.p, unit, 2);
+      if (distance(partner.p,camp.p)<=5 && roam(world,unit,camp,'socialize',camp.p,14)) {
+        if (unit.task) unit.task.partner=partner.id;
+        return true;
+      }
+      const meet = spreadTarget(world, distance(partner.p,camp.p)<=22?partner.p:camp.p, unit, 2, p=>distance(unit.p,p)>=4);
       return Boolean(order(world,unit,'socialize',meet,{partner:partner.id}));
     }));
     if (hasHome(world,unit,camp) && ready('homeRest')) add(2,unit.mood<0?12:6,()=>cooldown('homeRest',DAY*2,()=>order(world,unit,'homeRest',home)));
@@ -2308,11 +3115,9 @@
       }));
     }
     if (age<18) {
-      const parent = unit.parents?.map(id=>personAt(world,id)).find(other=>other?.alive && other.camp===unit.camp &&
-        !other.trip && distance(other.p,camp.p)<=8);
-      add(2,9,()=>roam(world,unit,camp,'play',parent?.p ?? unit.home ?? camp.p,5));
+      add(2,9,()=>roam(world,unit,camp,'play',camp.p,12));
     }
-    add(1,3,()=>roam(world,unit,camp,age<10?'play':'wander'));
+    add(1,4,()=>roam(world,unit,camp,age<10?'play':'wander',camp.p,age<10?12:10));
     if (choices.length && chooseAction(world,choices,true)) return;
     const highest = Math.max(...lower.map(item=>item.level));
     if (chooseAction(world,lower,random(world)<.8)) return;
@@ -2490,6 +3295,7 @@
     else living.connect(world,camp,built);
     unit.lifeEmote={kind:'spark',at:world.tick};
     camp.project = null;
+    (world.sceneSounds ??= new Set()).add('buildDone');
     if (project.type === 'house') world.milestones.house = true;
     if (project.type === 'field') world.milestones.field = true;
     assignHomes(world, camp, members(world, camp));
@@ -2534,28 +3340,53 @@
 
   // Keep every waypoint of a simulation step available to the renderer, including thirds.
   const residentTrails=new WeakMap();
+  const trailBatchIds=new WeakMap();
+  const beginFrameBatch=world=>{
+    const next=(trailBatchIds.get(world) ?? 0)+1;
+    trailBatchIds.set(world,next);
+    return next;
+  };
   const residentTrail=(world,unit)=>{
     const trail=residentTrails.get(unit);
-    return trail?.tick===world.tick && trail.tiles.at(-1)===unit.p ? trail : null;
+    if(!trail || trail.tiles.at(-1)!==unit.p)return null;
+    const batchId=trailBatchIds.get(world) ?? 0;
+    if(batchId>0 && trail.batchId===batchId)return trail;
+    return trail.tick===world.tick ? trail : null;
   };
   const walkCost=(from,to)=>xOf(from)!==xOf(to) && yOf(from)!==yOf(to)?diagonalStep:1;
 
   function walkResident(world,unit,task,warehouse) {
     const map=world.map,canWalk=task.ferry?ferryWalk:canSwimWalk;
     let trail=residentTrails.get(unit);
-    if(!trail)residentTrails.set(unit,trail={tiles:[]});
+    if(!trail)residentTrails.set(unit,trail={tiles:[],batchId:0,lastTick:-1,lastTaskRef:null,lastEndNext:null,lastEndDist:0});
+    const batchId=trailBatchIds.get(world) ?? 0;
+    const firstNext=task.path[task.cursor];
+    const continuous=trail.lastTick===world.tick-1 && trail.lastTaskRef===task &&
+      firstNext!=null && trail.lastEndNext===firstNext;
+    const stepStart=continuous ? Math.min(trail.lastEndDist ?? 0,walkCost(unit.p,firstNext)) : 0;
+    const appending=batchId>0 && trail.batchId===batchId && trail.tiles.length>0 &&
+      trail.tiles[trail.tiles.length-1]===unit.p;
+    if(!appending){
+      trail.batchId=batchId;
+      trail.tiles.length=1;
+      trail.tiles[0]=unit.p;
+      trail.start=stepStart;
+    }else if(trail.tiles.length===1 && !continuous){
+      trail.start=stepStart;
+    }
     trail.tick=world.tick;
-    trail.tiles.length=1;
-    trail.tiles[0]=unit.p;
-    trail.start=Math.min(unit.moveBudget ?? 0,walkCost(unit.p,task.path[task.cursor]));
     trail.next=null;
     trail.end=0;
+    trail.lastTick=world.tick;
+    trail.lastTaskRef=task;
+    trail.lastEndNext=null;
+    trail.lastEndDist=0;
     unit.moveBudget=(unit.moveBudget ?? 0)+moveSpeed(world,unit,unit.p);
     for (let step=0;step<3 && task.cursor<task.path.length;step++) {
       let next=task.path[task.cursor];
       if (!residentEdge(map,unit.p,next,canWalk)) {
         if (!replanTask(world,unit,task)) { interrupt(world,unit);break; }
-        if(step===0)trail.start=0;
+        if(step===0 && (!appending || trail.tiles.length===1))trail.start=0;
         next=task.path[task.cursor];
         if (next===undefined) break;
       }
@@ -2572,6 +3403,8 @@
     if(unit.task===task && next!=null && residentEdge(map,unit.p,next,canWalk)){
       trail.next=next;
       trail.end=Math.min(unit.moveBudget,walkCost(unit.p,next)*.98);
+      trail.lastEndNext=next;
+      trail.lastEndDist=trail.end;
     }
   }
 
@@ -2693,7 +3526,7 @@
         }
         break;
       case 'homeRest':
-        if (++task.progress<4) return;
+        if (++task.progress<7) return;
         unit.hp=Math.min(unit.maxHp,unit.hp+1);
         break;
       case 'socialize': {
@@ -2736,28 +3569,25 @@
         }
         const factor = productivity(world, unit) * (has(unit,'耐劳') ? 1.12 : 1) * (temper(unit,'勤勉') ? 1.07 : 1) *
           (unit.lineage?.trait === 'craft' ? 1.15 : 1) * (unit.blessedUntil > world.tick ? 1.2 : 1);
-        task.progress += factor;
-        if (task.progress < (crop ? 2 : 2.8)) return;
+        const wood = task.kind===RESOURCE.wood;
+        const work = crop ? 4.5 : wood ? WOOD_WORK : task.kind===RESOURCE.stone ? 10 : task.kind===RESOURCE.iron ? 12 : 5;
+        task.progress += factor * (wood ? 1.8 : 1);
+        if (task.progress < work) return;
         const largeMill = crop?.mill != null && members(world,camp).length >= 40;
-        const purchased = Math.min(supply, (crop ? crop.mill!=null?(largeMill?9.4:7.4):11 : task.kind===RESOURCE.wood || task.kind===RESOURCE.stone ? 4.2 : 3.2) + unit.attrs[4] * 0.18);
+        const purchased = Math.min(supply, (crop ? crop.mill!=null?(largeMill?9.4:8.5):11 : task.kind===RESOURCE.stone ? 2.8 : task.kind===RESOURCE.iron ? 2.5 : 5.2) + unit.attrs[4] * 0.18);
         let boost = 1;
         if (task.kind === RESOURCE.food) boost += (has(unit,'识果') ? .2 : 0) + (has(unit,'熟悉物产') ? .5 : 0) + (crop && has(unit,'治水营田') ? .75 : 0);
-        if (task.kind === RESOURCE.wood && has(unit,'巧手')) boost += .2;
-        const taken = task.kind === RESOURCE.stone && (buildingCount(camp,'quarry') || buildingCount(camp,'mine')) ? Math.min(supply,purchased * 1.65) : purchased;
+        const taken = task.kind === RESOURCE.stone && (buildingCount(camp,'quarry') || buildingCount(camp,'mine')) ? Math.min(supply,purchased * 1.35) : purchased;
         if (crop) { crop.crop -= purchased; camp.harvests++; world.milestones.cropHarvests++; unit.lifeEmote={kind:'harvest',at:world.tick}; }
         else {
-          world.map.stock[unit.p] -= taken;
-          if (task.kind === RESOURCE.wood && world.map.tiles[unit.p] === T.forest) {
-            unit.lifeEmote = { kind: 'wood', at: world.tick };
-            if (world.map.stock[unit.p] < 0.65) {
-              world.map.stock[unit.p] = 0;
-              if (world.map.treeStage) {
-                world.map.treeStage[unit.p] = 1;
-                treeGrowthAge(world.map)[unit.p] = 0;
-              }
-              (world.felledTrees ??= []).push({p:unit.p,at:world.tick,dir:unit.facing===-1?-1:1});
-              if (unit.p >= WIDTH) sandbox.dirty(world, unit.p - WIDTH);
-            }
+          world.map.stock[unit.p] = wood ? 0 : supply - taken;
+          if (wood && world.map.tiles[unit.p] === T.forest) {
+            unit.lifeEmote = {kind:'wood',at:world.tick};
+            world.map.treeStage[unit.p] = 1;
+            treeGrowthAge(world.map)[unit.p] = 0;
+            world.felledTrees.push({p:unit.p,at:world.tick,dir:unit.facing===-1?-1:1});
+            (world.sceneSounds ??= new Set()).add('treeFall');
+            if (unit.p >= WIDTH) sandbox.dirty(world,unit.p-WIDTH);
           }
           sandbox.dirty(world,unit.p);
           if (borderResources[task.kind]) (camp.workingGround ??= {})[unit.p] = { day: dayOf(world), kind: task.kind, unit: unit.id };
@@ -2766,7 +3596,8 @@
         kingdoms.gainXP(world,unit,crop?4:2);
         unit.skilledWork++;
         if (unit.skilledWork % 8 === 0) unit.attrs[4] = Math.min(unit.card.caps[4], unit.attrs[4] + 0.15);
-        const amount = taken * boost;
+        const timber = 3.5 + unit.attrs[4] * .09 + (has(unit,'巧手') ? .25 : 0);
+        const amount = wood ? Math.min(4.5,timber) : taken * boost;
         if (task.helper && handOffWood(world,unit,camp,amount)) {
           setTask(world,unit,null);
           return;
@@ -2951,10 +3782,12 @@
     unit.renown = Math.min(cap, unit.renown + value * (has(unit,'千古一帝') ? 1.5 : 1) * (temper(unit,'勤勉') ? 1.08 : 1));
   }
 
-  function birthRarity(world, a, b) {
+  function birthRarity(world, a, b, hasLineage = false) {
     const weight = rarityFor(world);
-    weight[3] = weight[4] = 0;
-    const total = a + b;
+    const total = Math.max(0, (a ?? 0) + (b ?? 0));
+    // Ultra-rare natural SSR prodigy: 0.05% base up to 0.30% cap (5~30 / 10000); UR stays strictly 0%.
+    weight[3] = Math.min(30, 5 + total * 2.5 + (hasLineage ? 5 : 0));
+    weight[4] = 0;
     weight[2] *= Math.min(0.96, 0.37 + total * 0.065);
     const commons = 10000 - weight.slice(2).reduce((sum, value) => sum + value, 0);
     const split = weight[0] / (weight[0] + weight[1]);
@@ -3007,10 +3840,13 @@
       if (world.pairs.length <= 5) log(world, '家族', `${mother.card.name}和${father.card.name}结为伴侣。`, camp.p, mother.id);
     }
     if (kingdoms.besieged(world,camp) || beds(world, camp) <= people.length || camp.store.food < need * 1.25) return;
+    const children = people.filter(unit => ageOf(world, unit) < 18).length;
+    if (children >= 3 && people.length > 0 && children / people.length >= .35) return;
+    const birthGap = Math.round(YEAR * 1.35);
     let ready=readyFamilies.get(world);
     if (ready?.day!==day) {
       ready={day,camps:new Map()};
-      for (const pair of world.pairs) if (pair.count<7 && day-pair.last>=YEAR && day-pair.bonded>=2) {
+      for (const pair of world.pairs) if (pair.count<6 && day-pair.last>=birthGap && day-pair.bonded>=2) {
         const mother=personAt(world,pair.mother);
         if (!mother?.alive) continue;
         const list=ready.camps.get(mother.camp);
@@ -3023,13 +3859,15 @@
     if (!couples) return;
     const present = new Map(eligible.map(unit => [unit.id,unit]));
     const established=camp.stableDays>=30 && hallTier(camp)>=2;
-    const familyLimit=established ? (camp.stableDays>=120 && people.length>=20 && camp.store.food>=need*5?7:6) : 5;
+    const familyLimit=established ? (camp.stableDays>=120 && people.length>=20 && camp.store.food>=need*5?6:5) : 4;
     for (const pair of couples) {
-      if (pair.count >= familyLimit || day-pair.last<YEAR) continue;
+      if (pair.count >= familyLimit || day-pair.last<birthGap) continue;
       const mother = present.get(pair.mother), father = present.get(pair.father);
       if (!mother || !father || mother.spouse !== father.id || !mother.home || !father.home) continue;
-      if (random(world) > 0.47) continue;
-      const card = makeCard(world, rollTier(world, birthRarity(world, mother.card.tier, father.card.tier)));
+      if (random(world) > 0.42) continue;
+      const hasLineage = Boolean(mother.lineage || father.lineage || mother.legend || father.legend);
+      const parentTierSum = (mother.card.tier ?? 0) + (father.card.tier ?? 0);
+      const card = makeCard(world, rollTier(world, birthRarity(world, mother.card.tier, father.card.tier, hasLineage)), { parentTierSum, hasLineage });
       const child = makeUnit(world, card, mother.home, [mother.id, father.id], camp.id);
       inheritLineage(world,camp,child,[mother,father]);
       kingdoms.inheritClan(world,camp,child,[mother,father]);
@@ -3040,7 +3878,10 @@
       world.milestones.births++;
       assignHomes(world, camp, members(world, camp));
       const lineage = child.lineage ? `传承了${child.lineage.name}的「${BLOODLINES[child.lineage.trait].name}」。` : '';
-      log(world, '出生', `${card.name}出生在${camp.name}，父母是${mother.card.name}和${father.card.name}。${lineage}`, child.p, child.id);
+      const prodigyTag = card.naturalProdigy ? '【天生SSR奇才】' : card.rareAwakened ? '【异禀觉醒】' : card.sixGifted ? '【六维全优】' : '';
+      if (prodigyTag) child.favorite = true;
+      log(world, '出生', `${prodigyTag}${card.name}出生在${camp.name}，父母是${mother.card.name}和${father.card.name}。${lineage}`, child.p, child.id);
+      achOnBirth(world, child);
       return;
     }
   }
@@ -3301,14 +4142,19 @@
     log(world,'部落升级',`${camp.name}部落自行升到 ${tribe.level} 级。`,camp.p,camp.leader);
     if ((tribe.rewardedLevel ?? tribe.level - 1) < tribe.level) {
       tribe.rewardedLevel = tribe.level;
-      const reward = 2 * tribe.level;
-      world.tickets += reward;
-      log(world,'里程碑奖励',`${camp.name}升到部落 ${tribe.level} 级，获得 ${reward} 抽。`,camp.p,camp.leader);
+      const rewardCoins = 2 * tribe.level * ECONOMY.COIN_COST;
+      const rewardJade = tribe.level === 2 ? 15 : tribe.level === 4 ? 20 : tribe.level === 6 ? 30 : 0;
+      grantCurrency(world, { coins: rewardCoins, jade: rewardJade }, `${camp.name}升到部落 ${tribe.level} 级`, camp.p, camp.leader);
     }
     if (tribe.level === 2 && !world.ironRevealed) {
       hideCoveredDeposits(world);
       world.ironRevealed = true;
       log(world,'世界进化','首个二级部落出现，世界铁矿已显露。',camp.p);
+    }
+    const aState = loadAchState();
+    if (tribe.level > aState.stats.maxTribeLevel) {
+      aState.stats.maxTribeLevel = tribe.level;
+      if (!evaluateAchievements()) saveAchState();
     }
   }
 
@@ -3684,7 +4530,13 @@
     const ages = treeGrowthAge(world.map);
     let builtTiles = null;
     for (let p = 0; p < stock.length; p++) {
-      const stage = stages[p];
+      let stage = stages[p];
+      if (!stage && tiles[p]===T.forest && resource[p]===RESOURCE.wood && stock[p]===0 &&
+          !road[p] && !fire?.[p] && !burnt?.[p] && !treeAltarContains(world,p)){
+        stage=stages[p]=1;
+        ages[p]=0;
+        sandbox.dirty(world,p);
+      }
       if (stage > 0) {
         if (tiles[p] !== T.forest || road[p] || fire?.[p] || burnt?.[p]) {
           stages[p] = 0; ages[p] = 0;
@@ -3716,7 +4568,7 @@
           if (age >= matureNeed) {
             stages[p] = 0; ages[p] = 0;
             const before = stock[p];
-            stock[p] = Math.max(before, Math.min(capacity[p] || 10, Math.max(4, (capacity[p] || 10) * 0.65)));
+            stock[p] = capacity[p];
             sandbox.dirty(world, p);
             if (p >= WIDTH) sandbox.dirty(world, p - WIDTH);
             if (onRecovered && before < .65 && stock[p] >= .65) onRecovered(p);
@@ -3725,10 +4577,9 @@
         continue;
       }
       const kind = resource[p];
-      if (kind !== RESOURCE.food && kind !== RESOURCE.wood || stock[p]>=capacity[p] || fire?.[p] || burnt?.[p]) continue;
-      if (kind===RESOURCE.wood && treeAltarContains(world,p)) continue;
+      if (kind !== RESOURCE.food || stock[p]>=capacity[p] || fire?.[p] || burnt?.[p]) continue;
       const before = stock[p];
-      stock[p] = Math.min(capacity[p], before + (kind === RESOURCE.food ? 1.15 : 0.42));
+      stock[p] = Math.min(capacity[p], before + 1.45);
       if(stock[p]!==before)sandbox.dirty(world,p);
       if (onRecovered && before < .65 && stock[p] >= .65) onRecovered(p);
     }
@@ -3737,7 +4588,7 @@
   const isFarmCenter = b => b.type==='windmill' || b.type==='granary';
 
   function growFields(world, camp, people) {
-    const millGrowth = people.length>=40 ? 4.9 : 4.2;
+    const millGrowth = people.length>=40 ? 5.3 : 4.9;
     const irrigation = people.some(unit => !unit.trip && !unit.guard && ageOf(world,unit) >= 18 && has(unit,'渠田传习'));
     const centers=camp.buildings.filter(isFarmCenter);
     for (const building of camp.buildings) if (building.type === 'field') {
@@ -3895,6 +4746,11 @@
     unit.diedDay = dayOf(world);
     const wasLeader = campAt(world,unit.camp)?.leader === unit.id;
     unit.alive = false;
+    const deadKey = historicalKeyOf(unit.card);
+    if (deadKey) {
+      const econ = ensureEconomy(world);
+      econ.reincarnations[deadKey] = Math.max(econ.reincarnations[deadKey] ?? 0, unit.card.reincarnation ?? 1);
+    }
     membersChanged(world);
     unit.insideBuilding=null;
     unit.hp = 0;
@@ -3916,6 +4772,11 @@
     if (killer?.alive && killer.id && killer !== unit) {
       killer.kills = (killer.kills ?? 0) + 1;
       if (killer.gear.weapon) killer.gear.weapon.kills++;
+      const aState = loadAchState();
+      if (killer.kills > aState.stats.maxKills) {
+        aState.stats.maxKills = killer.kills;
+        if (!evaluateAchievements()) saveAchState();
+      }
       K.gainXP(world,killer,25+(unit.level??1)*6+(wasLeader || unit.legend?30:0));
     }
     K.onDeath(world,unit,killer);
@@ -4637,7 +5498,11 @@
     tree.open = false;
     tree.nextAt = world.tick + FRUIT_REST * DAY;
     log(world,'黄金果',sideName(world,winner) + '赢得第 ' + tree.round + ' 轮黄金果。',tree.p);
+    grantCurrency(world, { jade: 20 }, `第 ${tree.round} 轮黄金果归属`, tree.p);
     if (world.level < 6) world.level = 6;
+    const aState = loadAchState();
+    aState.stats.fruitsWon++;
+    if (!evaluateAchievements()) saveAchState();
 
   }
 
@@ -4653,8 +5518,10 @@
       for (const p of treeGround(site.p,3)) clearForestTile(world,p);
       living.repairRoads(world,treeAltarTiles(world));
       openTreeRound(world,seats);
+      (world.sceneSounds ??= new Set()).add('treeContest');
     } else if (!tree.open && world.tick >= tree.nextAt) {
       openTreeRound(world,activeSeats(world));
+      if(world.tree.open)(world.sceneSounds ??= new Set()).add('treeContest');
     }
 
     const current = world.tree;
@@ -4839,20 +5706,20 @@
     }
   }
 
-  function treeReport(world) {
+  function treeReport(world, historyLimit=5) {
     const tree = world.tree;
     if (!tree) return null;
     return { p: tree.p, zone: tree.zone, round: tree.round, open: tree.open, owner: sideName(world,tree.owner),
       occupied: tree.since == null ? 0 : (world.tick - tree.since) / DAY, required: CLAIM_DAYS,
       next: Math.max(0,Math.ceil((tree.nextAt - world.tick) / DAY)),
       presence: Object.entries(tree.present).map(([side,count]) => ({ name: sideName(world,side), count })),
-      fruits: world.fruits.slice(-5).reverse().map(fruit => {
+      fruits: world.fruits.slice(-historyLimit).reverse().map(fruit => {
         const stored = fruit.warehouse != null && world.tribes[fruit.recipient]?.seat === fruit.warehouse;
         const status = fruit.used ? tribeName(world,fruit.used) + '已使用' :
           fruit.recipient != null ? tribeName(world,fruit.recipient) + (stored ? ' · 已入仓' : fruit.carrier ? ' · 运输中' : ' · 待交付') :
           fruit.raid ? '盟内争夺 · ' + tribeName(world,fruit.raid.claimant) :
           fruit.disputed ? '联盟议事僵持' : '等待联盟分配';
-        return { round: fruit.round, p: fruit.p, winner: sideName(world,fruit.winner), status };
+        return { round: fruit.round, p: fruit.p, winner: sideName(world,fruit.winner), status, carrier: fruit.carrier };
       }) };
   }
 
@@ -4862,24 +5729,21 @@
     const highest = kingdoms.reduce((value,seat) => Math.max(value,seat.tribe.level),1);
     world.level = Math.min(12,Math.max(world.level,highest,1 + Math.floor(alive.length / 16)));
     const discovery = world.discoveries;
-    const grant = (count,text,at=null,unit=null) => {
-      world.tickets += count;
-      log(world,'里程碑奖励',text + '，获得 ' + count + ' 抽。',at,unit);
-    };
     for (const { id,camp } of kingdoms) if (!discovery.kingdoms.includes(id)) {
       discovery.kingdoms.push(id);
       log(world,'建国',camp.name + '建立王国。',camp.p,camp.leader);
-      grant(5,camp.name + '建国',camp.p,camp.leader);
+      grantCurrency(world, { coins: 500, jade: 10 }, camp.name + '建国', camp.p, camp.leader);
     }
     const bands = Math.floor(alive.length / 20);
     if (bands > discovery.population) {
-      grant((bands-discovery.population)*5,'全图人口达到 ' + bands*20 + ' 人');
+      grantCurrency(world, { coins: (bands - discovery.population) * 500 }, '全图人口达到 ' + bands * 20 + ' 人');
       discovery.population = bands;
     }
     for (const unit of alive) if (unit.generation > discovery.generation) {
       discovery.generation = unit.generation;
-      grant(3,'诞生第 ' + discovery.generation + ' 代',unit.p,unit.id);
+      grantCurrency(world, { coins: 300 }, '诞生第 ' + discovery.generation + ' 代', unit.p, unit.id);
     }
+    achOnWorldSync(world);
   }
 
   function reportCamp(world, id) { return campAt(world, id); }
@@ -4898,6 +5762,7 @@
       world.tick++;
       workBudgets.set(world,{tick:world.tick,camps:new Map()});
       ensureMembersCache(world);
+      world.sceneSounds?.clear();
       const newDay=world.tick%DAY===0;
       if(newDay)world.dayWorkStagger=aliveUnits(world).length>=100;
       const stagger=world.dayWorkStagger;
@@ -5033,7 +5898,7 @@
   }
 
   function serialize(world) {
-    const { map, memberRevision, felledTrees, ...state } = world;
+    const { map, memberRevision, felledTrees, wildlifeEffects, sceneSounds, ...state } = world;
     const building = item => ({...item,tier:item.tier ?? 1,ruin:false});
     state.camps=state.camps.map(camp=>({...camp,buildings:camp.buildings.map(building),
       project:camp.project?building(camp.project):null}));
@@ -5051,7 +5916,8 @@
         return Math.fround(short)===value?short:value;
       }),
       road:packLayer(map.road),fire:map.fire ? packLayer(map.fire) : null, burnt:map.burnt ? packLayer(map.burnt) : null,
-      treeStage:map.treeStage ? packLayer(map.treeStage) : null
+      treeStage:map.treeStage ? packLayer(map.treeStage) : null,
+      treeAge:treeGrowthByMap.has(map) ? packLayer(treeGrowthAge(map)) : null
     } });
   }
 
@@ -5084,11 +5950,14 @@
   }
 
   function restore(json) {
-    initSystems();
+    kingdoms??=root.ShanheKingdoms;
+    sandbox??=root.ShanheSandbox;
+    living??=root.ShanheLiving;
+    conflict??=root.ShanheWorldConflict;
     const { version,width,height,state,map:stored } = JSON.parse(json);
     const size = WIDTH * HEIGHT;
     if (version>=12 && stored && typeof stored==='object') {
-      for (const key of ['tiles','resource','capacity','stock','road','fire','burnt','treeStage']) {
+      for (const key of ['tiles','resource','capacity','stock','road','fire','burnt','treeStage','treeAge']) {
         stored[key]=unpackLayer(stored[key],size);
       }
       if (Array.isArray(state?.events) && Array.isArray(state.history)) {
@@ -5127,7 +5996,7 @@
         !array(stored?.tiles,T.hill) || !array(stored.resource,RESOURCE.gold) || !array(stored.capacity,255) || !array(stored.stock,255) ||
         !array(stored.road,2) || stored.road.some(n=>!Number.isInteger(n)) ||
         stored.fire && !array(stored.fire,255) || stored.burnt && !array(stored.burnt,255) ||
-        stored.treeStage && !array(stored.treeStage,2)) throw Error('存档版本或结构不匹配');
+        stored.treeStage && !array(stored.treeStage,2) || stored.treeAge && !array(stored.treeAge,255)) throw Error('存档版本或结构不匹配');
     const map = makeMap(state.seed,state.scenario);
     map.tiles.set(stored.tiles); map.resource.set(stored.resource); map.capacity.set(stored.capacity); map.stock.set(stored.stock);
     for(let p=0;p<size;p++)if(isWalkable(map,p)&&!isWater(map.tiles[p]))map.road[p]=stored.road[p];
@@ -5136,8 +6005,14 @@
     if (stored.fire) map.fire = Uint8Array.from(stored.fire);
     if (stored.burnt) map.burnt = Uint8Array.from(stored.burnt);
     if (stored.treeStage) map.treeStage.set(stored.treeStage);
+    if (stored.treeAge) treeGrowthAge(map).set(stored.treeAge);
+    for(let p=0;p<size;p++)if(map.tiles[p]===T.forest && map.resource[p]===RESOURCE.wood &&
+        map.stock[p]===0 && !map.treeStage[p])map.treeStage[p]=1;
     const world = { ...create(state.seed,state.scenario,map), ...state, map, felledTrees:[],
       laws:Object.fromEntries(Object.entries(DEFAULT_LAWS).map(([key,value])=>[key, typeof state.laws?.[key] === 'boolean' ? state.laws[key] : value])) };
+    if (!state.economy) delete world.economy;
+    ensureEconomy(world);
+    for(const animal of world.animals)living.normalizeAnimal(world,animal);
     membersChanged(world);
     for (const boat of world.boats) kingdoms.normalizeBoat(boat,campAt(world,boat.camp));
     if(version===10){
@@ -5234,7 +6109,10 @@
     support, describe, rarityFor, birthRarity, serialize, restore, foodRange, tribeOf, leaderOf, upgradeChecks, industryHint, settlementHint, openPack,
     treeReport, treeContains, treeAltarContains, treeAltarTiles, diplomacyReport, routeReport, frontierReport, surveyReport, personWork, fordReport, fordLandings, cardOdds, cardRank, cardHistory, isWater, DEFAULT_LAWS,
     validCardTemplate, createDefaultCardCatalog, cardCatalog, commandAttack, stopAttack, workNeeds, provokeWar, BLOODLINES,
-    throwLife, jobs, pruneDeadUnits, damageBoat, settlementSim: { landRoute, traversalRevision, membersChanged, moveMember, setTask, uniqueName, safeWalk, residentTerrain, residentTrail, hallTier, moodEvent, interrupt, flee, escapeFire, exitBuilding, routes, order, gatherSpot, woodLesson, buildingPlot, reachableIron, farmArea, makeCamp, makeUnit, taskTick, buildEffort, renewStocks, cancelExpansion, growFields, feedCamp, releaseBuilder, log, random, inheritLineage, neighbors, killUnit, pruneDeadUnits, returnGuard, resumeTaskAfterFight, updateWorldDevelopment, canTravel, viableFrontier, frontierSite, withdrawBlocked, rockFreeThrow, updateProject, spreadTarget, ringSlot, militaryCenter, orderAtCamp, hasHome, clearTreeStage, clearForestTile, clearCampForest, inCampClearing, hasAdjacentWood, plantForestWood } };
+    ECONOMY, ensureEconomy, grantCurrency, spendCurrency, historicalState, pullGacha, gachaRates,
+    ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, RARE_AWAKEN_SKILLS, getAchievements, claimAchievement, claimAllAchievements,
+    syncAchievements: achOnWorldSync, drainAchievementNotices, resetAchievements, setAchievementStorage,
+    throwLife, jobs, pruneDeadUnits, damageBoat, settlementSim: { recipe, gainRenown, landRoute, traversalRevision, membersChanged, moveMember, setTask, uniqueName, safeWalk, residentTerrain, residentTrail, beginFrameBatch, hallTier, moodEvent, interrupt, flee, escapeFire, exitBuilding, routes, order, gatherSpot, woodLesson, buildingPlot, reachableIron, farmArea, makeCamp, makeCard, makeUnit, taskTick, buildEffort, renewStocks, cancelExpansion, growFields, feedCamp, releaseBuilder, log, random, inheritLineage, neighbors, killUnit, pruneDeadUnits, returnGuard, resumeTaskAfterFight, updateWorldDevelopment, canTravel, viableFrontier, frontierSite, withdrawBlocked, rockFreeThrow, updateProject, spreadTarget, ringSlot, militaryCenter, orderAtCamp, hasHome, clearTreeStage, clearForestTile, clearCampForest, inCampClearing, hasAdjacentWood, plantForestWood } };
 
   if (typeof module !== 'undefined' && module.exports) {
     require('./combat-sim.js');

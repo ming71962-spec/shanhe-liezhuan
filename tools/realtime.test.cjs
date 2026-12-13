@@ -32,7 +32,8 @@ test('历史样卡仍只出现一次，计入 SR 总概率并保留文明效果'
   assert.ok(historical.every(card=>S.cardHistory(card)?.source.startsWith('https://')));
   assert.equal(S.cardOdds(world).plus,0);
   assert.equal(S.cardOdds(world).sr,before.sr+before.plus);
-  assert.deepEqual(S.birthRarity(world,4,4).slice(3),[0,0]);
+  const birthOdds=S.birthRarity(world,4,4);
+  assert.ok(birthOdds[3]>0 && birthOdds[3]<=30 && birthOdds[4]===0);
   const camp=world.camps[0],house=camp.buildings.find(item=>item.type==='house'),field=camp.buildings.find(item=>item.type==='field');
   const control=S.restore(S.serialize(world)), controlCamp=control.camps[0], controlField=controlCamp.buildings.find(item=>item.p===field.p);
   const beds=S.houseCapacity(world,camp,house);

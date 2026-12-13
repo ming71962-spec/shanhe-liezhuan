@@ -15,7 +15,30 @@
   const preyKinds=new Set(['deer','sheep','rabbit']);
   const prey=a=>preyKinds.has(a.kind);
   const caps={ deer:24,sheep:22,rabbit:24,wolf:14 };
-  const life={ deer:32,sheep:26,rabbit:14,wolf:58 };
+  const species={
+    deer:{name:'鹿',maxHp:32,attack:0,speed:'快',pace:3},
+    sheep:{name:'羊',maxHp:26,attack:0,speed:'一般',pace:4},
+    rabbit:{name:'兔',maxHp:14,attack:0,speed:'很快',pace:2},
+    wolf:{name:'野狼',maxHp:68,attack:11,speed:'很快',pace:3}
+  };
+  const animalProfile=(world,a)=>a.kind!=='wolf'?species[a.kind]:{
+    ...species.wolf, maxHp:58+Math.floor(S.hash(world.seed+a.id*1979)*11),
+    attack:8+Math.floor(S.hash(world.seed+a.id*3911)*4),
+    sight:8+Math.floor(S.hash(world.seed+a.id*6389)*3)
+  };
+  const states=['graze','roam','flee','hunt','raid'];
+  function normalizeAnimal(world,a){
+    const profile=animalProfile(world,a);
+    if(a.maxHp==null){
+      if(a.kind==='wolf')a.hp=Math.min(profile.maxHp,a.hp*profile.maxHp/58);
+      a.maxHp=profile.maxHp;
+    }
+    a.attack ??= profile.attack;
+    a.state ??= a.kind==='wolf'?'roam':'graze';
+    a.hitAt ??= Number.isInteger(a.hit)&&a.hit>=0&&a.hit<=world.tick?a.hit:null;
+    a.facing ??= a.id%2?1:-1;
+    a.fedUntil ??= 0;
+  }
   const speciesSalt={ deer:0,sheep:14107,rabbit:22811,wolf:31799 };
   const kingPeaceTasks=new Set(['gather','haul','farm','build','assistBuild','pickup','repair','craft','forge','forgeHaul','equip','returnTool','helpWood','hunt','fish']);
   const roll=(world,a,salt)=>S.hash(world.seed+a.id*1979+world.tick*379+salt*1031);
@@ -114,7 +137,10 @@
     herd??=world.nextAnimal;
     for(let i=0;i<Math.min(count,available);i++){
       const tile=ring[i%ring.length],id=world.nextAnimal++;
-      const animal={id,kind,p:tile,previous:tile,herd,hp:life[kind],food:kind==='wolf'?24:0,ready:0,born:world.tick};
+      const {maxHp}=animalProfile(world,{id,kind});
+      const animal={id,kind,p:tile,previous:tile,herd,hp:maxHp,maxHp,
+        food:kind==='wolf'?24:0,ready:0,born:world.tick};
+      normalizeAnimal(world,animal);
       world.animals.push(animal);animals.push(animal);
     }
     return animals;
@@ -159,9 +185,141 @@
     return options[0]??from;
   }
 
-  function preyKilled(world,deer,hunter){
-    deer.hp=0;deer.fell=world.tick;
-    hunter.food=Math.min(80,hunter.food+36);
+  const wildlifeWeapons={长剑:'sword',战刀:'sword',长枪:'spear',长戈:'spear',重斧:'hammer'};
+  const huntWeapon=unit=>{
+    const kind=unit.gear?.weapon?.kind;
+    return wildlifeWeapons[kind] ?? kind ?? root.ShanheCombat?.combatProfile(unit.card).weapon;
+  };
+  const alarmAt=new WeakMap();
+  function wildlifeEffect(world,type,from,to,source=null,target=null){
+    (world.wildlifeEffects ??= []).push({type,from,to,at:world.tick,source,target});
+  }
+
+  function hitAnimal(world,a,damage,from){
+    a.hp=Math.max(0,a.hp-damage);
+    a.hit=a.hitAt=world.tick;
+    a.threat=from;
+    if(!a.hp)a.fell=world.tick;
+  }
+
+  function huntStrike(world,unit,a,home){
+    const bow=huntWeapon(unit)==='bow' && S.distance(unit.p,a.p)>=3;
+    wildlifeEffect(world,bow?'arrow':'slash',unit.p,a.p,unit.id,a.id);
+    hitAnimal(world,a,10+unit.attrs[0]*2,unit.p);
+    unit.huntReady=world.tick+(bow?5:4);
+    if(a.hp)return;
+    (world.sceneSounds ??= new Set()).add('huntKill');
+    if(a.kind==='wolf'){
+      W.gainRenown(unit,2);
+      K.gainXP(world,unit,5);
+    }
+    if(unit.cargo || !home)return;
+    const store=home.storeAt ?? home.p;
+    if(!W.order(world,unit,'haul',store))return;
+    unit.cargo=a.kind==='wolf'?10:a.kind==='rabbit'?4:a.kind==='sheep'?6:7;
+    unit.cargoKind=R.food;
+    unit.foodKind='meat';
+  }
+
+  function fleeAnimal(world,a,from){
+    const steps=EDGE(a.p).filter(p=>dryHunt(world.map,p));
+    const away=steps.sort((x,y)=>S.distance(y,from)-S.distance(x,from))[0];
+    if(away!=null)a.p=away;
+  }
+
+  function pursueAnimal(world,a,target){
+    const from=a.p, next=stepToward(world,from,target.p);
+    if(S.distance(next,target.p)<S.distance(from,target.p)){a.p=next;return;}
+    const route=W.routes(world.map,from,11,target.p,dryHunt);
+    if(route.steps[target.p]<1)return;
+    let at=target.p;
+    while(route.previous[at]!==from)at=route.previous[at];
+    a.p=at;
+  }
+
+  function wolfTick(world,a,deer,wolves,eligible,available,handled,town){
+    a.state='roam';
+    if(world.laws.peacefulMonsters || world.tick<a.fedUntil){
+      if((world.tick+a.id)%3===0)wander(world,a,town);
+      return;
+    }
+    const profile=animalProfile(world,a);
+    const meal=nearest(deer,a.p,profile.sight,d=>d.hp>0);
+    const pack=wolves.filter(w=>w!==a&&w.hp>0&&w.herd===a.herd&&S.distance(a.p,w.p)<=5).length+1;
+    const nearby=eligible.filter(u=>u.alive&&S.distance(u.p,a.p)<=profile.sight);
+    const armed=u=>Boolean(u.militia || u.guard);
+    const soldiers=nearby.filter(armed);
+    const night=world.tick%S.DAY>=6;
+    const intruder=nearest(nearby,a.p,profile.sight,u=>{
+      if(!available(u)||u.insideBuilding!=null)return false;
+      const neighbors=nearby.filter(other=>other!==u&&other.camp===u.camp&&S.distance(other.p,u.p)<=2.5).length;
+      const protection=soldiers.filter(other=>other!==u&&S.distance(other.p,u.p)<=4).length;
+      return neighbors===0 && protection===0 ||
+        pack>=2 && !armed(u) && neighbors<pack && protection<2 && (night || a.food<18 || !meal);
+    });
+    const intruderDistance=intruder ? S.distance(a.p,intruder.p) : Infinity;
+    const opportunity=meal && intruder && intruderDistance<S.distance(a.p,meal.p) &&
+      intruderDistance<=2 && (night || a.food<12);
+    let target=opportunity ? intruder : meal ?? intruder;
+    const raid=target && target!==meal;
+    if(raid){
+      const camp=S.reportCamp(world,target.camp);
+      const alert=camp && alarmAt.get(camp);
+      if((alert!=null && world.tick-alert<12) || S.distance(a.p,target.p)<=3){
+        if(camp && (alert==null || world.tick-alert>=12)){
+          alarmAt.set(camp,world.tick);
+          W.log(world,'野狼','附近有野狼袭击，'+camp.name+'的居民正在避险。',a.p,target.id);
+        }
+        const guard=nearest(soldiers,a.p,7,u=>u.camp===target.camp&&available(u)&&u.hp>=u.maxHp*.35&&
+          !['fruit','flee'].includes(u.task?.type));
+        if(guard){
+          if(guard.insideBuilding!=null)W.interrupt(world,guard);
+          const distance=S.distance(guard.p,a.p);
+          const inRange=distance<=1 || huntWeapon(guard)==='bow' && distance>=3 && distance<=5;
+          if(inRange && !(guard.huntReady>world.tick))huntStrike(world,guard,a,camp);
+          else if(!inRange){
+            const from=guard.p;
+            guard.p=stepToward(world,from,a.p);
+            if(guard.p!==from)W.resumeTaskAfterFight(world,guard,from);
+          }
+          handled.add(guard.id);
+          if(!a.hp)return;
+          target=guard;
+        }
+        for(const resident of nearby)if(resident!==target&&!armed(resident)&&resident.camp===camp?.id&&
+          S.distance(resident.p,a.p)<=4&&available(resident))W.flee(world,resident,a.p);
+      }
+    }
+    if(target){
+      a.state=raid?'raid':'hunt';
+      const from=a.p;
+      if(S.distance(a.p,target.p)>1)pursueAnimal(world,a,target);
+      if(S.distance(a.p,target.p)>1 && (world.tick+a.id)%3===0)pursueAnimal(world,a,target);
+      if(S.distance(a.p,target.p)<=1 && a.ready<=world.tick){
+        a.ready=world.tick+4;
+        a.threat=target.p;
+        wildlifeEffect(world,raid?'biteHuman':'bite',from,target.p,a.id,target.id);
+        (world.sceneSounds ??= new Set()).add('wolfBite');
+        if(!raid){
+          hitAnimal(world,target,a.attack,a.p);
+          if(!target.hp){
+            a.hp=Math.min(a.maxHp,a.hp+12);
+            a.food=Math.min(80,a.food+36);
+            a.fedUntil=world.tick+S.DAY*2;
+          }
+        }else{
+          target.hp=Math.max(0,target.hp-a.attack);
+          target.lifeEmote={kind:'wound',at:world.tick};
+          if(!target.hp)W.killUnit(world,target,'阵亡','遭野狼袭击身亡。');
+          else if(!armed(target))W.flee(world,target,a.p);
+        }
+      }
+    }else if((world.tick+a.id)%3===0)wander(world,a,town);
+    if(world.tick%S.DAY===0){
+      a.food=Math.max(0,a.food-1);
+      if(!a.food)a.hp=Math.max(0,a.hp-3);
+      if(!a.hp)a.fell=world.tick;
+    }
   }
 
   function livingTick(world, fighters){
@@ -173,18 +331,13 @@
         if(ruler?.alive && ruler.task && kingPeaceTasks.has(ruler.task.type)) W.interrupt(world,ruler);
       }
     }
-    if(!world.animals.length){
-      if(world.laws.animalSpawn && world.tick%(S.DAY*8)===0)breed(world);
-      return;
-    }
+    if(world.wildlifeEffects?.length)world.wildlifeEffects=world.wildlifeEffects.filter(e=>world.tick-e.at<2);
     const animals=world.animals.filter(a=>a.hp>0),deer=animals.filter(prey),wolves=animals.filter(a=>!prey(a));
     const alive=S.aliveUnits ? S.aliveUnits(world) : world.units.filter(u=>u.alive);
     const eligible=alive.filter(u=>!u.embarked&&ground(world.map,u.p));
-    const hunting=eligible.filter(unit=>!unit.militia &&
-      (unit.task?.type==='hunt' || world.laws.hunger && S.reportCamp(world,unit.camp)?.low) && S.ageOf(world,unit)>=18);
     const handled=new Set();
+    const available=u=>u.alive && !fighters.has(u.id) && !handled.has(u.id) && !u.trip && !u.quarrel && !u.attackTarget;
     for(const a of animals){
-      if(!a.hp)continue;
       a.previous=a.p;
       if(!ground(world.map,a.p)){
         const dry=B.nearestLand(world,a.p);
@@ -192,117 +345,66 @@
         a.p=a.previous=dry;
       }
       if(world.map.fire?.[a.p])a.hp=Math.max(0,a.hp-5);
-      if(!a.hp){a.fell=world.tick;continue;}
-      const town=S.reportCamp(world,world.zoneCamps[B.zoneAt(a.p)]);
-      if(prey(a)){
-        const threat=!world.laws.peacefulMonsters && nearest(wolves,a.p,a.kind==='rabbit'?6:5,w=>w.hp>0);
-        const hunter=nearest(hunting,a.p,2,u=>{
-          if(fighters.has(u.id) || handled.has(u.id) || u.trip || u.guard || u.quarrel || u.attackTarget || u.cargo || u.militia || u.insideBuilding!=null ||
-              u.huntReady>world.tick || S.ageOf(world,u)<18)return false;
-          const home=S.reportCamp(world,u.camp);
-          return home?.formed && home.leader!==u.id && home.project?.worker!==u.id && S.distance(home.p,u.p)<=25 &&
-            (u.task?.type==='hunt' && u.task.animal===a.id || home.low && world.laws.hunger);
-        });
-        if(hunter){
-          a.hp=Math.max(0,a.hp-(10+hunter.attrs[0]*2));a.hit=world.tick;hunter.huntReady=world.tick+4;
-          hunter.lifeEmote={kind:'spark',at:world.tick};
-          if(!a.hp){
-            a.fell=world.tick;
-            const home=S.reportCamp(world,hunter.camp);
-            hunter.cargo=a.kind==='rabbit'?4:a.kind==='sheep'?6:7;hunter.cargoKind=R.food;hunter.foodKind='meat';
-            W.setTask(world,hunter,null);
-            W.order(world,hunter,'haul',home.storeAt ?? home.p);
-          }
-        }
-        if(!a.hp)continue;
-        if(threat || hunter){
-          const avoid=threat??hunter;
-          const steps=EDGE(a.p).filter(p=>ground(world.map,p)&&!world.map.fire?.[p]).sort((x,y)=>S.distance(y,avoid.p)-S.distance(x,avoid.p));
-          a.p=steps[0]??a.p;
-        }else if((world.tick+a.id)%(a.kind==='rabbit'?2:3)===0){
-          const kin=nearest(deer,a.p,16,u=>u!==a&&u.hp>0&&u.kind===a.kind&&u.herd===a.herd);
-          const keep=a.kind==='sheep'?3:4;
-          if(kin && S.distance(a.p,kin.p)>keep)a.p=stepToward(world,a.p,kin.p);
-          else wander(world,a,town);
-        }
-      }else{
-        if(world.laws.peacefulMonsters){
-          if((world.tick+a.id)%4===0)wander(world,a,town);
-          continue;
-        }
-        const home=town ?? world.camps.find(camp=>camp.formed && S.distance(camp.p,a.p)<=14);
-        const defenders=home ? S.members(world,home).filter(u=>!u.embarked && ground(world.map,u.p) &&
-          S.ageOf(world,u)>=18 && u.hp>=u.maxHp*.35 &&
-          !fighters.has(u.id) && !handled.has(u.id) && !u.guard && !u.trip && !u.quarrel && !u.attackTarget &&
-          (u.militia && S.distance(home.p,u.p)<=18 || u.id===home.leader && S.distance(u.p,a.p)<=12 ||
-           S.distance(u.p,a.p)<=10)) : [];
-        let defender=null;
-        for(const guard of defenders){
-          if(guard.insideBuilding!=null)W.interrupt(world,guard);
-          if(S.distance(guard.p,a.p)<=1.5){
-            a.hp=Math.max(0,a.hp-9-guard.attrs[0]*2);a.hit=world.tick;
-            guard.lifeEmote={kind:'spark',at:world.tick};
-          }else{
-            const from=guard.p;
-            guard.p=stepToward(world,from,a.p);
-            if(guard.p!==from)W.resumeTaskAfterFight(world,guard,from);
-          }
-          handled.add(guard.id);
-          if(!defender || S.distance(guard.p,a.p)<S.distance(defender.p,a.p))defender=guard;
-          if(!a.hp)break;
-        }
-        if(!a.hp){a.fell=world.tick;continue;}
-        const civilians=eligible.filter(u=>!fighters.has(u.id) && !handled.has(u.id) && !u.militia &&
-          !u.quarrel && !u.attackTarget && !u.trip && S.distance(u.p,a.p)<=5);
-        for(const resident of civilians){
-          if(S.ageOf(world,resident)<18 || resident.hp<resident.maxHp*.35 || !home) W.flee(world,resident,a.p);
-        }
-        const meal=nearest(deer,a.p,7,d=>d.hp>0), loner=!defender && nearest(civilians,a.p,4,u=>
-          home || eligible.every(other=>other===u || S.distance(other.p,u.p)>=2.3));
-        const target=defender??meal??loner;
-        if(target && S.distance(a.p,target.p)<=1.45 && a.ready<=world.tick){
-          a.ready=world.tick+4;
-          if(target===meal){
-            meal.hp=Math.max(0,meal.hp-15);meal.hit=world.tick;
-            if(!meal.hp)preyKilled(world,meal,a);
-          }else{
-            if(target!==defender && S.ageOf(world,target)>=18 && target.hp>=target.maxHp*.35){
-              a.hp=Math.max(0,a.hp-5-target.attrs[0]);a.hit=world.tick;
-              if(!a.hp){a.fell=world.tick;continue;}
-            }
-            target.hp=Math.max(0,target.hp-(target===defender?5:9));
-            target.lifeEmote={kind:'wound',at:world.tick};
-            if(!target.hp)W.killUnit(world,target,'阵亡','遭野狼袭击身亡。');
-          }
-        }else if(target && !defender && S.distance(a.p,target.p)>1.45)a.p=stepToward(world,a.p,target.p);
-        else if(!target && (world.tick+a.id)%4===0)wander(world,a,town);
-        if(world.tick%S.DAY===0){
-          a.food=Math.max(0,a.food-1);
-          if(!a.food)a.hp=Math.max(0,a.hp-3);
-          if(!a.hp)a.fell=world.tick;
-        }
+      if(!a.hp)a.fell=world.tick;
+    }
+    const hunting=eligible.filter(u=>!u.militia && !u.guard && !u.cargo && u.insideBuilding==null &&
+      S.ageOf(world,u)>=18 && (u.task?.type==='hunt' || world.laws.hunger && S.reportCamp(world,u.camp)?.low));
+    for(const a of deer){
+      if(!a.hp)continue;
+      const hunter=nearest(hunting,a.p,5,u=>{
+        if(!available(u) || u.huntReady>world.tick)return false;
+        const home=S.reportCamp(world,u.camp),dist=S.distance(u.p,a.p);
+        return home?.formed && home.leader!==u.id && home.project?.worker!==u.id && S.distance(home.p,u.p)<=25 &&
+          (huntWeapon(u)==='bow'?dist>=3:dist<=1) &&
+          (u.task?.type==='hunt' ? u.task.animal===a.id : u.task?.type!=='flee' && home.low && world.laws.hunger);
+      });
+      if(hunter){
+        huntStrike(world,hunter,a,S.reportCamp(world,hunter.camp));
+        handled.add(hunter.id);
+      }
+      if(!a.hp)continue;
+      const wolf=!world.laws.peacefulMonsters && nearest(wolves,a.p,4,w=>w.hp>0&&w.fedUntil<=world.tick);
+      const threat=wolf?.p ?? (world.tick-a.hitAt<6?a.threat:null);
+      a.state=threat!=null?'flee':'graze';
+      if(threat!=null){
+        if(wolf || (world.tick+a.id)%2===0)fleeAnimal(world,a,threat);
+      }else if((world.tick+a.id)%species[a.kind].pace===0){
+        const kin=nearest(deer,a.p,16,u=>u!==a&&u.hp>0&&u.kind===a.kind&&u.herd===a.herd);
+        const keep=a.kind==='sheep'?3:4;
+        if(kin && S.distance(a.p,kin.p)>keep)a.p=stepToward(world,a.p,kin.p);
+        else wander(world,a,S.reportCamp(world,world.zoneCamps[B.zoneAt(a.p)]));
+        if(a.p!==a.previous)a.state='roam';
       }
     }
-    for(const u of eligible)if(u.task?.type==='hunt' && !u.militia && S.ageOf(world,u)>=18 && S.reportCamp(world,u.camp)?.leader!==u.id &&
-      !handled.has(u.id) && !fighters.has(u.id) && !u.inCombat){
-      const quarry=world.animals.find(a=>a.id===u.task.animal && a.hp>0);
+    for(const a of wolves)if(a.hp)
+      wolfTick(world,a,deer,wolves,eligible,available,handled,S.reportCamp(world,world.zoneCamps[B.zoneAt(a.p)]));
+    for(const a of animals)a.facing=Math.sign(S.xOf(a.p)-S.xOf(a.previous))||a.facing;
+    for(const u of eligible)if(u.task?.type==='hunt' && available(u) && !u.inCombat){
+      const task=u.task, quarry=animals.find(a=>a.id===task.animal && a.hp>0);
       const home=S.reportCamp(world,u.camp);
-      if(!quarry || !home || S.distance(home.p,quarry.p)>27 || S.distance(u.p,quarry.p)>20 || world.tick>=u.task.ends){W.setTask(world,u,null);continue;}
-      handled.add(u.id);
-      if(S.distance(u.p,quarry.p)>1.4){
-        const task=u.task;
-        if (task.cursor>=task.path.length || task.target!==quarry.p && (world.tick+u.id)%4===0) {
-          const route=W.routes(world.map,u.p,24,quarry.p,dryHunt);
-          task.target=quarry.p;task.cursor=0;task.path=[];
-          if(route.steps[quarry.p]>=0){
-            for(let at=quarry.p;at!==u.p;at=route.previous[at])task.path.push(at);
-            task.path.reverse();
-          }
-        }
-        const next=task.path[task.cursor];
-        if(dryHunt(world.map,next)){u.p=next;task.cursor++;}
-        else task.cursor=task.path.length;
+      if(!quarry || !home || S.distance(home.p,quarry.p)>27 || S.distance(u.p,quarry.p)>20 || world.tick>=task.ends){
+        W.setTask(world,u,null);
+        continue;
       }
+      handled.add(u.id);
+      const dist=S.distance(u.p,quarry.p), bow=huntWeapon(u)==='bow';
+      if(bow && dist<3){
+        const back=EDGE(u.p).filter(p=>dryHunt(world.map,p)).sort((a,b)=>S.distance(b,quarry.p)-S.distance(a,quarry.p))[0];
+        if(back!=null && S.distance(back,quarry.p)>dist)u.p=back;
+        continue;
+      }
+      if(dist<=(bow?5:1))continue;
+      if(task.cursor>=task.path.length || task.target!==quarry.p && (world.tick+u.id)%3===0){
+        const route=W.routes(world.map,u.p,24,quarry.p,dryHunt);
+        task.target=quarry.p;task.cursor=0;task.path=[];
+        if(route.steps[quarry.p]>=0){
+          for(let at=quarry.p;at!==u.p;at=route.previous[at])task.path.push(at);
+          task.path.reverse();
+        }
+      }
+      const next=task.path[task.cursor];
+      if(dryHunt(world.map,next)){u.p=next;task.cursor++;}
+      else task.cursor=task.path.length;
     }
     if(world.laws.animalSpawn && world.tick%(S.DAY*8)===0)breed(world);
     if(world.animals.some(a=>a.hp===0 && world.tick-a.fell>=4))
@@ -459,9 +561,15 @@
     return Number.isSafeInteger(state.nextAnimal)&&state.nextAnimal>0&&Array.isArray(state.animals)&&state.animals.length<=120&&
       new Set(state.animals.map(a=>a?.id)).size===state.animals.length&&state.animals.every(a=>
         a&&Object.hasOwn(caps,a.kind)&&Number.isSafeInteger(a.id)&&a.id>0&&a.id<state.nextAnimal&&
-        position(a.p)&&position(a.previous)&&Number.isFinite(a.hp)&&a.hp>=0&&a.hp<=life[a.kind]&&
+        position(a.p)&&position(a.previous)&&Number.isFinite(a.hp)&&a.hp>=0&&a.hp<=(a.maxHp ?? species[a.kind].maxHp)&&
+        (a.maxHp==null || Number.isInteger(a.maxHp) && (a.kind==='wolf'?a.maxHp>=58&&a.maxHp<=68:a.maxHp===species[a.kind].maxHp))&&
+        (a.attack==null || Number.isInteger(a.attack) && (a.kind==='wolf'?a.attack>=8&&a.attack<=11:a.attack===species[a.kind].attack))&&
+        (a.hitAt==null || Number.isInteger(a.hitAt)&&a.hitAt>=0&&a.hitAt<=state.tick)&&
+        (a.state==null || states.includes(a.state))&&(a.facing==null || [-1,1].includes(a.facing))&&
+        (a.fedUntil==null || Number.isSafeInteger(a.fedUntil)&&a.fedUntil>=0)&&
+        (a.threat==null || position(a.threat))&&
         ['food','born','herd','ready'].every(key=>Number.isFinite(a[key])));
   }
 
-  root.ShanheLiving={connect,connectTown,repairRoads,trimRoadEnd,populate,spawn,livingTick,assignHunt,quickStart,canStart,validAnimals};
+  root.ShanheLiving={connect,connectTown,repairRoads,trimRoadEnd,populate,spawn,livingTick,assignHunt,quickStart,canStart,validAnimals,normalizeAnimal,animalProfile,huntWeapon};
 })(globalThis);

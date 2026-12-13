@@ -322,6 +322,30 @@ a:hover{color:#c9f7ee}
 .hand button[aria-pressed=true] small{color:#3c2f14}
 .hand canvas{width:28px;height:28px;image-rendering:pixelated;border-radius:5px;border:1px solid color-mix(in srgb,var(--rank) 55%,transparent)}
 .rank-N{--rank:#b8ccbd}.rank-R{--rank:#7fd3e8}.rank-SR{--rank:#c9a6fc}.rank-SSR{--rank:#f8be62}.rank-UR{--rank:#ff7ea2}
+.wallet-pill b{color:#ffd87c}
+.wallet-jade{border-color:rgba(112,214,180,.35)!important}
+.wallet-jade b{color:#78eac3}
+.book-stage-btn{
+  position:relative;
+  background:linear-gradient(180deg,rgba(178,66,48,.92),rgba(126,37,26,.92));
+  border-color:rgba(243,205,122,.62);color:#fff4d8;font-weight:700;
+}
+.book-stage-btn:hover{filter:brightness(1.08)}
+.book-stage-btn.has-pity::after{
+  content:attr(data-pity-count);
+  position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;
+  border-radius:999px;background:#f7c95c;color:#271707;font-size:.66rem;font-weight:800;
+  display:grid;place-items:center;box-shadow:0 0 8px rgba(247,201,92,.75);
+}
+.hand-filters{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
+.hand-filters button{min-height:26px;padding:.12rem .42rem;font-size:.71rem;border-radius:6px}
+.hand-filters button[aria-pressed=true]{background:rgba(240,202,114,.26);border-color:rgba(240,202,114,.7);color:#fff2cc}
+.hand-empty{color:var(--muted);font-size:.78rem;padding:.35rem .5rem}
+.reinc-tag{
+  display:inline-block;vertical-align:middle;margin-left:.25rem;padding:.05rem .38rem;
+  border-radius:999px;font-size:.66rem;font-weight:700;color:#ffe6c2;
+  background:rgba(166,49,33,.65);border:1px solid rgba(240,180,104,.55);
+}
 
 /* Right Inspector & Modal Dialogs */
 .inspector{

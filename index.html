@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="塑造山河，观察王国与世代在像素沙盘中生长。">
+  <meta name="description" content="在史书中抽取古今名士与众生，再投放于山河像素沙盘，观察王国与世代生长。">
   <title>山河列传</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="history-book.css">
@@ -33,7 +33,13 @@
     <header class="hud">
       <div class="world-status">
         <div class="brand"><span class="seal" aria-hidden="true">山</span><h1>山河列传</h1></div>
-        <div class="world-numbers"><time id="date"></time><span>人口 <b id="population">0</b></span><span>王国 <b id="kingdoms">0</b></span></div>
+        <div class="world-numbers">
+          <time id="date"></time>
+          <span>人口 <b id="population">0</b></span>
+          <span>王国 <b id="kingdoms">0</b></span>
+          <span class="wallet-pill" title="金币：用于抽取基础/断代/地方志卷（100 金币/抽）">金币 <b id="coin-badge">5000</b></span>
+          <span class="wallet-pill wallet-jade" title="古玉：用于抽取古玉秘卷（10 古玉/抽）；名士重复返 50 古玉">古玉 <b id="jade-badge">0</b></span>
+        </div>
       </div>
       <div class="speed-group" aria-label="时间速度">
         <button type="button" data-speed="0" title="暂停"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3" width="3" height="10" rx=".8"/><rect x="9.5" y="3" width="3" height="10" rx=".8"/></svg><span class="sr-only">暂停</span></button>
@@ -41,6 +47,7 @@
         <button type="button" data-speed="6">6×</button><button type="button" data-speed="12">12×</button><button type="button" data-speed="20">20×</button>
       </div>
       <nav class="quick" aria-label="世界快捷功能">
+        <button type="button" id="open-book-hud" class="book-stage-btn" title="进入山河史书抽卡与查阅名士档案"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h4.5a1.5 1.5 0 0 1 1 1.4v8.1a1.2 1.2 0 0 0-1-.5H2.5zM13.5 3.5H9a1.5 1.5 0 0 0-1 1.4v8.1a1.2 1.2 0 0 1 1-.5h4.5z"/></svg>史书抽卡</button>
         <button type="button" id="territory" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5 6 3l4 1.5L14 3v8.5L10 13l-4-1.5L2 13z"/><path d="M6 3v8.5M10 4.5V13"/></svg><span id="territory-label">王国</span></button>
         <button type="button" id="laws"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v11M4.5 13.5h7M3 5.5h10"/><path d="M3 5.5 1.8 9.2a2 2 0 0 0 3.4 0L4 5.5M13 5.5l-1.2 3.7a2 2 0 0 0 3.4 0L14 5.5"/></svg>法则</button>
         <button type="button" id="history"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5h8a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 2 12.5V4a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M5 6h5.5M5 8.8h5.5M5 11.4h3.5"/></svg>编年史</button>
@@ -87,9 +94,21 @@
             <button type="button" data-tab="sky">天命灾祸</button><button type="button" data-tab="cards">人物卡池 <b id="ticket-badge">50</b></button>
           </div>
           <div id="tool-panel" class="tool-panel"></div>
-          <section id="card-panel" class="card-panel" aria-label="抽卡和手牌" hidden>
-            <div class="card-controls"><button type="button" id="open-history-book">史书抽卡</button><button type="button" data-draw="1">抽 1 张</button><button type="button" data-draw="5">抽 5 张</button>
-              <button type="button" data-draw="10">十连抽</button><button type="button" id="odds">概率</button><span id="hand-count"></span></div>
+          <section id="card-panel" class="card-panel" aria-label="手牌与史书" hidden>
+            <div class="card-controls">
+              <button type="button" id="open-history-book" class="book-stage-btn">进入山河史书</button>
+              <div id="hand-filters" class="hand-filters" role="group" aria-label="按品阶筛选手牌">
+                <button type="button" data-rank-filter="ALL" aria-pressed="true">全部</button>
+                <button type="button" data-rank-filter="UR">UR</button>
+                <button type="button" data-rank-filter="SSR">SSR</button>
+                <button type="button" data-rank-filter="SR+">SR+</button>
+                <button type="button" data-rank-filter="SR">SR</button>
+                <button type="button" data-rank-filter="R">R</button>
+                <button type="button" data-rank-filter="N">N</button>
+              </div>
+              <button type="button" id="odds">概率与保底</button>
+              <span id="hand-count"></span>
+            </div>
             <div id="hand" class="hand"></div>
           </section>
         </div>
@@ -102,31 +121,73 @@
     <div id="dialog-body"></div>
   </dialog>
   <noscript>请启用 JavaScript 以打开山河列传。</noscript>
-  <dialog id="history-book" aria-label="山河列传史书" data-sound="assets/history-book/turn.wav">
+  <dialog id="history-book" aria-label="山河列传史书" data-sound="assets/history-book/turn-opt.wav">
     <div class="history-room">
-      <header><h2>山河列传</h2><button type="button" data-book="close">合卷返回地图</button></header>
-      <section data-book="cover">
-        <div class="history-volumes"></div>
-        <p class="history-rules"></p>
-        <button type="button" class="history-cover" data-book="open">翻阅史书</button>
-        <p class="history-message" role="status"></p>
+      <header class="book-topbar">
+        <div class="book-brand">
+          <span class="book-seal" aria-hidden="true">史</span>
+          <div>
+            <h2>山河史书</h2>
+            <p class="book-subtitle">翻阅古今卷册，招募名士与众生入山河</p>
+          </div>
+        </div>
+        <div class="book-wallet" aria-label="当前资产">
+          <span class="book-coin">金币 <b data-book-wallet="coins">5000</b></span>
+          <span class="book-jade">古玉 <b data-book-wallet="jade">0</b></span>
+          <span class="book-hand">手牌 <b data-book-wallet="hand">0</b></span>
+        </div>
+        <button type="button" class="book-enter-world" data-book="close">进入山河大世界</button>
+      </header>
+      <section data-book="cover" class="book-cover-stage">
+        <div class="book-pity-bar" aria-label="保底进度与礼卷"></div>
+        <div class="book-cover-grid">
+          <aside class="history-volumes" aria-label="史书卷册"></aside>
+          <div class="book-tome-pane">
+            <div class="book-tome-head">
+              <h3 class="book-volume-title">基础卷</h3>
+              <span class="book-volume-badge">金币卷</span>
+            </div>
+            <p class="history-rules"></p>
+            <div class="book-count-bar" role="group" aria-label="翻阅张数">
+              <button type="button" data-book-count="1">单抽</button>
+              <button type="button" data-book-count="5">五连</button>
+              <button type="button" data-book-count="10" aria-pressed="true">十连</button>
+            </div>
+            <button type="button" class="history-cover" data-book="open">
+              <span class="book-cover-emblem">山河列传</span>
+              <span class="book-cover-cta">翻阅 10 张</span>
+            </button>
+            <p class="history-message" role="status"></p>
+          </div>
+        </div>
       </section>
-      <section data-book="turn" hidden><div class="history-leaf"></div><button type="button" data-book="skip">跳过翻页</button></section>
-      <section data-book="result" hidden>
+      <section data-book="turn" class="book-turn-stage" hidden>
+        <div class="history-leaf"></div>
+        <button type="button" data-book="skip">跳过翻页</button>
+      </section>
+      <section data-book="result" class="book-result-stage" hidden>
+        <div class="book-summary-grid" aria-label="本次抽卡总览" hidden></div>
         <div class="history-folio">
           <article class="history-paper">
-            <p class="history-volume"></p>
-            <h3 class="history-name" tabindex="-1"></h3>
-            <p class="history-identity"></p>
+            <div class="book-paper-head">
+              <canvas class="book-portrait" width="36" height="36" aria-hidden="true"></canvas>
+              <div class="book-paper-meta">
+                <p class="history-volume"></p>
+                <h3 class="history-name" tabindex="-1"></h3>
+                <p class="history-identity"></p>
+              </div>
+              <div class="book-status-badges"></div>
+            </div>
             <div class="history-details"></div>
-            <footer>
+            <footer class="book-result-actions">
               <button type="button" data-book="previous">上一张</button>
               <button type="button" data-book="next">下一张</button>
               <button type="button" data-book="continue">继续翻阅</button>
-              <button type="button" data-book="deploy">返回地图投放</button>
+              <button type="button" data-book="deploy">选中去投放</button>
+              <button type="button" data-book="enter">携众入山河</button>
             </footer>
           </article>
-          <nav class="history-tabs" aria-label="人物档案"></nav>
+          <nav class="book-tabs" aria-label="人物档案"></nav>
         </div>
         <p class="history-delivery" role="status"></p>
       </section>
