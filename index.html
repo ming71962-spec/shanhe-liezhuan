@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-progress-scope="backup-news-preview-1">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,6 +25,7 @@
   <script src="world-observation.js" defer></script>
   <script src="sandbox-view.js" defer></script>
   <script src="history-book.js" defer></script>
+  <script src="world-backup.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -56,7 +57,7 @@
         <button type="button" id="settings"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h8.2L13.5 4.8v8.7H3z"/><path d="M5.5 2.5v3.5h5V2.5M5.5 13.5V9.5h5v4"/></svg>存档</button>
       </nav>
     </header>
-    <div class="ticker" id="ticker" hidden><span>快报</span><p id="ticker-text"></p></div>
+    <div class="ticker" id="ticker" hidden><span>快报</span><p id="ticker-text"></p><div class="ticker-actions"><button id="ticker-site" type="button" hidden>去事发地</button><button id="ticker-person" type="button" hidden>追当事人</button></div></div>
     <button type="button" id="quick-start" class="quick-start" title="在地图两端建立两个聚落，自带初期民居农田与资源，休养生息后展开对决"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13 12.5 3.5M9.5 3.5h3v3M4.5 9.5 6.5 11.5M13 13 3.5 3.5M6.5 3.5h-3v3M11.5 9.5l-2 2"/></svg>双雄开局</button>
     <div class="map-navigation">
     <nav class="map-controls" aria-label="地图缩放">
@@ -65,8 +66,8 @@
       <button type="button" id="zoom-fit" aria-label="查看全图"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V3.5A1 1 0 0 1 3.5 2.5H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10"/></svg></button>
     </nav>
     <section class="minimap" aria-label="山河小地图">
-      <button type="button" id="minimap-toggle" aria-controls="minimap" aria-expanded="true">舆图 <span aria-hidden="true">▾</span></button>
-      <canvas id="minimap" width="160" height="112" tabindex="0" aria-label="山河小地图，点击、拖动或使用方向键移动镜头"></canvas>
+      <button type="button" id="minimap-toggle" aria-controls="minimap" aria-expanded="false">舆图 <span aria-hidden="true">▸</span></button>
+      <canvas id="minimap" hidden width="160" height="112" tabindex="0" aria-label="山河小地图，点击、拖动或使用方向键移动镜头"></canvas>
       <div class="minimap-actions">
         <button type="button" id="battle-jump" title="四海升平" disabled>战火</button>
         <button type="button" id="favorites-jump" title="查看在世星标人物">星标</button>
@@ -79,7 +80,7 @@
     </aside>
     <div class="bottom">
       <div class="map-readout"><span id="map-hint"></span><span id="coordinates"></span></div>
-      <footer class="toolbar" aria-label="造物主工具">
+      <footer class="toolbar" id="creator-dock" data-open="false" aria-label="造物主工具">
         <div class="toolbar-side">
           <div class="brush" aria-label="画笔尺寸">
             <button type="button" data-brush="1" title="小画笔，1 格"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="4" height="4" rx=".8"/></svg><span class="sr-only">1</span></button>
@@ -139,15 +140,17 @@
         <button type="button" class="book-enter-world" data-book="close">进入山河大世界</button>
       </header>
       <section data-book="cover" class="book-cover-stage">
-        <div class="book-pity-bar" aria-label="保底进度与礼卷"></div>
         <div class="book-cover-grid">
-          <aside class="history-volumes" aria-label="史书卷册"></aside>
+          <aside class="history-volumes" aria-label="史书卷册">
+            <h3 class="volume-shelf-title">选一卷</h3>
+            <p class="volume-shelf-note">从时代和地域入卷，也可以直接翻基础卷。</p>
+          </aside>
           <div class="book-tome-pane">
             <div class="book-tome-head">
               <h3 class="book-volume-title">基础卷</h3>
               <span class="book-volume-badge">金币卷</span>
             </div>
-            <p class="history-rules"></p>
+            <p class="book-volume-note"></p>
             <div class="book-count-bar" role="group" aria-label="翻阅张数">
               <button type="button" data-book-count="1">单抽</button>
               <button type="button" data-book-count="5">五连</button>
@@ -158,8 +161,16 @@
               <span class="book-cover-cta">翻阅 10 张</span>
             </button>
             <p class="history-message" role="status"></p>
+            <details class="book-rules">
+              <summary>本卷规则与概率</summary>
+              <p class="history-rules"></p>
+            </details>
           </div>
         </div>
+        <details class="book-ledger">
+          <summary>保底进度与礼卷 <span class="book-ledger-count"></span></summary>
+          <div class="book-pity-bar" aria-label="保底进度与礼卷"></div>
+        </details>
       </section>
       <section data-book="turn" class="book-turn-stage" hidden>
         <div class="history-leaf"></div>

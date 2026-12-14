@@ -307,7 +307,33 @@
     return world;
   }
 
-  function log(world, type, message, at = null, unit = null, wasLeader = false) {
+  // Optional archive in v13: keep the opening, the latest city changes, and the recorded ending.
+  function appendWarRecord(world,event,meta) {
+    if(!meta)return;
+    if(meta.skip){event.warRecordId=null;return;}
+    if(!Array.isArray(world.warArchive))world.warArchive=[];
+    const books=world.warArchive;
+    let book=books.find(x=>x?.id===meta.id && Array.isArray(x.rows));
+    if(!book){
+      book={id:meta.id,sides:meta.sides,rows:[],captures:0,omitted:0,opening:false,ending:null};
+      books.push(book);
+    }
+    event.warRecordId=meta.id;
+    const {sequence,tick,type,message,at,unit}=event;
+    book.rows.push({sequence,tick,type,message,at,unit});
+    book.last=sequence;
+    if(type==='开战')book.opening=true;
+    if(type==='占领')book.captures++;
+    if(meta.ending)book.ending=meta.ending;
+    if(book.rows.length>24){book.rows.splice(book.opening?1:0,1);book.omitted++;}
+    if(books.length>48){
+      const ended=books.filter(b=>b?.ending && b!==book).sort((a,b)=>a.last-b.last)[0];
+      const oldest=ended??books.find(b=>b!==book);
+      if(oldest)books.splice(books.indexOf(oldest),1);
+    }
+  }
+
+  function log(world, type, message, at = null, unit = null, wasLeader = false, warRecord = null) {
     const kingdom = ['定居','建国','领袖','结盟','开战','备战','停战','破阵','自治','威胁','争议','独立','占领','毁灭','灭国','拓疆','通航','突围','谋划','接旗','登陆','码头','造船','远航','拓荒','名器','氏族','继位','易姓'].includes(type);
     const person = personAt(world,unit);
     const favorite = Boolean(person?.favorite);
@@ -315,6 +341,7 @@
     const notable = life && (wasLeader || favorite || Boolean(person?.legend) ||
       (unit != null && world.camps.some(camp => camp.leader === unit)));
     const event = { tick:world.tick, type,message,at,unit,kingdom,favorite, sequence:world.eventSequence = (world.eventSequence ?? 0) + 1 };
+    appendWarRecord(world,event,warRecord);
     world.events.unshift(event);
     if (world.events.length > 150) world.events.length = 150;
     const firstRescue = type === '救火' && !world.history.some(entry => entry.type === '救火');
@@ -5758,6 +5785,7 @@
   }
 
   function advanceWorld(world,steps) {
+    if(steps>0)kingdoms.observeRoyalSeats(world);
     for (let step = 0; step < steps; step++) {
       world.tick++;
       workBudgets.set(world,{tick:world.tick,camps:new Map()});
@@ -5894,6 +5922,7 @@
       if (dailyReassign) for (const unit of dailyReassign) {
         if (!unit.task && canReassign(unit)) assignNext(world,unit);
       }
+      kingdoms.observeRoyalSeats(world);
     }
   }
 
@@ -6010,6 +6039,7 @@
         map.stock[p]===0 && !map.treeStage[p])map.treeStage[p]=1;
     const world = { ...create(state.seed,state.scenario,map), ...state, map, felledTrees:[],
       laws:Object.fromEntries(Object.entries(DEFAULT_LAWS).map(([key,value])=>[key, typeof state.laws?.[key] === 'boolean' ? state.laws[key] : value])) };
+    if (state.royalArchive) world.royalArchive=kingdoms.restoreRoyalArchive(state.royalArchive,state.tick,state.tribes);
     if (!state.economy) delete world.economy;
     ensureEconomy(world);
     for(const animal of world.animals)living.normalizeAnimal(world,animal);

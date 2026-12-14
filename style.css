@@ -146,6 +146,12 @@ a:hover{color:#c9f7ee}
   padding:.08rem .38rem;border-radius:4px;flex:none;letter-spacing:.04em;
 }
 .ticker p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:news .28s ease-out}
+.ticker:has(.ticker-actions button:not([hidden])){display:grid;grid-template-columns:auto minmax(0,1fr)}
+.ticker-actions{grid-column:2;display:flex;gap:4px;flex-wrap:wrap}
+.ticker-actions button{pointer-events:auto;font:inherit;padding:2px 6px;white-space:nowrap;border:1px solid #d5a65d77;border-radius:4px;color:#ffe1ab;background:#2e2922}
+.ticker-actions button:hover,.ticker-actions button:focus-visible{background:#51402a;color:#fff}
+@media(max-width:600px){.ticker:has(.ticker-actions button:not([hidden])){max-width:65vw}.ticker-actions button{padding:2px 4px}}
+
 
 .quick-start{
   position:absolute;top:66px;left:14px;z-index:10;
@@ -520,3 +526,58 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
 }
 @media(max-height:415px){.map-navigation .minimap{margin-left:62px}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+
+
+/* Observer-first layout: tools expand on demand rather than framing the map all the time. */
+.sandbox{--hud-clearance:66px}
+.hud{grid-template-columns:auto auto minmax(0,1fr)}
+.world-status,.quick,.speed-group{min-width:0}
+.world-status{gap:.46rem}
+.quick{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+.ticker,.quick-start{top:var(--hud-clearance)}
+.ticker{background:#20291fe8;border-color:#b48f566e;border-left:3px solid #caa46b;border-radius:5px;box-shadow:0 3px 12px #17221559}
+.ticker span{background:#c7a46b;color:#30271c}
+.ticker-actions button{min-height:23px}
+.bottom:has(.toolbar[data-open="false"]){width:max-content;max-width:calc(100% - 26px);bottom:10px}
+.toolbar[data-open="false"]{padding:4px 6px;column-gap:5px;border-radius:9px;box-shadow:0 4px 16px #111e1da0}
+.toolbar[data-open="false"] .brush,.toolbar[data-open="false"] .tool-panel,.toolbar[data-open="false"] .card-panel{display:none}
+.toolbar[data-open="false"] .toolbar-side{padding-right:5px}
+.toolbar[data-open="false"] .toolbar-tabs{padding-bottom:0;border-bottom:0}
+.toolbar[data-open="false"] .toolbar-tabs button{min-height:27px;padding:.14rem .48rem}
+.bottom:has(.toolbar[data-open="false"]) .map-readout{display:none}
+.map-navigation{bottom:73px}
+.sandbox:has(.toolbar[data-open="true"]) .map-navigation{bottom:148px}
+.minimap:has(#minimap[hidden]){padding:3px;width:max-content}
+.minimap:has(#minimap[hidden]) .minimap-actions{display:none}
+#toast{left:auto;right:14px;top:auto;bottom:63px;transform:none;text-align:left;border-radius:6px;
+ background:#263127f0;padding:.38rem .64rem;box-shadow:0 3px 12px #141f1e8c;max-width:min(70vw,380px)}
+.sandbox:has(.toolbar[data-open="true"]) #toast{bottom:148px}
+.inspector{top:var(--hud-clearance);max-height:calc(100dvh - var(--hud-clearance) - 72px)}
+.sandbox:has(.toolbar[data-open="true"]) .inspector{max-height:calc(100dvh - var(--hud-clearance) - 148px)}
+@media(max-width:1130px){
+ .hud{grid-template-columns:minmax(0,1fr) auto}
+ .quick{grid-column:1 / -1;justify-self:end}
+}
+@media(max-width:650px){
+ .hud{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+ .world-status{flex-wrap:wrap}
+ .world-numbers{white-space:normal}
+ .map-navigation{bottom:58px}
+ .sandbox:has(.toolbar[data-open="true"]) .map-navigation{bottom:135px}
+ .toolbar[data-open="false"] .toolbar-tabs button{font-size:.71rem;padding:.15rem .35rem}
+ #toast{right:7px;bottom:55px}
+}
+
+.quick button[aria-pressed=true]{color:#f4dfa5;background:#d3ab5b24;border-color:#d3ab5b61}.quick button[aria-pressed=true] .ic{color:#f2cd7d}
+
+
+/* Person-first camera controls sit next to the name, not below the history and stats. */
+.inspect-observe{margin:.4rem 0 .62rem;padding:.52rem;border:1px solid #c9ab714b;border-radius:6px;background:#cfaf6210}
+.inspect-arrival{margin:0 0 .33rem;color:#efcf92;font-size:.75rem}
+.inspect-observe-actions{display:flex;gap:.4rem;flex-wrap:wrap}
+.inspect-observe-actions button{min-height:29px;padding:.15rem .5rem;font-size:.76rem}
+.inspect-observe-actions [data-inspect="follow"]:not([aria-pressed="true"]){background:#bea06329;border-color:#dab97887;color:#ffe7b7}
+
+.war-archive{display:grid;gap:8px}.war-book{border:1px solid #d6b47054;border-radius:7px;background:#d5b4790b;padding:7px 9px}.war-book summary{cursor:pointer}.war-book summary strong{color:#f0d49f;margin-right:.55rem}.war-book summary span{font-size:.73rem;color:#c4cbbb}.war-book>.quiet{margin:.4rem 0;font-size:.75rem}.war-entries{padding-left:1.13rem;margin:.4rem 0;display:grid;gap:.37rem}.war-entries>li{padding:.3rem 0;border-top:1px solid #d6b47033;font-size:.82rem}.war-entries small{color:#d3b27d}.war-entry-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}.war-entry-actions button{min-height:24px;font-size:.73rem;padding:.1rem .4rem}
+
+.royal-people{display:flex;align-items:center;flex-wrap:wrap;gap:.38rem;margin:.23rem 0}.royal-people button{min-height:28px;font-size:.77rem;padding:.12rem .45rem}.royal-book li .quiet{margin:.15rem 0}.royal-book summary span{display:inline-block}

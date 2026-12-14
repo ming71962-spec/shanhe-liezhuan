@@ -343,6 +343,101 @@
     }
   }
 
+
+  const royalObserved=new WeakSet(), royalLimit=40, royalBooksLimit=160;
+  const royalKinds=new Set(['baseline','accession','vacant','end']);
+  const royalRelations=new Set(['child','clan','unknown']);
+  const validRoyalId=id=>Number.isSafeInteger(id)&&id>0;
+  const shortRoyal=(str,max=48)=>typeof str==='string'?str.slice(0,max):'';
+  function royalPerson(world,u){
+    if(!u||!validRoyalId(u.id))return null;
+    return {id:u.id,name:shortRoyal(u.card?.name)||'未载姓名',clan:validRoyalId(u.clan)?u.clan:null,
+      house:shortRoyal(world.clans[u.clan]?.name),age:Math.floor(u.deathAge??S.ageOf(world,u)),
+      died:!u.alive&&Number.isSafeInteger(u.diedDay)?u.diedDay:null};
+  }
+  function royalKin(previous,next){
+    if(!previous||!next)return 'unknown';
+    if(next.parents?.includes(previous.id))return 'child';
+    return previous.clan!=null&&previous.clan===next.clan?'clan':'unknown';
+  }
+  function royalBook(world,id){
+    const books=world.royalArchive??=Object.create(null);
+    if(books[id])return books[id];
+    const lost=Object.keys(books).filter(key=>!world.tribes[key]);
+    if(Object.keys(books).length>=royalBooksLimit&&lost.length){
+      lost.sort((a,b)=>books[a].rows.at(-1).tick-books[b].rows.at(-1).tick);
+      delete books[lost[0]];
+    }
+    return books[id]={name:shortRoyal(name(world,id)),rows:[],omitted:0};
+  }
+  function pushRoyal(world,id,row){
+    const book=royalBook(world,id);
+    const seat=city(world,world.tribes[id]?.seat);
+    book.name=shortRoyal(name(world,id))||book.name;
+    book.rows.push({tick:world.tick,seat:shortRoyal(seat?.name),...row});
+    if(book.rows.length>royalLimit){book.rows.splice(1,1);book.omitted++;}
+  }
+  function royalChange(world,id,former,next,first=false){
+    if(!validRoyalId(id))return;
+    let last=world.royalArchive?.[id]?.rows.at(-1);
+    const incoming=royalPerson(world,next), outgoing=royalPerson(world,former);
+    if(!last){
+      if(first||outgoing)pushRoyal(world,id,{kind:'baseline',from:null,to:outgoing??incoming,kin:'unknown'});
+      last=world.royalArchive?.[id]?.rows.at(-1);
+      if(first&&!outgoing)return;
+    }
+    if((last?.to?.id??null)===(incoming?.id??null))return;
+    const previous=outgoing??last?.to??(last?.kind==='vacant'?last.from:null);
+    const formerUnit=previous?S.personAt(world,previous.id):null;
+    // Refresh an observed predecessor if still present, but never guess missing relatives.
+    const before=outgoing??royalPerson(world,formerUnit)??previous??null;
+    pushRoyal(world,id,{kind:incoming?'accession':'vacant',from:before,to:incoming,kin:royalKin(previous,next)});
+  }
+  function observeRoyalSeats(world){
+    const first=!royalObserved.has(world);
+    royalObserved.add(world);
+    for(const [key,realm] of Object.entries(world.tribes)){
+      const id=Number(key),seat=city(world,realm.seat);
+      if(seat?.formed&&seat.tribe===id)royalChange(world,id,null,S.leaderOf(world,seat),first);
+    }
+  }
+  function closeRoyalBook(world,id,former){
+    const book=world.royalArchive?.[id],last=book?.rows.at(-1);
+    if(last?.kind==='end'||!last&&!former)return;
+    if(!last)pushRoyal(world,id,{kind:'baseline',from:null,to:royalPerson(world,former),kin:'unknown'});
+    const from=royalPerson(world,former)??last?.to??last?.from??null;
+    pushRoyal(world,id,{kind:'end',from,to:null,kin:'unknown'});
+  }
+  function restoreRoyalArchive(input,tick,tribes){
+    const data=Object.create(null);
+    function person(p){
+      if(!validRoyalId(p?.id)||!shortRoyal(p.name))return null;
+      return {id:p.id,name:shortRoyal(p.name),clan:validRoyalId(p.clan)?p.clan:null,
+        house:shortRoyal(p.house),age:Number.isSafeInteger(p.age)&&p.age>=0?p.age:null,
+        died:Number.isSafeInteger(p.died)&&p.died>=0&&p.died<=S.dayOf({tick})?p.died:null};
+    }
+    if(!input||typeof input!=='object'||Array.isArray(input))return data;
+    const entries=Object.entries(input).filter(([id,b])=>validRoyalId(Number(id))&&String(Number(id))===id&&
+      Array.isArray(b?.rows));
+    entries.sort(([a,x],[b,y])=>Number(!!tribes[b])-Number(!!tribes[a])||
+      (Number(y.rows.at(-1)?.tick)||0)-(Number(x.rows.at(-1)?.tick)||0));
+    for(const [id,b] of entries.slice(0,Math.max(royalBooksLimit,Object.keys(tribes).length))){
+      const rows=[];
+      let previous=-1;
+      for(const r of b.rows.slice(-royalLimit)){
+        if(!royalKinds.has(r?.kind)||!Number.isSafeInteger(r.tick)||r.tick<0||r.tick>tick||r.tick<previous)continue;
+        const from=person(r.from),to=person(r.to);
+        if(r.kind==='accession'&&!to||from&&from.id===to?.id)continue;
+        rows.push({kind:r.kind,tick:r.tick,seat:shortRoyal(r.seat),from,to,
+          kin:from&&to&&royalRelations.has(r.kin)?r.kin:'unknown'});
+        previous=r.tick;
+      }
+      if(rows.length)data[id]={name:shortRoyal(b.name)||'未载国名',rows,
+        omitted:(Number.isSafeInteger(b.omitted)&&b.omitted>=0?b.omitted:0)+Math.max(0,b.rows.length-royalLimit)};
+    }
+    return data;
+  }
+
   function succession(world,camp,former) {
     if (world.tribes[camp.tribe]?.seat!==camp.id) return;
     const clan=former.clan, candidates=[];
@@ -354,7 +449,7 @@
     candidates.sort((a,b)=>Number(b.kin)-Number(a.kin)||(!a.kin?Number(b.office)-Number(a.office):0)||
       merit(b.unit)-merit(a.unit)||a.unit.id-b.unit.id);
     const next=candidates[0];
-    if (!next) return;
+    if (!next){royalChange(world,camp.tribe,former,null);return;}
     if (!S.members(world,camp).length) camp=replaceCapital(world,camp.tribe)??camp;
     if (next.site!==camp) {
       if(next.site.leader===next.unit.id)next.site.leader=null;
@@ -364,6 +459,7 @@
     W.interrupt(world,next.unit);
     const royal=clanFound(world,next.unit,camp);
     world.tribes[camp.tribe].royalClan=royal;
+    royalChange(world,camp.tribe,former,next.unit);
     W.log(world,clan!=null && royal!==clan?'易姓':'继位',
       next.unit.card.name+'继承'+name(world,camp.tribe)+'王位，王室为'+world.clans[royal].name+'。',camp.p,next.unit.id);
   }
@@ -421,6 +517,8 @@
   function transfer(world,camp,winner) {
     const loser = camp.tribe;
     if(loser===winner || !world.tribes[winner])return false;
+    const activeWar=world.relations[keyFor(loser,winner)];
+    const record=warMark(world,activeWar);
     const old = world.tribes[loser], seat = old?.seat===camp.id, king = seat?S.leaderOf(world,camp):null;
     if(old)old.name ??= name(world,loser);
     const retreat = pickCapital(world,loser,camp.id), former = S.members(world,camp);
@@ -458,16 +556,17 @@
     }
     B.transferZones(world,camp,loser);
     if(retreat)evacuate(world,camp,loser);
-    W.log(world,'占领',name(world,winner)+'夺取了'+camp.name+'，城内建筑归胜方接管。',camp.p,camp.leader);
+    W.log(world,'占领',name(world,winner)+'夺取了'+camp.name+'，城内建筑归胜方接管。',camp.p,camp.leader,false,record);
     if(!retreat){
       for(const outpost of world.camps)if(outpost.tribe===loser)outpost.tribe=winner;
+      closeRoyalBook(world,loser,king);
       delete world.tribes[loser];
       for(const [key,pair] of Object.entries(world.relations))if(pair.tribes.includes(loser))delete world.relations[key];
       for(const [key,plot] of Object.entries(world.plots))if(plot.tribe===loser || plot.target===loser)delete world.plots[key];
       for(const other of world.camps)if(other.captureBy===loser || other.tribe===loser){
         other.capture=0;other.captureBy=null;other.captureLocked=false;
       }
-      W.log(world,'灭国',(old?.name ?? camp.name)+'失去最后一座城池。',camp.p);
+      W.log(world,'灭国',(old?.name ?? camp.name)+'失去最后一座城池。',camp.p,null,false,record?{...record,ending:'last-city'}:null);
     }
     return true;
   }
@@ -605,6 +704,13 @@
     Object.assign(unit,{ p,previous:p,joinedDay:S.dayOf(world),militia:false });
   }
 
+  function warMark(world,pair,ending=null){
+    if(!war(pair))return null;
+    const ids=pair.tribes.slice().sort((a,b)=>a-b);
+    const id=pair.warRecordId??('old:'+ids.join(':')+':'+pair.warSince);
+    return {id,sides:ids.map(id=>({id,name:name(world,id)})),ending};
+  }
+
   function startWar(world,a,b,p,forced=false) {
     if(!world.tribes[a] || !world.tribes[b] || a===b)return false;
     const key=keyFor(a,b), pair=world.relations[key]??={ tribes:[a,b].sort((x,y)=>x-y) };
@@ -618,12 +724,15 @@
       if (merchant && partner && enemies(world,merchant.tribe,partner.tribe)) stopTrade(world,boat,merchant);
     }
     delete world.plots[key];
-    W.log(world,'开战',name(world,a)+'向'+name(world,b)+'宣战，军团开始集结。',p,ruler(world,a)?.id);
+    pair.warRecordId='war:'+((world.eventSequence??0)+1);
+    W.log(world,'开战',name(world,a)+'向'+name(world,b)+'宣战，军团开始集结。',p,ruler(world,a)?.id,false,warMark(world,pair));
     return true;
   }
 
   function peace(world,pair,forced=false) {
     const [a,b]=pair.tribes;
+    const record=warMark(world,pair,forced?'forced':'peace');
+    delete pair.warRecordId;
     if (!forced) pair.settledWars = (pair.settledWars ?? 0) + 1;
     Object.assign(pair,{ warSince:null,tension:0,highDays:0,peaceful:0,truceUntil:S.dayOf(world)+36,forced:false,
       disputed:false,yielding:null,provokedUntil:null });
@@ -631,7 +740,7 @@
     for(const camp of world.camps)if(pair.tribes.includes(camp.tribe)&&pair.tribes.includes(camp.captureBy)){
       camp.capture=0;camp.captureBy=null;camp.captureLocked=false;
     }
-    W.log(world,'停战',name(world,a)+'与'+name(world,b)+(forced?'接受强制和平，敌意已清除。':'完成议和，双方撤军。'),pair.target);
+    W.log(world,'停战',name(world,a)+'与'+name(world,b)+(forced?'接受强制和平，敌意已清除。':'完成议和，双方撤军。'),pair.target,null,false,record??{skip:true});
   }
 
   const capacity = king => 2+Math.floor(((king?.attrs[5]??3)*2+(king?.attrs[3]??3))/9);
@@ -771,6 +880,7 @@
 
       const oldName = name(world, id);
       const lastPos = lastPosByTribe.get(id) ?? realmCamps[0]?.p ?? 0;
+      closeRoyalBook(world,id,null);
       delete world.tribes[id];
       for (const [key, pair] of Object.entries(world.relations)) {
         if (pair.tribes.includes(id)) delete world.relations[key];
@@ -1689,5 +1799,5 @@
   root.ShanheKingdoms = { TACTICS,TITLES,PLOTS,war,enemies,keyFor,name,office,overview,cardFields,tacticsOf,
     recruit,onDeath,pickCapital,replaceCapital,gainXP,xpToNext,materials,foundRelic,inheritEquipment,inheritClan,succession,developmentDay,evacuate,capture,transfer,loyalty,besieged,plot,plotLeader,pruneExtinctRealms,politicsDay,startWar,peace,revolt,daily,
     armyOrders,boatsTick,landContact,seaContact,maritimeDay,fragileOutpost,cancelColonization,demobilize,
-    damageBoat,normalizeBoat,validState,validDevelopment };
+    damageBoat,normalizeBoat,validState,validDevelopment,observeRoyalSeats,restoreRoyalArchive };
 })(globalThis);

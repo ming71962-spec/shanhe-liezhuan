@@ -18,7 +18,7 @@ const readScript = name => {
   return source.replace("'" + goldenTreeAsset + "'", "'" + goldenTreeData + "'");
 };
 // Keep the observation helpers with the view in the standalone script layout.
-const bundles = ['historical-cards.js','arena-abilities.js','world.js','history-book-data.js','card-provider.js','combat-sim.js','arena-maps.js','battle-abilities.js','world-conflict.js','arena-sim.js','pve.js','sandbox.js','kingdom.js','living-world.js','sandbox-audio.js',['world-observation.js','sandbox-view.js'],'history-book.js','game.js'];
+const bundles = ['historical-cards.js','arena-abilities.js','world.js','history-book-data.js','card-provider.js','combat-sim.js','arena-maps.js','battle-abilities.js','world-conflict.js','arena-sim.js','pve.js','sandbox.js','kingdom.js','living-world.js','sandbox-audio.js',['world-observation.js','sandbox-view.js'],'history-book.js','world-backup.js','game.js'];
 const sources = bundles.map(bundle => [].concat(bundle).map(readScript).join('\n'));
 const css = read('style.css');
 

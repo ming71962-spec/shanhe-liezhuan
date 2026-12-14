@@ -5,6 +5,15 @@
   const O=root.ShanheObservation;
   const $=id=>document.getElementById(id), canvas=$('map'), minimap=$('minimap'), view=V.create(canvas,minimap), modal=$('dialog');
   const STORAGE='shanhe-liezhuan-v10', LEGACY=['shanhe-liezhuan-m2','shanhe-liezhuan-m1','shanhe-liezhuan-mvp-v2','shanhe-liezhuan-mvp-v1'];
+  const scope=document.documentElement.dataset.progressScope;
+  const scopedKey=key=>scope?STORAGE+'-'+scope+':'+key:key;
+  const browserStorage={
+    getItem:key=>localStorage.getItem(scopedKey(key)),
+    setItem:(key,value)=>localStorage.setItem(scopedKey(key),value),
+    removeItem:key=>localStorage.removeItem(scopedKey(key))
+  };
+  const progress=root.ShanheBackup.create(S,browserStorage,STORAGE);
+  progress.loadLegacyAchievements();
   const SOUND_PREF=STORAGE+'-audio', sound=root.ShanheAudio.create();
   const STEP_MS=600;
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,17 +82,19 @@
   const MAP_LAYERS=[['kingdom','王国'],['city','城邦'],['diplomacy','外交'],['terrain','山河']];
   let selected=null, following=false, hover=-1, mapLayerIndex=0, bounds=true, space=false, drag=null, grab=null, skyEffects=[];
   let modalKind='', historyFilter='all', handRankFilter='ALL', preBookSpeed=0, seen=world.eventSequence??0, lastHotspot=null;
-  let loadNotice='';
+  let creatorOpen=false, bookPickId=null, justArrived=null;
+  let tickerEvent=null, pendingImport=null, loadNotice='';
+  let royalFocus=null;
 
   function loadWorld(){
     try{
-      const live=localStorage.getItem(STORAGE);
-      if(live)return S.restore(live);
+      const live=browserStorage.getItem(STORAGE);
+      if(live)return progress.load(live);
       for(const key of LEGACY){
-        const old=localStorage.getItem(key);
+        const old=browserStorage.getItem(key);
         if(!old)continue;
         const data=JSON.parse(old), record=typeof data.world==='string'?data.world:old;
-        return S.restore(record);
+        return progress.load(record);
       }
     }catch{
       return S.create(S.DEFAULT_SEED);
@@ -93,9 +104,9 @@
 
   function checkLegacy(){
     try{
-      const requested=localStorage.getItem(STORAGE);
-      if(requested){try{S.restore(requested);}catch{loadNotice='存档结构不兼容，已打开新山河。';}}
-      else if(LEGACY.some(key=>localStorage.getItem(key)))loadNotice='旧版存档结构与本版不同，已打开新山河。旧存档仍保存在原处。';
+      const requested=browserStorage.getItem(STORAGE);
+      if(requested){try{progress.decode(requested);}catch{loadNotice='存档结构不兼容，已打开新山河。';}}
+      else if(LEGACY.some(key=>browserStorage.getItem(key)))loadNotice='旧版存档结构与本版不同，已打开新山河。旧存档仍保存在原处。';
     }catch{/* Storage may be unavailable in a private context. */}
     if(loadNotice)toast(loadNotice);
   }
@@ -106,9 +117,9 @@
   }
   function save(manual=false){
     try{
-      const old=localStorage.getItem(STORAGE);
-      if(loadNotice && old && !localStorage.getItem(STORAGE+'-backup'))localStorage.setItem(STORAGE+'-backup',old);
-      localStorage.setItem(STORAGE,S.serialize(world));dirty=false;
+      const old=browserStorage.getItem(STORAGE);
+      if(loadNotice && old && !browserStorage.getItem(STORAGE+'-backup'))browserStorage.setItem(STORAGE+'-backup',old);
+      progress.save(world);dirty=false;
       if(manual)toast('世界已保存在此浏览器。');
       return true;
     }catch{if(manual)toast('浏览器暂时无法写入存档。可用导出保留进度。');return false;}
@@ -118,16 +129,25 @@
     for(const button of document.querySelectorAll('[data-speed]'))button.setAttribute('aria-pressed',String(Number(button.dataset.speed)===rate));
   }
   function clearTool(){
-    tool=null;selectedCard=null;attackPicker=null;warFirst=null;grab=null;
+    tool=null;selectedCard=null;bookPickId=null;attackPicker=null;warFirst=null;grab=null;
     if(drag?.kind!=='pan')drag=null;
     setTools();updateHint();
   }
+  function observe(){
+    creatorOpen=false;clearTool();$('map').focus({preventScroll:true});
+  }
   function chooseTab(next){
-    tab=next;clearTool();
+    creatorOpen=true;tab=next;clearTool();
     if(tab==='cards')renderHand();
   }
   function setTools(){
-    for(const button of document.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',String(button.dataset.tab===tab));
+    $('creator-dock').dataset.open=String(creatorOpen);
+    for(const button of document.querySelectorAll('[data-tab]')){
+      const open=creatorOpen&&button.dataset.tab===tab;
+      button.setAttribute('aria-pressed',String(open));
+      button.setAttribute('aria-expanded',String(open));
+      button.setAttribute('aria-controls',button.dataset.tab==='cards'?'card-panel':'tool-panel');
+    }
     for(const button of document.querySelectorAll('[data-brush]'))button.setAttribute('aria-pressed',String(Number(button.dataset.brush)===brush));
     $('card-panel').hidden=tab!=='cards';
     $('tool-panel').hidden=tab==='cards';
@@ -202,28 +222,33 @@
       el.dataset.pityCount=totalReady>0?String(totalReady):'';
     }
   }
-  function flushAchievements(){
+  function flushAchievements(rewardNote){
     const notices=S.drainAchievementNotices?.() ?? [];
-    if(!notices.length)return;
+    if(!notices.length){if(rewardNote)toast(rewardNote);return;}
     const sum=notices.reduce((total,n)=>total+n.reward,0);
     const text=notices.length===1
       ?'解锁功业「'+notices[0].name+'」· 史书内可领 +'+notices[0].reward+' 古玉'
       :'解锁 '+notices.length+' 项山河功业（含「'+notices[0].name+'」等），可领 +'+sum+' 古玉';
-    toast(text);
+    toast(rewardNote?rewardNote+' '+text:text);
     renderTotals();
   }
   function flashNews(){
-    const events=world.history.filter(event=>event.sequence>seen);
-    const update=events.find(event=>event.kingdom || event.favorite || event.type==='里程碑奖励');
-    const rewards=events.filter(event=>event.type==='里程碑奖励');
+    const {story:update,rewards,hasHorn}=O.newsBatch(world,seen);
     if(update){
+      tickerEvent=update;
       $('ticker').hidden=false;
-      const item=document.createElement('p');item.id='ticker-text';item.textContent=update.message;
-      $('ticker-text').replaceWith(item);
+      $('ticker-text').textContent=update.message;
+      $('ticker-text').title=update.message;
     }
-    if(rewards.length)toast(rewards[0].message);
-    flushAchievements();
-    if(events.some(event=>['建国','开战','占领','灭国'].includes(event.type)))sound.play('horn');
+    if(tickerEvent){
+      const target=O.newsDestinations(world,tickerEvent);
+      $('ticker-site').hidden=target.site===null;
+      $('ticker-person').hidden=!target.person;
+      if(target.person)$('ticker-person').textContent=target.person.alive?'追当事人':'看当事人列传';
+    }
+    const rewardNote=rewards.length>1?'获得 '+rewards.length+' 项里程碑奖励 · '+rewards[0].message:rewards[0]?.message;
+    flushAchievements(rewardNote);
+    if(hasHorn)sound.play('horn');
     seen=world.eventSequence??seen;
   }
 
@@ -327,6 +352,10 @@
       '<p class="quiet">寿命 '+age+' 岁 · ∞ 不老</p>';
     return '<div class="inspect-heading rank-'+rarity(card)+'"><canvas aria-hidden="true"></canvas><div><h2>'+esc(card.name)+(card.reincarnation>=2?' <small class="reinc-tag">第'+card.reincarnation+'轮回</small>':'')+'</h2><p><strong>'+S.cardRank(card)+
       '</strong> · '+esc(K.office(world,unit))+(unit.legend?' · '+esc(unit.legend):'')+'</p></div></div>'+
+      '<div class="inspect-observe" aria-label="人物观察">'+
+      (justArrived?.id===unit.id&&performance.now()<justArrived.until&&unit.alive?'<p class="inspect-arrival">刚入世 · 可跟随此人</p>':'')+
+      '<div class="inspect-observe-actions">'+(unit.alive?'<button type="button" data-inspect="follow" aria-pressed="'+following+'">'+(following?'停止跟随':'跟随此人')+'</button>':'')+
+      '<button type="button" data-inspect="biography">看生平</button></div></div>'+
       (kingdom?'<button type="button" data-camp="'+kingdom.id+'"><span style="color:'+V.tribeColor(camp.tribe,world)+'">'+flagSvg+'</span>'+esc(K.name(world,camp.tribe))+'国</button>':'')+
       '<div class="quiet" style="margin-top:.35rem">'+esc(S.describe(unit))+' · Lv.'+num(unit.level)+' · '+(unit.level===12?'满级':num(unit.xp)+' / '+K.xpToNext(unit.level)+' XP')+' · 击杀 '+num(unit.kills)+' · 子女 '+children+'</div>'+
       (honors.length?'<div class="title-badges">'+honors.map(title=>'<span>'+esc(title)+'</span>').join('')+'</div>':'')+
@@ -349,7 +378,7 @@
       (lineage?'<section class="inspect-section"><h3>'+esc(lineage.name)+'</h3><p>'+esc(lineage.text)+'</p><button type="button" data-person="'+unit.lineage.founder+'">'+esc(unit.lineage.name)+'</button> · 第 '+unit.lineage.generation+' 代</section>':'')+
       (story&&story.source?'<section class="inspect-section"><a href="'+esc(story.source)+'" target="_blank" rel="noopener noreferrer">历史名士资料</a></section>':'')+
       '<div class="inspect-actions"><button type="button" data-inspect="dossier">查阅史书原档</button><button type="button" data-inspect="favorite" aria-pressed="'+Boolean(unit.favorite)+'">'+starSvg(Boolean(unit.favorite))+(unit.favorite?'已星标':'星标')+'</button>'+
-      (unit.alive?'<button type="button" data-inspect="follow" aria-pressed="'+following+'">跟随</button><button type="button" data-inspect="attack" aria-pressed="'+(attackPicker===unit.id)+'">下令攻击</button>'+
+      (unit.alive?'<button type="button" data-inspect="attack" aria-pressed="'+(attackPicker===unit.id)+'">下令攻击</button>'+
       (unit.attackTarget?'<button type="button" data-inspect="retreat">撤回指令</button>':''):'')+'</div>';
   }
   function campDetails(camp){
@@ -372,6 +401,7 @@
     return '<div class="inspect-heading"><span class="king-flag" style="color:'+V.tribeColor(camp.tribe,world)+'" aria-hidden="true">'+flagSvg+'</span><div><h2>'+esc(heading)+'</h2><p>'+
       (capital===camp?'首都 · ':esc(camp.name)+' · ')+(tribe?.level?'部落 '+tribe.level+' 级':'')+'</p></div></div>'+
       (leader?'<button type="button" data-person="'+leader.id+'">'+(capital===camp?'国王':'城主')+' · '+esc(leader.card.name)+'</button>':'')+
+      (camp.formed?'<button type="button" data-royal-realm="'+camp.tribe+'">王位传承</button>':'')+
       stats([['居民',residents.length],['床位',S.beds(world,camp)],['军团',army?(army.soldiers.length+' / '+army.max):'0'],['领地 Zone',count],
         ['忠诚度',allegiance.total],['管辖上限',tribe?.maxCities??2],
         ['粮／木',num(camp.store.food)+' / '+num(camp.store.wood)],['石／铁',num(camp.store.stone)+' / '+num(camp.store.iron)]])+
@@ -397,15 +427,111 @@
     dialog('laws','世界法则','<div class="law-groups">'+sections.join('')+'</div>'+
       '<div class="law-actions"><button type="button" data-law-reset>恢复默认法则</button></div>');
   }
+  function warArchiveRow(event){
+    const to=O.newsDestinations(world,event);
+    return '<li><div><small>'+esc(shortDate(event.tick))+' · '+esc(event.type)+'</small><p>'+esc(event.message)+'</p></div>'+
+      '<div class="war-entry-actions">'+
+      (to.site==null?'':'<button type="button" data-war-site="'+event.sequence+'">去事发地</button>')+
+      (!to.person?'':'<button type="button" data-war-person="'+event.sequence+'">'+(to.person.alive?'看当事人':'看列传')+'</button>')+
+      '</div></li>';
+  }
+  function warArchiveHtml(){
+    const {books,legacy}=O.warArchives(world);
+    if(!books.length&&!legacy.length)return '<p class="quiet">尚无战事。宣战、易城和停战会在这里串成一卷。</p>';
+    const labels={'peace':'已议和','forced':'已强制停战','last-city':'一方失去最后一城'};
+    const groups=books.map((book,i)=>{
+      const status=labels[book.ending]??(book.active?'交战中':'结局未记载');
+      const captures=Number.isSafeInteger(book.captures)?book.captures:0;
+      const gap=(!book.opening?'<p class="quiet">开战经过未收入此卷。</p>':'')+
+        (book.omitted>0?'<p class="quiet">更早的部分经过已略；保留了开战、近况和已记录的结局。</p>':'');
+      return '<details class="war-book"'+(i===0?' open':'')+'><summary><strong>'+book.sides.map(s=>esc(s.name)).join(' × ')+'</strong>'+
+        '<span>'+status+' · 易城 '+captures+' 次</span></summary>'+gap+
+        '<ol class="war-entries">'+book.rows.map(warArchiveRow).join('')+'</ol></details>';
+    }).join('');
+    const fallback=legacy.length?'<details class="war-book"'+(!books.length?' open':'')+'><summary><strong>未分卷的旧档战事</strong>'+
+      '<span>只显示原文</span></summary><p class="quiet">当时的日志没有战事编号，不猜测这些事件属于哪一仗。</p>'+
+      '<ol class="war-entries">'+legacy.slice().reverse().map(warArchiveRow).join('')+'</ol></details>':'';
+    return '<div class="war-archive">'+groups+fallback+'</div>';
+  }
+  function jumpWarArchive(sequence,kind){
+    const event=O.archiveEvent(world,sequence);
+    if(!event)return;
+    const to=O.newsDestinations(world,event);
+    if(kind==='site' && to.site==null || kind==='person' && !to.person)return;
+    if(modal.open)modal.close();
+    clearTool();
+    if(kind==='site'){closeInspector();view.focus(to.site);return;}
+    openInspector('unit',to.person.id);
+    if(to.person.alive)view.focus(to.person.p);
+    else $('inspector-content').querySelector('.biography')?.scrollIntoView({block:'nearest'});
+  }
+
+  const royalKindText={baseline:'自立档起',accession:'登基',vacant:'王位空缺',end:'国祚终止'};
+  const royalLink=(book,person)=>person?'<button type="button" data-royal-person="'+person.id+'" data-royal-book="'+book.id+'">'+esc(person.name)+'</button>':'<span class="quiet">未载</span>';
+  function royalRows(book){
+    return book.rows.slice().reverse().map(row=>{
+      const mark=royalKindText[row.kind];
+      const date=row.kind==='baseline'?'自立档起 · 起任日未载':chronicleDate(row.tick)+' · '+mark;
+      const kin=row.kin==='child'?'确认是前君子女':row.kin==='clan'?'同族接任 · 未确认是前君子女':'';
+      let line;
+      if(row.kind==='baseline')line=row.to?royalLink(book,row.to)+'<span>立档时已在位</span>':'<span>立档时王位空缺</span>';
+      else if(row.kind==='end'||row.kind==='vacant')line=row.from?royalLink(book,row.from)+'<span>'+mark+'</span>':'<span>'+mark+'</span>';
+      else line=royalLink(book,row.from)+'<span aria-label="交接">→</span>'+royalLink(book,row.to);
+      return '<li><small>'+esc(date)+(row.seat?' · '+esc(row.seat):'')+'</small><div class="royal-people">'+line+'</div>'+
+        (kin?'<p class="quiet">'+kin+'</p>':'')+'</li>';
+    }).join('');
+  }
+  function royalArchiveHtml(){
+    const books=O.royalBooks(world);
+    const chosen=royalFocus==null?books:books.filter(b=>b.id===royalFocus);
+    const back=royalFocus==null?'':'<button type="button" data-royal-realm="all">查看所有王统</button>';
+    if(!chosen.length)return back+'<p class="quiet">尚无可考的王位档案。</p>';
+    return '<div class="war-archive">'+back+chosen.map((b,i)=>{
+      const current=b.current?.card.name;
+      const status=current?'在位 · '+current:b.active?'王位空缺':'已亡国';
+      return '<details class="war-book royal-book"'+(i===0?' open':'')+'><summary><strong>'+esc(b.name)+'国</strong><span>'+esc(status)+'</span></summary>'+
+        (b.omitted?'<p class="quiet">更早的部分交接已略。这里显示仍留档的记录。</p>':'')+
+        (b.rows.length?'<ol class="war-entries">'+royalRows(b)+'</ol>':'<p class="quiet">旧档未记载起任日和历任国君，新交接自立档起记录。</p>')+
+        (!b.rows.length&&b.current?'<div class="royal-people">'+royalLink(b,{id:b.current.id,name:current})+'</div>':'')+'</details>';
+    }).join('')+'</div>';
+  }
+  function showRoyal(realm=null){
+    royalFocus=realm;
+    showHistory('royal-archive');
+  }
+  function openRoyalPerson(realm,id){
+    const unit=S.personAt(world,id);
+    if(unit){
+      if(modal.open)modal.close();
+      clearTool();openInspector('unit',unit.id);
+      const panel=$('inspector-content');
+      panel.querySelector('.biography')?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    const brief=O.royalPersonArchive(world,realm,id);
+    if(!brief)return;
+    const {person,book,terms}=brief;
+    const rows=terms.map(row=>{
+      const clause=row.kind==='baseline'?'立档时已在位，起任日未载':
+        row.kind==='accession'?(row.to?.id===id?'登基'+(row.from?'，前君为'+row.from.name:'，前君未载'):
+          '继任者为'+row.to.name):royalKindText[row.kind];
+      return '<li><time>'+esc(row.kind==='baseline'?'自立档起':chronicleDate(row.tick))+'</time>'+esc(clause)+'</li>';
+    }).join('');
+    dialog('royal-brief',person.name+' · 王统简传','<div class="royal-people"><button type="button" data-royal-realm="'+book.id+'">返回'+esc(book.name)+'国王统</button></div>'+
+      '<p class="quiet">'+esc(book.name)+'国 · 原人物记录不再保留，以下为交接档案中的简传。</p>'+
+      '<p>'+esc([person.house||'',person.died!=null?'享年 '+(person.age??'未载'):''].filter(Boolean).join(' · '))+'</p>'+
+      '<ol class="biography-timeline">'+rows+'</ol>');
+  }
+
   function showHistory(filter=historyFilter){
     historyFilter=filter;
     const events=world.history.filter(event=>filter==='all'||filter==='kingdom'&&event.kingdom||
       filter==='favorite'&&(event.favorite||S.personAt(world,event.unit)?.favorite)||filter==='relic'&&O.relicEvent(event));
-    const tabs=[['all','全部'],['kingdom','王国与战争'],['favorite','星标人物'],['relic','名器与氏族']];
+    const tabs=[['all','全部'],['war-archive','战事档案'],['royal-archive','王位传承'],['kingdom','王国与战争'],['favorite','星标人物'],['relic','名器与氏族']];
     dialog('history','世界编年史','<div class="history-tabs" aria-label="编年史筛选">'+tabs.map(([id,label])=>
       '<button type="button" data-history-filter="'+id+'" aria-pressed="'+(id===filter)+'">'+label+'</button>').join('')+'</div>'+
-      '<div class="history-list">'+(events.length?events.slice(0,160).map(event=>'<button type="button" data-event="'+event.sequence+'" '+(!O.eventDestination(world,event)?'disabled':'')+
-      ' class="'+(O.relicEvent(event)?'relic-event':event.favorite?'star-event':'')+'"><small>'+chronicleDate(event.tick)+' · '+esc(event.type)+'</small>'+esc(event.message)+'</button>').join(''):'<p class="quiet">此类纪事尚未发生。</p>')+'</div>');
+      (filter==='war-archive'?warArchiveHtml():filter==='royal-archive'?royalArchiveHtml():'<div class="history-list">'+(events.length?events.slice(0,160).map(event=>'<button type="button" data-event="'+event.sequence+'" '+(!O.eventDestination(world,event)?'disabled':'')+
+      ' class="'+(O.relicEvent(event)?'relic-event':event.favorite?'star-event':'')+'"><small>'+chronicleDate(event.tick)+' · '+esc(event.type)+'</small>'+esc(event.message)+'</button>').join(''):'<p class="quiet">此类纪事尚未发生。</p>')+'</div>'));
   }
   function showFavorites(){
     const {favorites}=O.mapMarkers(world);
@@ -429,7 +555,7 @@
     const rows=K.overview(world);
     dialog('realms','诸侯总览',rows.length?'<div class="realm-table"><table><thead><tr><th>王国</th><th>国王</th><th>城池</th><th>人口</th><th>兵力</th><th>外交</th></tr></thead><tbody>'+
       rows.map(realm=>'<tr><td><button type="button" data-realm="'+realm.capital+'"><span style="color:'+V.tribeColor(realm.id,world)+'">'+flagSvg+'</span>'+esc(realm.name)+'国</button></td>'+
-        '<td>'+esc(realm.king?.card.name??'王位空缺')+'</td><td>'+realm.cities+'</td><td>'+realm.population+'</td><td>'+realm.soldiers+'</td><td>'+
+        '<td>'+esc(realm.king?.card.name??'王位空缺')+' <button type="button" data-royal-realm="'+realm.id+'">王统</button></td><td>'+realm.cities+'</td><td>'+realm.population+'</td><td>'+realm.soldiers+'</td><td>'+
         esc([realm.wars.length?'交战 '+realm.wars.join('、'):'',realm.allies.length?'结盟 '+realm.allies.join('、'):''].filter(Boolean).join(' · ')||'和平')+'</td></tr>').join('')+
         '</tbody></table></div>':'<p>山河尚未建立王国。</p>');
   }
@@ -451,33 +577,48 @@
   function showSettings(){
     dialog('settings','存档与世界','<div class="dialog-actions"><button type="button" data-settings="save">保存世界</button>'+
       '<button type="button" data-settings="export">导出存档</button><button type="button" data-settings="import">导入存档</button>'+
+      '<button type="button" data-settings="export-full">导出完整备份</button>'+
       '<input type="file" id="import-file" accept=".json,application/json" hidden>'+
       (L.canStart(world)?'<button type="button" data-settings="founders">双雄开局</button>':'')+'</div><p class="quiet">当前种子 '+world.seed+
-      ' · 160 × 112 地块</p><section class="inspect-section"><h3>新建世界</h3><label class="form-row">地形<select id="new-shape"><option value="continent">大陆</option><option value="islands">群岛</option></select></label>'+
+      ' · 160 × 112 地块</p><p class="quiet">普通存档只带世界与钱包；完整备份还包含功业及领取状态。两种文件都从「导入存档」恢复。</p><section class="inspect-section"><h3>新建世界</h3><label class="form-row">地形<select id="new-shape"><option value="continent">大陆</option><option value="islands">群岛</option></select></label>'+
       '<label class="form-row">种子<input id="seed-input" type="number" min="1" max="2147483646" value="'+world.seed+'"></label>'+
       '<div class="dialog-actions" style="margin-top:.55rem"><button type="button" data-settings="random">随机种子</button><button type="button" data-settings="new">生成新世界</button></div>'+
       '<p class="quiet">新建会替换本版的自动存档，可先导出留存。</p></section>'+
       '<section class="inspect-section"><p class="quiet">演武将在后续作为大世界的快进剧本开放。</p></section>');
     $('new-shape').value=world.scenario==='islands'?'islands':'continent';
   }
-  function replaceWorld(next,rate=0){
+  function replaceWorld(next,rate=0,persist=true){
     historyBook?.clearJournal?.();
     world=next;grab=null;drag=null;hover=-1;skyEffects=[];seen=world.eventSequence??0;lastHotspot=null;handRankFilter='ALL';tableReset();
     heardBattle=world.warClock;
-    view.setWorld(world);S.syncAchievements?.(world);changeSpeed(rate);renderHand();renderTotals();updateHint();dirty=true;save();modal.close();
+    view.setWorld(world);S.syncAchievements?.(world);changeSpeed(rate);renderHand();renderTotals();updateHint();dirty=true;if(persist)save();modal.close();
   }
   function tableReset(){
-    clearTool();closeInspector();$('ticker').hidden=true;historyFilter='all';
+    creatorOpen=false;justArrived=null;clearTool();closeInspector();tickerEvent=null;$('ticker').hidden=true;historyFilter='all';
   }
   function changeSetting(action){
     if(action==='save'){save(true);return;}
     if(action==='founders'){startFounders();return;}
     if(action==='random'){$('seed-input').value=1+Math.floor(Math.random()*2147483645);return;}
     if(action==='import'){$('import-file').click();return;}
-    if(action==='export'){
-      const url=URL.createObjectURL(new Blob([S.serialize(world)],{type:'application/json'}));
+    if(action==='import-cancel'){pendingImport=null;showSettings();return;}
+    if(action==='import-apply'){
+      if(!pendingImport)return;
+      try{
+        const record=pendingImport;
+        progress.install(record);
+        pendingImport=null;loadNotice='';
+        replaceWorld(record.world,0,false);
+        toast(record.complete?'已恢复世界、钱包与功业。':'已导入世界；当前浏览器的功业未改变。');
+      }catch{toast('未能写入存档，当前世界未替换。');}
+      return;
+    }
+    if(action==='export' || action==='export-full'){
+      const full=action==='export-full';
+      const contents=full?progress.exportFull(world):S.serialize(world);
+      const url=URL.createObjectURL(new Blob([contents],{type:'application/json'}));
       const link=document.createElement('a');
-      link.href=url;link.download='山河列传-'+world.seed+'.json';link.hidden=true;
+      link.href=url;link.download='山河列传-'+world.seed+(full?'-完整备份':'')+'.json';link.hidden=true;
       document.body.append(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
       return;
@@ -519,7 +660,12 @@
       const person=S.deploy(world,selectedCard,p);
       if(!person){toast('请选择可通行的陆地投放。');return;}
       sound.play('land');
-      selectedCard=world.cards[Math.min(placed,world.cards.length-1)]?.id??null;openInspector('unit',person.id);renderHand();setTools();updateHint();dirty=true;
+      if(bookPickId===selectedCard){
+        // A book reveal is a deliberate single placement. Never arm an unrelated card behind it.
+        justArrived={id:person.id,until:performance.now()+9000};creatorOpen=false;clearTool();
+        view.focus(person.p);
+      }else selectedCard=world.cards[Math.min(placed,world.cards.length-1)]?.id??null;
+      openInspector('unit',person.id);renderHand();setTools();updateHint();dirty=true;
       if(!speed)changeSpeed(1);return;
     }
     if(['war','peace','revolt'].includes(tool)){
@@ -649,7 +795,7 @@
     if(!event.repeat)sound.unlock();
     const key=event.key.toLowerCase();
     if(modal.open || $('history-book')?.open)return;
-    if(key==='escape'){clearTool();closeInspector();return;}
+    if(key==='escape'){observe();closeInspector();return;}
     if(event.target.matches?.('input,select,textarea') || key===' '&&event.target.matches?.('button'))return;
     const deltas={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
     if(deltas[key]&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
@@ -668,12 +814,12 @@
   });
   window.addEventListener('blur',()=>{space=false;grab=null;drag=null;canvas.classList.remove('dragging');});
   for(const button of document.querySelectorAll('[data-speed]'))button.addEventListener('click',()=>changeSpeed(Number(button.dataset.speed)));
-  for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>chooseTab(button.dataset.tab));
+  for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>creatorOpen&&tab===button.dataset.tab?observe():chooseTab(button.dataset.tab));
   for(const button of document.querySelectorAll('[data-brush]'))button.addEventListener('click',()=>{
     brush=Number(button.dataset.brush);setTools();
     if(tool)canvas.focus({preventScroll:true});
   });
-  $('clear-tool').addEventListener('click',clearTool);
+  $('clear-tool').addEventListener('click',observe);
   $('tool-panel').addEventListener('click',event=>{
     const button=event.target.closest('button'); if(button?.dataset.tool)selectTool(button.dataset.tool);
     else if(button?.id==='ore-kind'){oreKind=oreKind==='ore'?'iron':'ore';setTools();}
@@ -684,7 +830,10 @@
     const key=Number(button.dataset.card), next=selectedCard===key?null:key;clearTool();selectedCard=next;setTools();updateHint();
   });
   const historyBook=root.ShanheHistoryBook?.mount($('history-book'),{
-    world:()=>world, save, renderHand, renderTotals, toast, flushAchievements, soundEnabled:()=>audioOn,
+    world:()=>world, storage:browserStorage, claimAchievement:action=>{
+      try{const result=progress.claim(world,action);if(result.ok || result.count>0)dirty=false;return result;}
+      catch{toast('保存失败，古玉和领取状态都已恢复，请稍后重试。');return null;}
+    }, save, renderHand, renderTotals, toast, flushAchievements, soundEnabled:()=>audioOn,
     drawFace:(el,card)=>view.face(el,card),
     personChronicle:unit=>O.personChronicle(world,unit),
     chronicleDate,
@@ -700,7 +849,7 @@
     deploy(card) {
       if(!world.cards.some(item=>item.id===card.id))return;
       chooseTab('cards');
-      clearTool();selectedCard=card.id;setTools();updateHint();
+      clearTool();selectedCard=card.id;bookPickId=card.id;setTools();updateHint();
       toast('已选中 '+S.cardRank(card)+' '+card.name+'，点击地图陆地即可投放。');
     },
     enterWorld() {
@@ -727,9 +876,22 @@
   $('laws').addEventListener('click',showLaws);$('history').addEventListener('click',()=>showHistory());
   $('realms').addEventListener('click',showRealms);
   $('quick-start').addEventListener('click',startFounders);
+  $('ticker-site').addEventListener('click',()=>{
+    const site=O.newsDestinations(world,tickerEvent).site;
+    if(site===null)return;
+    clearTool();closeInspector();view.focus(site);
+  });
+  $('ticker-person').addEventListener('click',()=>{
+    const target=O.newsDestinations(world,tickerEvent).person;
+    if(!target)return;
+    clearTool();openInspector('unit',target.id);
+    following=target.alive;
+    if(target.alive)view.focus(target.p);
+    else $('inspector-content').querySelector('.biography')?.scrollIntoView({block:'nearest'});
+  });
   $('sound').addEventListener('click',()=>{
     audioOn=!audioOn;updateSound();
-    try{localStorage.setItem(SOUND_PREF,audioOn?'on':'off');}catch{}
+    try{browserStorage.setItem(SOUND_PREF,audioOn?'on':'off');}catch{}
     if(audioOn){sound.unlock();sound.play('click');}
   });
   $('settings').addEventListener('click',showSettings);$('odds').addEventListener('click',showOdds);
@@ -738,6 +900,7 @@
   $('minimap-toggle').addEventListener('click',event=>{
     minimap.hidden=!minimap.hidden;
     event.currentTarget.setAttribute('aria-expanded',String(!minimap.hidden));
+    event.currentTarget.querySelector('span').textContent=minimap.hidden?'▸':'▾';
   });
   let minimapPointer=null;
   function focusFromMinimap(event,zoom){
@@ -781,6 +944,7 @@
   $('inspector-content').addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
     if(button.dataset.event){jumpToEvent(Number(button.dataset.event));return;}
+    if(button.dataset.royalRealm){showRoyal(Number(button.dataset.royalRealm));return;}
     if(button.dataset.camp){
       const camp=S.reportCamp(world,Number(button.dataset.camp));
       if(camp){openInspector('camp',camp.id);view.focus(camp.p);}
@@ -800,7 +964,14 @@
     const id=selected.id, person=S.personAt(world,id);
     if(button.dataset.inspect==='dossier'){historyBook?.inspectCard(person.card,person);return;}
     if(button.dataset.inspect==='favorite'){B.favorite(world,id);dirty=true;flashNews();}
-    else if(button.dataset.inspect==='follow'&&person.alive){following=!following;if(following)view.focus(person.p);}
+    else if(button.dataset.inspect==='follow'&&person.alive){
+      if(!following && attackPicker==null)clearTool();
+      following=!following;if(following)view.focus(person.p);
+    }
+    else if(button.dataset.inspect==='biography'){
+      $('inspector-content').querySelector('.biography')?.scrollIntoView({block:'nearest'});
+      return;
+    }
     else if(button.dataset.inspect==='attack'){clearTool();attackPicker=id;setTools();updateHint();}
     else if(button.dataset.inspect==='retreat'){if(S.stopAttack(world,id))dirty=true;}
     renderInspector();
@@ -809,8 +980,15 @@
     const input=event.target;
     if(input.dataset.law){B.setLaw(world,input.dataset.law,input.checked);dirty=true;save();renderTotals();}
     if(input.id==='import-file'&&input.files?.[0]){
-      try{replaceWorld(S.restore(await input.files[0].text()));toast('已导入世界。');}
-      catch{toast('存档不兼容，当前世界已保留。');}
+      try{
+        pendingImport=progress.decode(await input.files[0].text());
+        const explanation=pendingImport.complete?
+          '会替换当前世界、钱包与功业（包括已领取记录）。':
+          '会替换当前世界和钱包，但保留当前浏览器的功业状态。';
+        dialog('import-confirm','确认导入存档','<p>'+explanation+' 建议先导出当前的完整备份。</p>'+
+          '<div class="dialog-actions"><button type="button" data-settings="import-cancel">返回</button>'+
+          '<button type="button" data-settings="import-apply">确认导入</button></div>');
+      }catch{pendingImport=null;toast('存档不兼容，当前世界已保留。');}
       finally{input.value='';}
     }
   });
@@ -835,7 +1013,11 @@
       $('dialog-body').querySelector('[data-law-reset]')?.focus();
       return;
     }
-    if(button.dataset.historyFilter){showHistory(button.dataset.historyFilter);return;}
+    if(button.dataset.royalRealm){showRoyal(button.dataset.royalRealm==='all'?null:Number(button.dataset.royalRealm));return;}
+    if(button.dataset.royalPerson){openRoyalPerson(Number(button.dataset.royalBook),Number(button.dataset.royalPerson));return;}
+    if(button.dataset.historyFilter){if(button.dataset.historyFilter==='royal-archive')showRoyal();else showHistory(button.dataset.historyFilter);return;}
+    if(button.dataset.warSite){jumpWarArchive(Number(button.dataset.warSite),'site');return;}
+    if(button.dataset.warPerson){jumpWarArchive(Number(button.dataset.warPerson),'person');return;}
     if(button.dataset.event){jumpToEvent(Number(button.dataset.event));return;}
     if(button.dataset.settings)changeSetting(button.dataset.settings);
     if(button.dataset.confirmSeed)replaceWorld(S.create(Number(button.dataset.confirmSeed),button.dataset.shape),1);
@@ -878,10 +1060,17 @@
   window.addEventListener('pagehide',()=>{if(dirty)save();});
   document.addEventListener('visibilitychange',()=>{lastFrame=null;if(document.hidden&&dirty)save();});
   new ResizeObserver(()=>view.resize()).observe(canvas);
+  const hud=document.querySelector('.hud');
+  function measureHud(){
+    const height=Math.ceil(hud.getBoundingClientRect().bottom-canvas.getBoundingClientRect().top);
+    if(height>0)document.querySelector('.sandbox').style.setProperty('--hud-clearance',(height+8)+'px');
+  }
+  new ResizeObserver(measureHud).observe(hud);
+  measureHud();
   function updateSound(){
     sound.setEnabled(audioOn);$('sound').setAttribute('aria-pressed',String(audioOn));
   }
-  try{audioOn=localStorage.getItem(SOUND_PREF)!=='off';}catch{}
+  try{audioOn=browserStorage.getItem(SOUND_PREF)!=='off';}catch{}
   updateSound();updateTerritoryButton();
   view.setWorld(world);S.syncAchievements?.(world);changeSpeed(world.tick===0?1:0);setTools();renderTotals();renderHand();updateHint();checkLegacy();
   const recoveredReveal=historyBook?.recover();

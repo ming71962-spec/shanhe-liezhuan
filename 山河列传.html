@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-progress-scope="backup-news-preview-1">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -154,6 +154,12 @@ a:hover{color:#c9f7ee}
   padding:.08rem .38rem;border-radius:4px;flex:none;letter-spacing:.04em;
 }
 .ticker p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:news .28s ease-out}
+.ticker:has(.ticker-actions button:not([hidden])){display:grid;grid-template-columns:auto minmax(0,1fr)}
+.ticker-actions{grid-column:2;display:flex;gap:4px;flex-wrap:wrap}
+.ticker-actions button{pointer-events:auto;font:inherit;padding:2px 6px;white-space:nowrap;border:1px solid #d5a65d77;border-radius:4px;color:#ffe1ab;background:#2e2922}
+.ticker-actions button:hover,.ticker-actions button:focus-visible{background:#51402a;color:#fff}
+@media(max-width:600px){.ticker:has(.ticker-actions button:not([hidden])){max-width:65vw}.ticker-actions button{padding:2px 4px}}
+
 
 .quick-start{
   position:absolute;top:66px;left:14px;z-index:10;
@@ -528,6 +534,61 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
 }
 @media(max-height:415px){.map-navigation .minimap{margin-left:62px}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+
+
+/* Observer-first layout: tools expand on demand rather than framing the map all the time. */
+.sandbox{--hud-clearance:66px}
+.hud{grid-template-columns:auto auto minmax(0,1fr)}
+.world-status,.quick,.speed-group{min-width:0}
+.world-status{gap:.46rem}
+.quick{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+.ticker,.quick-start{top:var(--hud-clearance)}
+.ticker{background:#20291fe8;border-color:#b48f566e;border-left:3px solid #caa46b;border-radius:5px;box-shadow:0 3px 12px #17221559}
+.ticker span{background:#c7a46b;color:#30271c}
+.ticker-actions button{min-height:23px}
+.bottom:has(.toolbar[data-open="false"]){width:max-content;max-width:calc(100% - 26px);bottom:10px}
+.toolbar[data-open="false"]{padding:4px 6px;column-gap:5px;border-radius:9px;box-shadow:0 4px 16px #111e1da0}
+.toolbar[data-open="false"] .brush,.toolbar[data-open="false"] .tool-panel,.toolbar[data-open="false"] .card-panel{display:none}
+.toolbar[data-open="false"] .toolbar-side{padding-right:5px}
+.toolbar[data-open="false"] .toolbar-tabs{padding-bottom:0;border-bottom:0}
+.toolbar[data-open="false"] .toolbar-tabs button{min-height:27px;padding:.14rem .48rem}
+.bottom:has(.toolbar[data-open="false"]) .map-readout{display:none}
+.map-navigation{bottom:73px}
+.sandbox:has(.toolbar[data-open="true"]) .map-navigation{bottom:148px}
+.minimap:has(#minimap[hidden]){padding:3px;width:max-content}
+.minimap:has(#minimap[hidden]) .minimap-actions{display:none}
+#toast{left:auto;right:14px;top:auto;bottom:63px;transform:none;text-align:left;border-radius:6px;
+ background:#263127f0;padding:.38rem .64rem;box-shadow:0 3px 12px #141f1e8c;max-width:min(70vw,380px)}
+.sandbox:has(.toolbar[data-open="true"]) #toast{bottom:148px}
+.inspector{top:var(--hud-clearance);max-height:calc(100dvh - var(--hud-clearance) - 72px)}
+.sandbox:has(.toolbar[data-open="true"]) .inspector{max-height:calc(100dvh - var(--hud-clearance) - 148px)}
+@media(max-width:1130px){
+ .hud{grid-template-columns:minmax(0,1fr) auto}
+ .quick{grid-column:1 / -1;justify-self:end}
+}
+@media(max-width:650px){
+ .hud{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+ .world-status{flex-wrap:wrap}
+ .world-numbers{white-space:normal}
+ .map-navigation{bottom:58px}
+ .sandbox:has(.toolbar[data-open="true"]) .map-navigation{bottom:135px}
+ .toolbar[data-open="false"] .toolbar-tabs button{font-size:.71rem;padding:.15rem .35rem}
+ #toast{right:7px;bottom:55px}
+}
+
+.quick button[aria-pressed=true]{color:#f4dfa5;background:#d3ab5b24;border-color:#d3ab5b61}.quick button[aria-pressed=true] .ic{color:#f2cd7d}
+
+
+/* Person-first camera controls sit next to the name, not below the history and stats. */
+.inspect-observe{margin:.4rem 0 .62rem;padding:.52rem;border:1px solid #c9ab714b;border-radius:6px;background:#cfaf6210}
+.inspect-arrival{margin:0 0 .33rem;color:#efcf92;font-size:.75rem}
+.inspect-observe-actions{display:flex;gap:.4rem;flex-wrap:wrap}
+.inspect-observe-actions button{min-height:29px;padding:.15rem .5rem;font-size:.76rem}
+.inspect-observe-actions [data-inspect="follow"]:not([aria-pressed="true"]){background:#bea06329;border-color:#dab97887;color:#ffe7b7}
+
+.war-archive{display:grid;gap:8px}.war-book{border:1px solid #d6b47054;border-radius:7px;background:#d5b4790b;padding:7px 9px}.war-book summary{cursor:pointer}.war-book summary strong{color:#f0d49f;margin-right:.55rem}.war-book summary span{font-size:.73rem;color:#c4cbbb}.war-book>.quiet{margin:.4rem 0;font-size:.75rem}.war-entries{padding-left:1.13rem;margin:.4rem 0;display:grid;gap:.37rem}.war-entries>li{padding:.3rem 0;border-top:1px solid #d6b47033;font-size:.82rem}.war-entries small{color:#d3b27d}.war-entry-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}.war-entry-actions button{min-height:24px;font-size:.73rem;padding:.1rem .4rem}
+
+.royal-people{display:flex;align-items:center;flex-wrap:wrap;gap:.38rem;margin:.23rem 0}.royal-people button{min-height:28px;font-size:.77rem;padding:.12rem .45rem}.royal-book li .quiet{margin:.15rem 0}.royal-book summary span{display:inline-block}
 
   </style>
   <style>
@@ -1585,6 +1646,54 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
   }
 }
 
+
+/* Reading hierarchy: cover and price first, detailed mechanics on demand. */
+#history-book .history-room{gap:12px}
+#history-book .book-topbar{padding:8px 13px;border-radius:10px}
+#history-book .book-cover-grid{grid-template-columns:minmax(216px,.72fr) minmax(0,1.35fr);grid-template-areas:"shelf tome";gap:14px}
+#history-book .history-volumes{grid-area:shelf;gap:9px;padding:13px;background:rgba(26,34,30,.84);border-radius:9px}
+#history-book .volume-shelf-title{font:700 1rem "Songti SC",SimSun,serif;color:#f3dbad}
+#history-book .volume-shelf-note{font: .75rem/1.45 system-ui,sans-serif;color:#c8baa0}
+#history-book .volume-group{gap:5px}
+#history-book .volume-list{gap:5px}
+#history-book .volume-list button{padding:4px 8px;font-size:.78rem;min-height:29px}
+#history-book .book-tome-pane{
+ grid-area:tome;grid-template-columns:minmax(0,1fr) minmax(158px,.96fr);
+ grid-template-areas:"head cover" "note cover" "count cover" "status cover" "rules rules";
+ justify-items:start;align-items:center;align-content:center;column-gap:14px;row-gap:8px;
+ padding:14px 16px;text-align:left;
+ background:radial-gradient(ellipse at 67% 22%,#5e483047,#1c2922 62%),#1c2922;
+ border-color:#cbaa6d7d;border-radius:9px
+}
+#history-book .book-tome-head{grid-area:head;justify-content:flex-start;gap:6px;align-self:end}
+#history-book .book-volume-note{grid-area:note;margin:0;font:.79rem/1.45 system-ui,sans-serif;color:#dacbad}
+#history-book .book-count-bar{grid-area:count;gap:2px;max-width:100%}
+#history-book .book-count-bar button{padding:4px 9px;min-height:29px}
+#history-book .history-cover{grid-area:cover;justify-self:center;width:min(100%,230px);padding-bottom:12px;min-width:0}
+#history-book .book-cover-emblem{font-size:clamp(.7rem,1.55vw,.9rem)}
+#history-book .book-cover-cta{margin:0 3px;padding:5px 9px;font-size:clamp(.69rem,1.35vw,.82rem);white-space:normal;text-align:center}
+#history-book .history-message{grid-area:status;min-height:0;font-size:.72rem;line-height:1.45;text-align:left}
+#history-book .book-rules{grid-area:rules;width:100%;border-top:1px solid #cbaa6d46;padding-top:7px}
+#history-book .book-ledger{padding:7px 11px;border:1px solid #cbaa6d46;border-radius:7px;background:#192721e8}
+#history-book .book-rules summary,#history-book .book-ledger summary{color:#e6cb95;cursor:pointer;font:600 .78rem/1.5 system-ui,sans-serif;width:fit-content}
+#history-book .book-rules .history-rules{margin-top:7px;max-width:none}
+#history-book .book-ledger-count{margin-left:.4rem;color:#ffe6ab;background:#a6713d70;border-radius:999px;padding:2px 7px}
+#history-book .book-pity-bar{margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#history-book .book-summary-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(135px,165px);overflow-x:auto;max-width:100%;padding:6px;gap:6px}
+#history-book .summary-card{min-width:0}
+#history-book .book-result-actions button[data-book="deploy"]:not(:disabled){background:#7d3122;color:#fff1cf;border-color:#a66443}
+@media(max-width:720px){
+ #history-book .book-cover-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"tome" "shelf";gap:11px}
+ #history-book .book-tome-pane{grid-template-columns:minmax(0,1fr) minmax(115px,.82fr);gap:7px;padding:10px 11px}
+ #history-book .history-cover{width:min(100%,190px)}
+ #history-book .book-enter-world{padding:6px 10px}
+ #history-book .history-details{min-height:175px}
+}
+@media(max-width:365px){
+ #history-book .book-count-bar button{padding:3px 6px;font-size:.73rem}
+ #history-book .book-tome-pane{grid-template-columns:minmax(0,1fr) minmax(100px,.75fr);padding:9px}
+}
+
   </style>
 </head>
 <body>
@@ -1616,7 +1725,7 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
         <button type="button" id="settings"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h8.2L13.5 4.8v8.7H3z"/><path d="M5.5 2.5v3.5h5V2.5M5.5 13.5V9.5h5v4"/></svg>存档</button>
       </nav>
     </header>
-    <div class="ticker" id="ticker" hidden><span>快报</span><p id="ticker-text"></p></div>
+    <div class="ticker" id="ticker" hidden><span>快报</span><p id="ticker-text"></p><div class="ticker-actions"><button id="ticker-site" type="button" hidden>去事发地</button><button id="ticker-person" type="button" hidden>追当事人</button></div></div>
     <button type="button" id="quick-start" class="quick-start" title="在地图两端建立两个聚落，自带初期民居农田与资源，休养生息后展开对决"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13 12.5 3.5M9.5 3.5h3v3M4.5 9.5 6.5 11.5M13 13 3.5 3.5M6.5 3.5h-3v3M11.5 9.5l-2 2"/></svg>双雄开局</button>
     <div class="map-navigation">
     <nav class="map-controls" aria-label="地图缩放">
@@ -1625,8 +1734,8 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
       <button type="button" id="zoom-fit" aria-label="查看全图"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V3.5A1 1 0 0 1 3.5 2.5H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10"/></svg></button>
     </nav>
     <section class="minimap" aria-label="山河小地图">
-      <button type="button" id="minimap-toggle" aria-controls="minimap" aria-expanded="true">舆图 <span aria-hidden="true">▾</span></button>
-      <canvas id="minimap" width="160" height="112" tabindex="0" aria-label="山河小地图，点击、拖动或使用方向键移动镜头"></canvas>
+      <button type="button" id="minimap-toggle" aria-controls="minimap" aria-expanded="false">舆图 <span aria-hidden="true">▸</span></button>
+      <canvas id="minimap" hidden width="160" height="112" tabindex="0" aria-label="山河小地图，点击、拖动或使用方向键移动镜头"></canvas>
       <div class="minimap-actions">
         <button type="button" id="battle-jump" title="四海升平" disabled>战火</button>
         <button type="button" id="favorites-jump" title="查看在世星标人物">星标</button>
@@ -1639,7 +1748,7 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
     </aside>
     <div class="bottom">
       <div class="map-readout"><span id="map-hint"></span><span id="coordinates"></span></div>
-      <footer class="toolbar" aria-label="造物主工具">
+      <footer class="toolbar" id="creator-dock" data-open="false" aria-label="造物主工具">
         <div class="toolbar-side">
           <div class="brush" aria-label="画笔尺寸">
             <button type="button" data-brush="1" title="小画笔，1 格"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="4" height="4" rx=".8"/></svg><span class="sr-only">1</span></button>
@@ -1699,15 +1808,17 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
         <button type="button" class="book-enter-world" data-book="close">进入山河大世界</button>
       </header>
       <section data-book="cover" class="book-cover-stage">
-        <div class="book-pity-bar" aria-label="保底进度与礼卷"></div>
         <div class="book-cover-grid">
-          <aside class="history-volumes" aria-label="史书卷册"></aside>
+          <aside class="history-volumes" aria-label="史书卷册">
+            <h3 class="volume-shelf-title">选一卷</h3>
+            <p class="volume-shelf-note">从时代和地域入卷，也可以直接翻基础卷。</p>
+          </aside>
           <div class="book-tome-pane">
             <div class="book-tome-head">
               <h3 class="book-volume-title">基础卷</h3>
               <span class="book-volume-badge">金币卷</span>
             </div>
-            <p class="history-rules"></p>
+            <p class="book-volume-note"></p>
             <div class="book-count-bar" role="group" aria-label="翻阅张数">
               <button type="button" data-book-count="1">单抽</button>
               <button type="button" data-book-count="5">五连</button>
@@ -1718,8 +1829,16 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
               <span class="book-cover-cta">翻阅 10 张</span>
             </button>
             <p class="history-message" role="status"></p>
+            <details class="book-rules">
+              <summary>本卷规则与概率</summary>
+              <p class="history-rules"></p>
+            </details>
           </div>
         </div>
+        <details class="book-ledger">
+          <summary>保底进度与礼卷 <span class="book-ledger-count"></span></summary>
+          <div class="book-pity-bar" aria-label="保底进度与礼卷"></div>
+        </details>
       </section>
       <section data-book="turn" class="book-turn-stage" hidden>
         <div class="history-leaf"></div>
@@ -2161,7 +2280,33 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
     return world;
   }
 
-  function log(world, type, message, at = null, unit = null, wasLeader = false) {
+  // Optional archive in v13: keep the opening, the latest city changes, and the recorded ending.
+  function appendWarRecord(world,event,meta) {
+    if(!meta)return;
+    if(meta.skip){event.warRecordId=null;return;}
+    if(!Array.isArray(world.warArchive))world.warArchive=[];
+    const books=world.warArchive;
+    let book=books.find(x=>x?.id===meta.id && Array.isArray(x.rows));
+    if(!book){
+      book={id:meta.id,sides:meta.sides,rows:[],captures:0,omitted:0,opening:false,ending:null};
+      books.push(book);
+    }
+    event.warRecordId=meta.id;
+    const {sequence,tick,type,message,at,unit}=event;
+    book.rows.push({sequence,tick,type,message,at,unit});
+    book.last=sequence;
+    if(type==='开战')book.opening=true;
+    if(type==='占领')book.captures++;
+    if(meta.ending)book.ending=meta.ending;
+    if(book.rows.length>24){book.rows.splice(book.opening?1:0,1);book.omitted++;}
+    if(books.length>48){
+      const ended=books.filter(b=>b?.ending && b!==book).sort((a,b)=>a.last-b.last)[0];
+      const oldest=ended??books.find(b=>b!==book);
+      if(oldest)books.splice(books.indexOf(oldest),1);
+    }
+  }
+
+  function log(world, type, message, at = null, unit = null, wasLeader = false, warRecord = null) {
     const kingdom = ['定居','建国','领袖','结盟','开战','备战','停战','破阵','自治','威胁','争议','独立','占领','毁灭','灭国','拓疆','通航','突围','谋划','接旗','登陆','码头','造船','远航','拓荒','名器','氏族','继位','易姓'].includes(type);
     const person = personAt(world,unit);
     const favorite = Boolean(person?.favorite);
@@ -2169,6 +2314,7 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
     const notable = life && (wasLeader || favorite || Boolean(person?.legend) ||
       (unit != null && world.camps.some(camp => camp.leader === unit)));
     const event = { tick:world.tick, type,message,at,unit,kingdom,favorite, sequence:world.eventSequence = (world.eventSequence ?? 0) + 1 };
+    appendWarRecord(world,event,warRecord);
     world.events.unshift(event);
     if (world.events.length > 150) world.events.length = 150;
     const firstRescue = type === '救火' && !world.history.some(entry => entry.type === '救火');
@@ -7612,6 +7758,7 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
   }
 
   function advanceWorld(world,steps) {
+    if(steps>0)kingdoms.observeRoyalSeats(world);
     for (let step = 0; step < steps; step++) {
       world.tick++;
       workBudgets.set(world,{tick:world.tick,camps:new Map()});
@@ -7748,6 +7895,7 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
       if (dailyReassign) for (const unit of dailyReassign) {
         if (!unit.task && canReassign(unit)) assignNext(world,unit);
       }
+      kingdoms.observeRoyalSeats(world);
     }
   }
 
@@ -7864,6 +8012,7 @@ dialog::backdrop{background:rgba(6,13,20,.68);backdrop-filter:blur(3px)}
         map.stock[p]===0 && !map.treeStage[p])map.treeStage[p]=1;
     const world = { ...create(state.seed,state.scenario,map), ...state, map, felledTrees:[],
       laws:Object.fromEntries(Object.entries(DEFAULT_LAWS).map(([key,value])=>[key, typeof state.laws?.[key] === 'boolean' ? state.laws[key] : value])) };
+    if (state.royalArchive) world.royalArchive=kingdoms.restoreRoyalArchive(state.royalArchive,state.tick,state.tribes);
     if (!state.economy) delete world.economy;
     ensureEconomy(world);
     for(const animal of world.animals)living.normalizeAnimal(world,animal);
@@ -13723,6 +13872,101 @@ globalThis.ShanheHistoryData = [
     }
   }
 
+
+  const royalObserved=new WeakSet(), royalLimit=40, royalBooksLimit=160;
+  const royalKinds=new Set(['baseline','accession','vacant','end']);
+  const royalRelations=new Set(['child','clan','unknown']);
+  const validRoyalId=id=>Number.isSafeInteger(id)&&id>0;
+  const shortRoyal=(str,max=48)=>typeof str==='string'?str.slice(0,max):'';
+  function royalPerson(world,u){
+    if(!u||!validRoyalId(u.id))return null;
+    return {id:u.id,name:shortRoyal(u.card?.name)||'未载姓名',clan:validRoyalId(u.clan)?u.clan:null,
+      house:shortRoyal(world.clans[u.clan]?.name),age:Math.floor(u.deathAge??S.ageOf(world,u)),
+      died:!u.alive&&Number.isSafeInteger(u.diedDay)?u.diedDay:null};
+  }
+  function royalKin(previous,next){
+    if(!previous||!next)return 'unknown';
+    if(next.parents?.includes(previous.id))return 'child';
+    return previous.clan!=null&&previous.clan===next.clan?'clan':'unknown';
+  }
+  function royalBook(world,id){
+    const books=world.royalArchive??=Object.create(null);
+    if(books[id])return books[id];
+    const lost=Object.keys(books).filter(key=>!world.tribes[key]);
+    if(Object.keys(books).length>=royalBooksLimit&&lost.length){
+      lost.sort((a,b)=>books[a].rows.at(-1).tick-books[b].rows.at(-1).tick);
+      delete books[lost[0]];
+    }
+    return books[id]={name:shortRoyal(name(world,id)),rows:[],omitted:0};
+  }
+  function pushRoyal(world,id,row){
+    const book=royalBook(world,id);
+    const seat=city(world,world.tribes[id]?.seat);
+    book.name=shortRoyal(name(world,id))||book.name;
+    book.rows.push({tick:world.tick,seat:shortRoyal(seat?.name),...row});
+    if(book.rows.length>royalLimit){book.rows.splice(1,1);book.omitted++;}
+  }
+  function royalChange(world,id,former,next,first=false){
+    if(!validRoyalId(id))return;
+    let last=world.royalArchive?.[id]?.rows.at(-1);
+    const incoming=royalPerson(world,next), outgoing=royalPerson(world,former);
+    if(!last){
+      if(first||outgoing)pushRoyal(world,id,{kind:'baseline',from:null,to:outgoing??incoming,kin:'unknown'});
+      last=world.royalArchive?.[id]?.rows.at(-1);
+      if(first&&!outgoing)return;
+    }
+    if((last?.to?.id??null)===(incoming?.id??null))return;
+    const previous=outgoing??last?.to??(last?.kind==='vacant'?last.from:null);
+    const formerUnit=previous?S.personAt(world,previous.id):null;
+    // Refresh an observed predecessor if still present, but never guess missing relatives.
+    const before=outgoing??royalPerson(world,formerUnit)??previous??null;
+    pushRoyal(world,id,{kind:incoming?'accession':'vacant',from:before,to:incoming,kin:royalKin(previous,next)});
+  }
+  function observeRoyalSeats(world){
+    const first=!royalObserved.has(world);
+    royalObserved.add(world);
+    for(const [key,realm] of Object.entries(world.tribes)){
+      const id=Number(key),seat=city(world,realm.seat);
+      if(seat?.formed&&seat.tribe===id)royalChange(world,id,null,S.leaderOf(world,seat),first);
+    }
+  }
+  function closeRoyalBook(world,id,former){
+    const book=world.royalArchive?.[id],last=book?.rows.at(-1);
+    if(last?.kind==='end'||!last&&!former)return;
+    if(!last)pushRoyal(world,id,{kind:'baseline',from:null,to:royalPerson(world,former),kin:'unknown'});
+    const from=royalPerson(world,former)??last?.to??last?.from??null;
+    pushRoyal(world,id,{kind:'end',from,to:null,kin:'unknown'});
+  }
+  function restoreRoyalArchive(input,tick,tribes){
+    const data=Object.create(null);
+    function person(p){
+      if(!validRoyalId(p?.id)||!shortRoyal(p.name))return null;
+      return {id:p.id,name:shortRoyal(p.name),clan:validRoyalId(p.clan)?p.clan:null,
+        house:shortRoyal(p.house),age:Number.isSafeInteger(p.age)&&p.age>=0?p.age:null,
+        died:Number.isSafeInteger(p.died)&&p.died>=0&&p.died<=S.dayOf({tick})?p.died:null};
+    }
+    if(!input||typeof input!=='object'||Array.isArray(input))return data;
+    const entries=Object.entries(input).filter(([id,b])=>validRoyalId(Number(id))&&String(Number(id))===id&&
+      Array.isArray(b?.rows));
+    entries.sort(([a,x],[b,y])=>Number(!!tribes[b])-Number(!!tribes[a])||
+      (Number(y.rows.at(-1)?.tick)||0)-(Number(x.rows.at(-1)?.tick)||0));
+    for(const [id,b] of entries.slice(0,Math.max(royalBooksLimit,Object.keys(tribes).length))){
+      const rows=[];
+      let previous=-1;
+      for(const r of b.rows.slice(-royalLimit)){
+        if(!royalKinds.has(r?.kind)||!Number.isSafeInteger(r.tick)||r.tick<0||r.tick>tick||r.tick<previous)continue;
+        const from=person(r.from),to=person(r.to);
+        if(r.kind==='accession'&&!to||from&&from.id===to?.id)continue;
+        rows.push({kind:r.kind,tick:r.tick,seat:shortRoyal(r.seat),from,to,
+          kin:from&&to&&royalRelations.has(r.kin)?r.kin:'unknown'});
+        previous=r.tick;
+      }
+      if(rows.length)data[id]={name:shortRoyal(b.name)||'未载国名',rows,
+        omitted:(Number.isSafeInteger(b.omitted)&&b.omitted>=0?b.omitted:0)+Math.max(0,b.rows.length-royalLimit)};
+    }
+    return data;
+  }
+
   function succession(world,camp,former) {
     if (world.tribes[camp.tribe]?.seat!==camp.id) return;
     const clan=former.clan, candidates=[];
@@ -13734,7 +13978,7 @@ globalThis.ShanheHistoryData = [
     candidates.sort((a,b)=>Number(b.kin)-Number(a.kin)||(!a.kin?Number(b.office)-Number(a.office):0)||
       merit(b.unit)-merit(a.unit)||a.unit.id-b.unit.id);
     const next=candidates[0];
-    if (!next) return;
+    if (!next){royalChange(world,camp.tribe,former,null);return;}
     if (!S.members(world,camp).length) camp=replaceCapital(world,camp.tribe)??camp;
     if (next.site!==camp) {
       if(next.site.leader===next.unit.id)next.site.leader=null;
@@ -13744,6 +13988,7 @@ globalThis.ShanheHistoryData = [
     W.interrupt(world,next.unit);
     const royal=clanFound(world,next.unit,camp);
     world.tribes[camp.tribe].royalClan=royal;
+    royalChange(world,camp.tribe,former,next.unit);
     W.log(world,clan!=null && royal!==clan?'易姓':'继位',
       next.unit.card.name+'继承'+name(world,camp.tribe)+'王位，王室为'+world.clans[royal].name+'。',camp.p,next.unit.id);
   }
@@ -13801,6 +14046,8 @@ globalThis.ShanheHistoryData = [
   function transfer(world,camp,winner) {
     const loser = camp.tribe;
     if(loser===winner || !world.tribes[winner])return false;
+    const activeWar=world.relations[keyFor(loser,winner)];
+    const record=warMark(world,activeWar);
     const old = world.tribes[loser], seat = old?.seat===camp.id, king = seat?S.leaderOf(world,camp):null;
     if(old)old.name ??= name(world,loser);
     const retreat = pickCapital(world,loser,camp.id), former = S.members(world,camp);
@@ -13838,16 +14085,17 @@ globalThis.ShanheHistoryData = [
     }
     B.transferZones(world,camp,loser);
     if(retreat)evacuate(world,camp,loser);
-    W.log(world,'占领',name(world,winner)+'夺取了'+camp.name+'，城内建筑归胜方接管。',camp.p,camp.leader);
+    W.log(world,'占领',name(world,winner)+'夺取了'+camp.name+'，城内建筑归胜方接管。',camp.p,camp.leader,false,record);
     if(!retreat){
       for(const outpost of world.camps)if(outpost.tribe===loser)outpost.tribe=winner;
+      closeRoyalBook(world,loser,king);
       delete world.tribes[loser];
       for(const [key,pair] of Object.entries(world.relations))if(pair.tribes.includes(loser))delete world.relations[key];
       for(const [key,plot] of Object.entries(world.plots))if(plot.tribe===loser || plot.target===loser)delete world.plots[key];
       for(const other of world.camps)if(other.captureBy===loser || other.tribe===loser){
         other.capture=0;other.captureBy=null;other.captureLocked=false;
       }
-      W.log(world,'灭国',(old?.name ?? camp.name)+'失去最后一座城池。',camp.p);
+      W.log(world,'灭国',(old?.name ?? camp.name)+'失去最后一座城池。',camp.p,null,false,record?{...record,ending:'last-city'}:null);
     }
     return true;
   }
@@ -13985,6 +14233,13 @@ globalThis.ShanheHistoryData = [
     Object.assign(unit,{ p,previous:p,joinedDay:S.dayOf(world),militia:false });
   }
 
+  function warMark(world,pair,ending=null){
+    if(!war(pair))return null;
+    const ids=pair.tribes.slice().sort((a,b)=>a-b);
+    const id=pair.warRecordId??('old:'+ids.join(':')+':'+pair.warSince);
+    return {id,sides:ids.map(id=>({id,name:name(world,id)})),ending};
+  }
+
   function startWar(world,a,b,p,forced=false) {
     if(!world.tribes[a] || !world.tribes[b] || a===b)return false;
     const key=keyFor(a,b), pair=world.relations[key]??={ tribes:[a,b].sort((x,y)=>x-y) };
@@ -13998,12 +14253,15 @@ globalThis.ShanheHistoryData = [
       if (merchant && partner && enemies(world,merchant.tribe,partner.tribe)) stopTrade(world,boat,merchant);
     }
     delete world.plots[key];
-    W.log(world,'开战',name(world,a)+'向'+name(world,b)+'宣战，军团开始集结。',p,ruler(world,a)?.id);
+    pair.warRecordId='war:'+((world.eventSequence??0)+1);
+    W.log(world,'开战',name(world,a)+'向'+name(world,b)+'宣战，军团开始集结。',p,ruler(world,a)?.id,false,warMark(world,pair));
     return true;
   }
 
   function peace(world,pair,forced=false) {
     const [a,b]=pair.tribes;
+    const record=warMark(world,pair,forced?'forced':'peace');
+    delete pair.warRecordId;
     if (!forced) pair.settledWars = (pair.settledWars ?? 0) + 1;
     Object.assign(pair,{ warSince:null,tension:0,highDays:0,peaceful:0,truceUntil:S.dayOf(world)+36,forced:false,
       disputed:false,yielding:null,provokedUntil:null });
@@ -14011,7 +14269,7 @@ globalThis.ShanheHistoryData = [
     for(const camp of world.camps)if(pair.tribes.includes(camp.tribe)&&pair.tribes.includes(camp.captureBy)){
       camp.capture=0;camp.captureBy=null;camp.captureLocked=false;
     }
-    W.log(world,'停战',name(world,a)+'与'+name(world,b)+(forced?'接受强制和平，敌意已清除。':'完成议和，双方撤军。'),pair.target);
+    W.log(world,'停战',name(world,a)+'与'+name(world,b)+(forced?'接受强制和平，敌意已清除。':'完成议和，双方撤军。'),pair.target,null,false,record??{skip:true});
   }
 
   const capacity = king => 2+Math.floor(((king?.attrs[5]??3)*2+(king?.attrs[3]??3))/9);
@@ -14151,6 +14409,7 @@ globalThis.ShanheHistoryData = [
 
       const oldName = name(world, id);
       const lastPos = lastPosByTribe.get(id) ?? realmCamps[0]?.p ?? 0;
+      closeRoyalBook(world,id,null);
       delete world.tribes[id];
       for (const [key, pair] of Object.entries(world.relations)) {
         if (pair.tribes.includes(id)) delete world.relations[key];
@@ -15069,7 +15328,7 @@ globalThis.ShanheHistoryData = [
   root.ShanheKingdoms = { TACTICS,TITLES,PLOTS,war,enemies,keyFor,name,office,overview,cardFields,tacticsOf,
     recruit,onDeath,pickCapital,replaceCapital,gainXP,xpToNext,materials,foundRelic,inheritEquipment,inheritClan,succession,developmentDay,evacuate,capture,transfer,loyalty,besieged,plot,plotLeader,pruneExtinctRealms,politicsDay,startWar,peace,revolt,daily,
     armyOrders,boatsTick,landContact,seaContact,maritimeDay,fragileOutpost,cancelColonization,demobilize,
-    damageBoat,normalizeBoat,validState,validDevelopment };
+    damageBoat,normalizeBoat,validState,validDevelopment,observeRoyalSeats,restoreRoyalArchive };
 })(globalThis);
 
 </script>
@@ -15865,6 +16124,76 @@ globalThis.ShanheHistoryData = [
     return at==null?null:{p:at};
   }
 
+  const newsPriority=new Map([
+    ['灭国',5],['占领',5],['独立',5],['弑君',5],['建国',4],['阵亡',4],
+    ['继位',4],['登基',4],['开战',3],['停战',3],['逝世',3],['黄金果',3],
+    ['出生',2],['任职',2],['名器',2],['定居',2],['氏族',2]
+  ]);
+
+  function newsBatch(world, since){
+    const bySequence=new Map();
+    for(const events of [world.events,world.history]){
+      for(const event of events){
+        if(event.sequence>since)bySequence.set(event.sequence,event);
+        else if(Number.isFinite(event.sequence))break;
+      }
+    }
+    const fresh=[...bySequence.values()].sort((a,b)=>b.sequence-a.sequence);
+    const rewards=fresh.filter(e=>e.type==='里程碑奖励');
+    const rewarded=new Set(rewards.filter(e=>e.unit!=null).map(e=>e.unit));
+    let story=null, priority=0;
+    for(const e of fresh){
+      if(e.type==='里程碑奖励')continue;
+      // A named birth may live only in recent events, not the permanent chronicle.
+      const rewardedBirth=e.type==='出生' && rewarded.has(e.unit);
+      if(!e.kingdom && !e.favorite && !rewardedBirth &&
+         !['阵亡','逝世','黄金果','任职'].includes(e.type))continue;
+      const rank=newsPriority.get(e.type)??1;
+      if(rank>priority){story=e;priority=rank;}
+    }
+    return {story,rewards,hasHorn:fresh.some(e=>['建国','开战','占领','灭国'].includes(e.type))};
+  }
+
+  function newsDestinations(world,event){
+    const person=event?.unit!=null?S.personAt(world,event.unit):null;
+    return {
+      site:validTile(event?.at)?event.at:null,
+      person:person?{id:person.id,alive:person.alive,p:person.p}:null
+    };
+  }
+
+  const warRecordTypes=new Set(['开战','占领','停战','灭国']);
+  const validRecord=e=>e && warRecordTypes.has(e.type) && Number.isSafeInteger(e.sequence)
+    && Number.isFinite(e.tick) && typeof e.message==='string';
+  function warArchives(world){
+    const working=new Map();
+    for(const pair of Object.values(world.relations??{})){
+      if(!Number.isFinite(pair?.warSince)||!Array.isArray(pair.tribes)||pair.tribes.length!==2)continue;
+      const ids=pair.tribes.slice().sort((a,b)=>a-b);
+      working.set(pair.warRecordId??('old:'+ids.join(':')+':'+pair.warSince),pair);
+    }
+    const books=[];
+    if(Array.isArray(world.warArchive))for(const b of world.warArchive){
+      if(!b || typeof b.id!=='string' || !Array.isArray(b.sides) || b.sides.length!==2 ||
+         !b.sides.every(s=>s&&Number.isSafeInteger(s.id)&&typeof s.name==='string') || !Array.isArray(b.rows))continue;
+      const rows=b.rows.filter(validRecord);
+      if(!rows.length)continue;
+      books.push({...b,rows,active:working.has(b.id) && !b.ending});
+      working.delete(b.id);
+    }
+    for(const [id,pair] of working){
+      books.push({id,sides:pair.tribes.map(id=>({id,name:world.tribes[id]?.name??('王国 '+id)})),
+        rows:[],opening:false,captures:0,active:true,last:0});
+    }
+    const legacy=(world.history??[]).filter(e=>validRecord(e)&&!Object.hasOwn(e,'warRecordId')).slice(0,24);
+    return {books:books.sort((a,b)=>Number(b.active)-Number(a.active)||(b.last??0)-(a.last??0)),legacy};
+  }
+
+  function archiveEvent(world, sequence){
+    const {books,legacy}=warArchives(world);
+    return books.flatMap(b=>b.rows).find(e=>e.sequence===sequence)??legacy.find(e=>e.sequence===sequence);
+  }
+
   function relicTraces(world,item){
     const events=[...world.history,...world.events].filter(event=>event.type==='名器' &&
       event.message.includes('「'+item.name+'」'));
@@ -15872,7 +16201,32 @@ globalThis.ShanheHistoryData = [
       event:events.find(event=>event.unit===owner.unit && event.tick===owner.tick)}));
   }
 
-  root.ShanheObservation={mapMarkers,hotspots,personChronicle,relatives,eventDestination,relicTraces,relicEvent};
+
+  function royalBooks(world){
+    const K=root.ShanheKingdoms, rows=new Map();
+    for(const [key,book] of Object.entries(world.royalArchive??{})){
+      const id=Number(key);
+      if(!Number.isSafeInteger(id)||!book?.rows?.length)continue;
+      rows.set(id,{id,name:book.name,rows:book.rows,omitted:book.omitted,active:!!world.tribes[id],current:null});
+    }
+    for(const [key,realm] of Object.entries(world.tribes)){
+      const id=Number(key),seat=S.reportCamp(world,realm.seat);
+      if(!seat?.formed||seat.tribe!==id)continue;
+      const old=rows.get(id);
+      rows.set(id,{id,name:K.name(world,id),rows:old?.rows??[],omitted:old?.omitted??0,active:true,current:S.leaderOf(world,seat)});
+    }
+    return [...rows.values()].sort((a,b)=>Number(b.active)-Number(a.active)||
+      (b.rows.at(-1)?.tick??-1)-(a.rows.at(-1)?.tick??-1)||a.id-b.id);
+  }
+  function royalPersonArchive(world,realm,id){
+    const book=royalBooks(world).find(row=>row.id===realm);
+    if(!book)return null;
+    const terms=book.rows.filter(row=>row.from?.id===id||row.to?.id===id);
+    const person=terms.flatMap(row=>[row.to,row.from]).reverse().find(p=>p?.id===id);
+    return person?{book,person,terms}:null;
+  }
+
+  root.ShanheObservation={mapMarkers,hotspots,personChronicle,relatives,eventDestination,newsBatch,newsDestinations,warArchives,archiveEvent,relicTraces,relicEvent,royalBooks,royalPersonArchive};
 })(globalThis);
 
 (function(root){
@@ -15890,7 +16244,7 @@ globalThis.ShanheHistoryData = [
   const wonderGlowRadius=26;
   const wonderFruitLights=[[-10,-15],[-6,-13],[-1,-16],[4,-14],[9,-15]];
   const rankColors=['#d0dad4','#8edae8','#c5a5ff','#ffb956','#ff719e'];
-  const ocean='#1b5d96';
+  const ocean='#275873';
   const clouds=[
     {x:36,y:88,w:117,rate:9},{x:439,y:151,w:146,rate:11},{x:868,y:270,w:126,rate:10},
     {x:181,y:456,w:164,rate:8},{x:646,y:577,w:121,rate:13},{x:1085,y:735,w:150,rate:10}
@@ -16185,6 +16539,80 @@ globalThis.ShanheHistoryData = [
     return {x:x+width/2,y:y+height/2,w:width};
   }
 
+
+
+  // Pixel cleanup pass over the Blender pavilion design. Projected volumes are kept,
+  // but silhouette, eaves and masonry are redrawn on a symmetric integer grid.
+  // Use one cached sprite per tier; the flag and entry light remain separate.
+  const hallSprites=[];
+  function hallSprite(tier){
+    if(hallSprites[tier])return hallSprites[tier];
+    const canvas=document.createElement('canvas');
+    const w=canvas.width=28+tier*2;canvas.height=24;
+    const ctx=canvas.getContext('2d'),cx=w/2;
+    const m=(x,y,w,h,c)=>pixel(ctx,x,y,w,h,c);
+    const center=(y,width,h,c)=>m(cx-width/2,y,width,h,c);
+    const p=[
+      ['#2c4550','#456978','#7296a6','#afc4ca'],
+      ['#293e55','#4c6486','#778ea8','#bac9dc'],
+      ['#314a46','#476d63','#719b8a','#b5caba']
+    ][tier];
+    const [outline,deep,face,light]=p;
+    // Long plinth: continuous straight top, square end caps and centered stair.
+    const pl=w-4;
+    center(18,pl,4,'#554e48');
+    center(18,pl-2,1,'#e0d3b5');center(19,pl-2,2,'#b4a48c');
+    center(21,pl-2,1,'#8a7b6d');
+    for(let x=4;x<w-4;x+=4)m(x,20,1,1,'#91826f');
+    center(20,6,1,'#e2d5b8');center(21,8,1,'#c4b497');
+    center(22,8,1,'#e2d1af');center(23,10,1,'#897967');
+    // Flat facade and a single recessed doorway; columns are paired around the axis.
+    center(13,w-8,6,'#4d3832');center(14,w-10,4,'#a2604e');
+    center(14,8,4,'#714333');center(14,4,4,'#30282b');
+    center(14,4,1,'#ae7950');
+    for(const d of [5,(w-10)/2]){
+      for(const x of [cx-d-1,cx+d]){
+        m(x,14,1,4,'#d18466');m(x,18,1,1,'#e3c7a0');
+      }
+    }
+    for(const x of [cx-9,cx+7]){
+      m(x,15,2,2,'#513b35');m(x,15,1,1,'#d0a56e');
+    }
+    // A continuous lower eave, turned tips and even stepped slopes.
+    const roof=(y,width)=>{
+      const spans=[width-10,width-8,width-6,width-4,width-2,width];
+      spans.forEach((s,i)=>{
+        center(y+i,s,1,outline);
+        if(i<5)center(y+i,s-2,1,i===0?light:i<=2?face:deep);
+      });
+      center(y+5,width-4,1,outline);
+      m(cx-width/2,y+4,2,1,light);m(cx+width/2-2,y+4,2,1,light);
+      center(y+4,width-4,1,deep);
+      center(y+3,width-6,1,light);
+    };
+    roof(8,w);
+    // A slim red clerestory divides the two roof silhouettes.
+    center(6,12,3,'#4e3937');center(7,10,1,'#ab6851');
+    m(cx-4,7,1,1,'#daab79');m(cx+3,7,1,1,'#daab79');
+    roof(1,18+tier*2);
+    center(1,8+tier*2,1,light);
+    m(cx-6-tier,2,1,1,'#c8a575');m(cx+5+tier,2,1,1,'#c8a575');
+    return (hallSprites[tier]=canvas);
+  }
+  function paintHall(ctx,b,color,now,occupied){
+    const ix=Math.min(2,Math.max(0,(b.tier??1)-1)),sprite=hallSprite(ix);
+    const px=S.xOf(b.p)*P+P/2,py=S.yOf(b.p)*P;
+    const w=sprite.width,left=px-w/2,top=py-16;
+    const m=(x,y,w,h,c)=>pixel(ctx,px+x,py+y,w,h,c);
+    m(-w/2+2,5,w-4,2,'#1b282446');m(-w/2+4,7,w-8,1,'#18262232');
+    ctx.drawImage(sprite,left,top);
+    if(occupied){m(-1,0,2,1,'#9f693d');m(-1,1,2,1,'#d6a362');}
+    const sway=!reducedMotion.matches&&Math.sin(now/220+b.p)>.25?1:0;
+    m(-1,-20,1,6,'#d3ad78');
+    m(0,-20,4,2,color);m(4,-20+sway,1,2,color);m(1,-20,2,1,'#fff1c17a');
+    return true;
+  }
+
   function shapeBuilding(ctx,building,color,now=0,fieldTiles=null,occupied=false) {
     const {type,p}=building,tier=building.tier??1;
     const bx=S.xOf(p),by=S.yOf(p),x=bx*P,y=by*P;
@@ -16232,7 +16660,7 @@ globalThis.ShanheHistoryData = [
       m(cx+1,top+.5,4,2.5,color);m(cx+4.5,top+.5+wave,2,2,color);
       m(cx+1.5,top+1,2.5,.5,'#fff2c380');m(cx+1.5,top+2,1,1,'#f2db9c');
     };
-    const straw=['#74533c','#ae8046','#d1a762','#f2d497'];
+    const straw=['#5f4333','#b1844b','#dbb66e','#f3da9a'];
     const gray=['#303c44','#4e6068','#778989','#b0b9ae'];
     const jade=['#213f41','#385c59','#62827b','#a4afa0'];
     const vermilion=['#55383a','#834c48','#b36c57','#e2a57c'];
@@ -16484,6 +16912,13 @@ globalThis.ShanheHistoryData = [
       }
     }
     roof(l,top,w,tiles,home&&tier===1);
+    if(home){
+      // Roof ridgeline, warm front sill and a small threshold separate homes from the forest.
+      m(l+4.5,top,w-9,.5,tiles[3]);
+      m(l+2,6.5,w-4,.5,'#bba181');
+      m(1.5,7,5,1,'#645645');
+      m(2,7,4,.5,'#c8b18b');
+    }
     for(const at of [l+1.5,r-3])beam(at,top+6,7-top-6);
     if(store){
       m(.5,3,7,3.5,'#725139');m(1,3.5,6,3,'#a6754d');
@@ -16493,6 +16928,11 @@ globalThis.ShanheHistoryData = [
     }else{
       windows(l+3,2.5);windows(r-5.5,2.5);
       doorway(2.5,2.5,3,4.5);
+      if(home){
+        m(l+3.5,3.5,1,.5,'#ffd185');
+        m(2.5,2.5,3,.5,'#dfb67f');
+        m(3,5.5,.5,1,occupied?'#ffdc92':'#bb8a5d');
+      }
     }
     if(workshop){
       m(l+1.5,5.5,4,1,'#79543a');m(l+2,6,.5,1,'#563f33');
@@ -16546,6 +16986,16 @@ globalThis.ShanheHistoryData = [
   }
 
   const half=value=>Math.round(value*2)/2;
+  function workPose(tool,phase,animate){
+    if(phase<0)return null;
+    // Anticipate, strike quickly, briefly hold contact, then reset.
+    const t=animate?phase:.28;
+    const sweep=t<.28?.38*(1-t/.28):t<.49?((t-.28)/.21)**2:t<.64?1:1-.62*(t-.64)/.36;
+    const cutting=tool==='sickle', angling=tool==='rod', bucket=tool==='bucket';
+    const press=angling||bucket?0:cutting?(t>.35&&t<.68?1:.5):sweep>.67?.5:0;
+    const reach=angling?1:bucket?.5:cutting?(sweep>.55?1.5:.5):sweep>.65?1:0;
+    return {sweep,press,reach,hand:angling?-.5:cutting?.5:sweep>.65?.5:-.5};
+  }
   function drawTool(ctx,x,y,facing,tool,swing) {
     x=half(x);y=half(y);
     const mark=(dx,dy,w,h,ink)=>pixel(ctx,x+(facing>0?dx:-dx-w),y+dy,w,h,ink);
@@ -16564,7 +17014,8 @@ globalThis.ShanheHistoryData = [
       mark(2,-.5,.5,swing>.5?3:2.5,silver);
       mark(2,swing>.5?2.5:2,.5,.5,'#ed9a7b');return;
     }
-    const headX=half(.5+swing*1.5),headY=half(-2+swing*3);
+    const lowCut=tool==='sickle';
+    const headX=half(lowCut?1+swing*2:.5+swing*1.5),headY=half(lowCut?.5+swing*.5:-2+swing*3);
     for(let i=0;i<5;i++){
       const f=i/4;
       mark(half(headX*f),half(1+(headY-1)*f),.5,.5,wood);
@@ -16601,8 +17052,8 @@ globalThis.ShanheHistoryData = [
       }
     }else if(kind===S.RESOURCE.wood){
       mark(-2.5,-2.5,4.5,2,'#725032');mark(-2.5,-2.5,4.5,.5,'#c18a56');
-      mark(-2.5,-1.5,4.5,.5,'#ac744a');mark(1,-2.5,1,1,'#dfb47a');
-      mark(1,-1.5,1,1,'#e8bb81');mark(-.5,-2.5,.5,2,'#594839');
+      mark(-2.5,-1.5,4.5,.5,'#b37743');mark(1,-2.5,1,1,'#efc382');
+      mark(1,-1.5,1,1,'#f6cd90');mark(-.5,-2.5,.5,2,'#3f3228');
       mark(1.5,-2,.5,.5,'#93603c');
     }else if(kind===S.RESOURCE.stone){
       mark(-2,-1.5,4,1,'#586663');mark(-1.5,-2.5,2,1.5,'#a0b1a6');
@@ -16618,16 +17069,16 @@ globalThis.ShanheHistoryData = [
   }
 
   function drawWorkParticles(ctx,x,y,tool,phase,facing) {
-    if(phase<.57 || phase>=.96)return;
-    const travel=(phase-.57)/.39;
+    if(phase<.47 || phase>=.81)return;
+    const travel=(phase-.47)/.34;
     const colors=tool==='axe'?['#eec48a','#b98552']:
       tool==='sickle'?['#f7d073','#dba340']:
       tool==='hammer'?['#ffd29b','#f6905a']:
       tool==='rod'?['#d8f1f5','#78cfdf']:['#e5ece3','#a2b8b6'];
     for(let i=0;i<6;i++){
-      const dx=(i%2?-1:1)*(1+(i+2)*travel);
-      const dy=-Math.sin(travel*Math.PI)*(i+2)*.91;
-      const px=half(x+facing+dx),py=half(y+dy),size=travel<.45?1:.5;
+      const dx=facing*(1+(i%3)*.5+(i+1)*travel)-(i%2)*facing*.5;
+      const dy=-Math.sin(travel*Math.PI)*(i+2)*(tool==='sickle'?.35:.68);
+      const px=half(x+dx),py=half(y+dy),size=travel<.40?1:.5;
       pixel(ctx,px,py,size,size,colors[i%2]);
       if((i===2 || i===4) && (tool==='pick'||tool==='hammer'))
         pixel(ctx,px+.5,py-.5,.5,travel<.45?1.5:1,colors[0]);
@@ -16693,22 +17144,33 @@ globalThis.ShanheHistoryData = [
       }
       return;
     }
-    const walking=moving && animate, stride=walking?(child?2*step:step)%1:0;
+    const work=tool && cargo==null ? workPose(tool,workPhase,animate) : null;
+    const loaded=cargo!=null;
+    const walking=moving && animate && !work, stride=walking?(child?2*step:step)%1:0;
     const leg=stride<.5?1:-1;
+    const strideReach=walking ? half(Math.min(gait,1.2)*(loaded?.5:.85)*Math.sin(stride*Math.PI)) : 0;
     const leap=animate && playPhase>=0 && playPhase<1?half(Math.sin(playPhase*2*Math.PI)**2*3):0;
-    const lift=leap+(walking?.62*gait*Math.sin(stride*Math.PI):0);
-    const feet=ground-lift-bodyLift;
-    const top=feet-(child?4.5:6);
-    const cx=mid+(walking && stride>=.5?facing*.5:0);
+    const lift=leap+(walking?half((loaded?.34:.58)*gait*Math.sin(stride*Math.PI)):0);
+    const feet=half(ground-lift-bodyLift);
+    const top=feet-(child?4.5:6)+(work?.press??0);
+    const cx=half(mid+(work?facing*work.reach*.5:walking && !loaded && stride>=.5?facing*.5:loaded?facing*.5:0));
     const body=child?3:4;
     if(bodyLean){ctx.save();ctx.translate(mid,feet);ctx.rotate(bodyLean);ctx.translate(-mid,-feet);}
-    pixel(ctx,cx-1.5,feet-(walking && leg>0?1.5:1),1,1,legAInk);
-    pixel(ctx,cx+.5,feet-(walking && leg<0?1.5:1),1,1,legBInk);
+    const legLeft=half(cx-1.5+leg*strideReach*facing);
+    const legRight=half(cx+.5-leg*strideReach*facing);
+    const front=walking?.5:0;
+    pixel(ctx,legRight,feet-(leg<0?1+front:1),1,1,legBInk);
+    pixel(ctx,legLeft,feet-(leg>0?1+front:1),1,1,legAInk);
+    if(walking && !loaded && !work && !weapon)
+      pixel(ctx,half(cx-facing*(1.5+strideReach)-.5),top+3.5,1,.5,beltInk);
     pixel(ctx,cx-body/2,top+2,body,child?1.5:3,coat);
     if(!flash)pixel(ctx,cx-body/2+.5,top+2,1.5,.5,'rgba(255,255,255,.22)');
     if(!child)pixel(ctx,cx-1.5,top+4,3,.5,beltInk);
     head(cx,top);
-    pixel(ctx,cx+(facing>0?body/2-.5:-body/2-.5),top+2.5,1,.5,skin);
+    const handX=half(cx+(facing>0?body/2-.5:-body/2-.5)+facing*(work?.reach??0));
+    const handY=half(top+2.5+(work?.hand??0)+(walking&&!loaded&&!weapon?leg*.5:0));
+    if(work)pixel(ctx,half(handX-facing*(work.reach+.5)),top+2.5,work.reach+.5,.5,coat);
+    if(!loaded)pixel(ctx,handX,handY,1,.5,skin);
 
     if(weapon){
       const side=(dx,dy,w,h,ink)=>pixel(ctx,half(cx+(facing>0?dx:-dx-w)),half(top+dy),w,h,ink);
@@ -16784,12 +17246,17 @@ globalThis.ShanheHistoryData = [
       ctx.restore();
     }
     if(bodyLean)ctx.restore();
-    if(cargo!=null)drawBundle(ctx,cx,top,cargo,foodKind);
-    else if(tool){
-      const swing=workPhase<0?.35:Math.sin(Math.min(1,workPhase/.62)*Math.PI/2);
-      drawTool(ctx,cx+facing*2,top+2,facing,tool,swing);
-      if(['axe','pick','sickle','hammer','rod'].includes(tool))
-        drawWorkParticles(ctx,cx+facing*2.5,ground-2,tool,workPhase,facing);
+    if(loaded){
+      // Low shoulder carry: the bundle is anchored to the back, not floating above the head.
+      const bx=half(cx-facing*2), by=half(top+3+(walking&&leg<0?.5:0));
+      drawBundle(ctx,bx,by,cargo,foodKind);
+      pixel(ctx,half(cx-facing*.5),top+2,.5,2,'#382f27');
+      pixel(ctx,half(cx-facing*1.5),top+3.5,1,.5,skin);
+    }else if(tool){
+      const swing=work?.sweep??.57;
+      drawTool(ctx,handX+(facing>0?1:0),handY-.5,facing,tool,swing);
+      if(animate && work && ['axe','pick','sickle','hammer','rod'].includes(tool))
+        drawWorkParticles(ctx,half(handX+facing*1.5),tool==='sickle'?ground-1:handY+1,tool,workPhase,facing);
     }
   }
 
@@ -17582,7 +18049,9 @@ globalThis.ShanheHistoryData = [
         occupations.push({x:x/P,y:y/P,color,attacker:tribeColor(camp.captureBy,world),progress:camp.capture??0,locked:camp.captureLocked});
     }
     function paintBuilding(building,color) {
-      shapeBuilding(ctx,building,color,now,fieldTiles,indoors.has(building.p));
+      const inside=indoors.has(building.p);
+      if(building.type==='hall'&&!building.ruin&&paintHall(ctx,building,color,now,inside))return;
+      shapeBuilding(ctx,building,color,now,fieldTiles,inside);
     }
     for(const boat of world.boats){
       const origin=boat.previous??boat.p;
@@ -17600,7 +18069,8 @@ globalThis.ShanheHistoryData = [
         ctx.beginPath();ctx.ellipse(px+5.6,py+3.3,2.2+5.5*age,1.2+1.8*age,0,0,2*Math.PI);ctx.stroke();
         pixel(ctx,px+6.1,py+2.55-Math.sin(age*Math.PI)*2.6,.9,.7,'#fff');ctx.restore();
       }
-      drawBoat(ctx,px,py,color);
+      const newMerchant=boat.kind==='trade' && paintMerchant(ctx,px,py,boat,origin,color,now);
+      if(!newMerchant)drawBoat(ctx,px,py,color);
       if(boat.kind==='fishing'){
         pixel(ctx,px-5.4,py-1.25,1.45,1.75,'#8fd1db');
         if(boat.catch>0){
@@ -17608,7 +18078,7 @@ globalThis.ShanheHistoryData = [
           pixel(ctx,px+3.0,py-.4,1.8,.5,'#e9f4de');
         }
       }
-      if(boat.kind==='trade' && boat.cargo?.amount>0){
+      if(!newMerchant && boat.kind==='trade' && boat.cargo?.amount>0){
         pixel(ctx,px+1.05,py-3.12,5.35,3.53,'#674628');
         pixel(ctx,px+1.38,py-3.1,4.67,2.71,'#d9a36b');
         pixel(ctx,px+2.0,py-3.1,.52,3.4,'#97633d');
@@ -17718,7 +18188,7 @@ globalThis.ShanheHistoryData = [
       const tool=detailed?residentTool(task):null;
       const carrying=unit.carryMaterials || task?.carryMaterials || task?.materials && task.cursor<task.path.length;
       const cargo=detailed?(unit.cargo>0?unit.cargoKind:carrying?S.RESOURCE.wood:task?.type==='forgeHaul'?S.RESOURCE.iron:null):null;
-      const working=animate && tool && task.cursor>=task.path.length && unit.p===(task.stand??task.target);
+      const working=tool && task.cursor>=task.path.length && unit.p===(task.stand??task.target);
       const napping=detailed && !swimming && task?.type==='treeNap' && task.cursor>=task.path.length && unit.p===task.target;
       const facing=actor ? visual.facing : side ? -side : fight || wildlifeAttack || wildlifeHit ? Math.sign(horizontal || faceX) || visual.facing : visual.facing;
       const phaseOffset=workOffset(unit.id);
@@ -17732,7 +18202,7 @@ globalThis.ShanheHistoryData = [
         weaponSwing:posed*(swing && alpha<.75?1-alpha:Math.max(bowRelease,wildlifeLunge/1.6)),
         weaponAim:wildlifeAttack?Math.atan2(S.yOf(focusTile)-S.yOf(unit.p),S.xOf(focusTile)-S.xOf(unit.p)):0,
         weaponWindup:posed*(preparing ? .75 : 0),
-        workPhase:working?workPhaseAt(now,unit.id):-1,
+        workPhase:working?(animate?workPhaseAt(now,unit.id):.28):-1,
         ...battlePose?.options
       });
       const splash=unit.lifeEmote;
@@ -17745,7 +18215,8 @@ globalThis.ShanheHistoryData = [
         }
       }
       if (!actor && (impact || block)) {
-        const dx=Math.sign(S.xOf(reaction.from)-S.xOf(unit.p)), dy=Math.sign(S.yOf(reaction.from)-S.yOf(unit.p));
+        const source=(block ? reaction?.from : wildlifeRecoil ? wildlifeHit?.from : reaction?.from) ?? unit.p;
+        const dx=Math.sign(S.xOf(source)-S.xOf(unit.p)), dy=Math.sign(S.yOf(source)-S.yOf(unit.p));
         const glint=block?'#a8f7ff':'#ffad5c', sx=rx+3.5+dx*3, sy=ry+3.2+dy*3;
         pixel(ctx,sx-1.5,sy,3.5,1,glint);
         pixel(ctx,sx,sy-1.5,1,3.5,glint);
@@ -17865,8 +18336,8 @@ globalThis.ShanheHistoryData = [
       if (y===undefined) continue;
       used.push({x,y,w:width});
       const lx=Math.round(x-width/2), ly=y-17;
-      pixel(ctx,lx,ly,width,18,label.active?'#3f3b28':'#13222a');
-      ctx.strokeStyle=label.active?'#f2cb72':'rgba(216,184,116,.32)';ctx.lineWidth=1;
+      pixel(ctx,lx,ly,width,18,label.active?'#493820':'#262c22');
+      ctx.strokeStyle=label.active?'#f3ce84':'#d8b47480';ctx.lineWidth=1;
       ctx.strokeRect(lx+.5,ly+.5,width-1,17);
       pixel(ctx,lx+1,ly+1,2.5,16,label.color);
       if(label.flag){
@@ -17942,6 +18413,63 @@ globalThis.ShanheHistoryData = [
     }
   }
 
+
+  // 20 x 18 orthographic Blender hulls, with hand-pixelled readable rig and cargo.
+  // Embedded so the local single-file edition needs no image requests.
+  const merchantHulls=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAASCAYAAABb0P4QAAAANmVYSWZNTQAqAAAAGAAAAEgAAAABAAAASAAAAAEAAgEaAAUAAAABAAAACAEbAAUAAAABAAAAEAAAAACQeO+8AAAACW9GRnMAAAAAAAAAAADaKrbOAAAACXBIWXMAAAsSAAALEgHS3X78AAAAD3RFWHRGaWxlADx1bnRpdGxlZD6Vs9eWAAAAGHRFWHREYXRlADIwMjYvMTIvMTQgMjA6MTA6MjnfFRCUAAAAEHRFWHRUaW1lADAwOjAwOjAwOjAx7MMmwgAAAAl0RVh0RnJhbWUAMDAxwVEVIgAAAA10RVh0Q2FtZXJhAENhbWVyYWj/7+kAAAALdEVYdFNjZW5lAFNjZW5l5SFdlgAAABN0RVh0UmVuZGVyVGltZQAwMDowMS41NGKRCXgAAAFXSURBVDgRY2CAAkZGRhgThYaJw2hkSWxiyPI42TCNMBqnQlIkYIbBaFL0kq0Wp2U4JYiwCmtMPLm++j9M78VPf8BMb/NIrGph6mA0C4wBokEu23Ji2X+YIeyXNjGwIysgwAbpRzHw6uzY//cY/jOwX9zE8Evfn0HTNpjh379/YIsYGJYTMI6B4f///wxwb1ybE/e/d9EphshYQ4afen5gzTfuvkMxpDgqG64eRQLKgbsQxACbDqSXLz4PlD4PdlVEjAFY6QUuazA/2U4DHrYlcWYMWqmLGUH6YADuwutz44Hs/wwgFxIDYA4AqS0GGZyyCO5yOAMkCfI2iAYZjKwJJIYLgBxSEm/OoA11LYqBME3TE6zBBtvbKMOEcLoe5EIQgLkSq4FwU5AYIEtAtjggWXLwyF2GzAVHwWYQ9BFIAQjAaDBn0BIgVxLrUrj/Yb4BxRq5AGQpAPcwbKiM6CTSAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAASCAYAAABb0P4QAAAANmVYSWZNTQAqAAAAGAAAAEgAAAABAAAASAAAAAEAAgEaAAUAAAABAAAACAEbAAUAAAABAAAAEAAAAACQeO+8AAAACW9GRnMAAAAAAAAAAADaKrbOAAAACXBIWXMAAAsSAAALEgHS3X78AAAAD3RFWHRGaWxlADx1bnRpdGxlZD6Vs9eWAAAAGHRFWHREYXRlADIwMjYvMTIvMTQgMjA6MTA6MjnfFRCUAAAAEHRFWHRUaW1lADAwOjAwOjAwOjAx7MMmwgAAAAl0RVh0RnJhbWUAMDAxwVEVIgAAAA10RVh0Q2FtZXJhAENhbWVyYWj/7+kAAAALdEVYdFNjZW5lAFNjZW5l5SFdlgAAABN0RVh0UmVuZGVyVGltZQAwMDowMC4wMKA3XkEAAAE2SURBVDgRY2CAAkZGRhgThYaJw2hkSWxiyPI42TCNMBqnQlIkYIbBaFL0kq0Wp2U4Jci2CovGrSeX/1/ibPEfixSKEErUglz2/z92PXtmR8IlNGyCGGQ0Q1H0gkwF6ccQRLYO2YIn11eDDQRZeOnzXwa2S5sYXFOXY+gHC1ybE/e/d9EpZLNQ2FoZuWA+yDCQJRrKQmC+t3kkioFwF4IYV2bF/O9fcgbuZWTXwQwCmRIZawg27Ke+H8RQMzRDQaIwzYRcCjYBST3I8OWLzzMUx5kxaKUsAruWCaQIFhEgQZAkCIAswQVg6kGGwdgw9SzommA2BZpq/G9NhxgOUoMrjGEGwQ1GNxAXH2xBminI6RhKQI4AGQwzFEMBSABmM4zGqmjQCIJcSaxLwQGCrBhvOBDwIsgcAImwZsqs7p1jAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAASCAYAAABb0P4QAAAANmVYSWZNTQAqAAAAGAAAAEgAAAABAAAASAAAAAEAAgEaAAUAAAABAAAACAEbAAUAAAABAAAAEAAAAACQeO+8AAAACW9GRnMAAAAAAAAAAADaKrbOAAAACXBIWXMAAAsSAAALEgHS3X78AAAAD3RFWHRGaWxlADx1bnRpdGxlZD6Vs9eWAAAAGHRFWHREYXRlADIwMjYvMTIvMTQgMjA6MTA6MjnfFRCUAAAAEHRFWHRUaW1lADAwOjAwOjAwOjAx7MMmwgAAAAl0RVh0RnJhbWUAMDAxwVEVIgAAAA10RVh0Q2FtZXJhAENhbWVyYWj/7+kAAAALdEVYdFNjZW5lAFNjZW5l5SFdlgAAABN0RVh0UmVuZGVyVGltZQAwMDowMC4wMKA3XkEAAAFLSURBVDgRnVOxTkJBELyHIf6DXwAkJDZqZ+8fSCJQgF8A9voBfAFaAIWdhbWVpY2JicTOjtpSY3E6C/Oyt9mDwCvYvZ3Zudl9jxBWT1EUTJPIOqMGvZrGszkbGbPEbQCKMW7Tu5b7NG7FHAGXuYsDEGPaN7/txEX8Fa2Dohoa/anfm7tN1yH22TyT0v7bY7ifvYZB51jOVriiG3P7GU1fhPZwdSNiOLBm+xNBOyYueB+3ZXaI4bEcLQjM3QNJGFU7kQb1vd49fyT9MCAOOSojBJFT7PziUO7Q+PB/h/oMQukQgB2ld1pLX7NILn+G3ZNQ700Sd4TFoRXDqPZ2NiB6YuTvaSLz76+fa+Y22r1ZPHnLFrTnQfvIlsozHbqC+GhJQMRKUGtczty9QZVrcwnYYcArWaH231Da2jWBSzrepCEeNJnWNzV6OHT+AIERYt5zvDMTAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAASCAYAAABb0P4QAAAANmVYSWZNTQAqAAAAGAAAAEgAAAABAAAASAAAAAEAAgEaAAUAAAABAAAACAEbAAUAAAABAAAAEAAAAACQeO+8AAAACW9GRnMAAAAAAAAAAADaKrbOAAAACXBIWXMAAAsSAAALEgHS3X78AAAAD3RFWHRGaWxlADx1bnRpdGxlZD6Vs9eWAAAAGHRFWHREYXRlADIwMjYvMTIvMTQgMjA6MTA6MjnfFRCUAAAAEHRFWHRUaW1lADAwOjAwOjAwOjAx7MMmwgAAAAl0RVh0RnJhbWUAMDAxwVEVIgAAAA10RVh0Q2FtZXJhAENhbWVyYWj/7+kAAAALdEVYdFNjZW5lAFNjZW5l5SFdlgAAABN0RVh0UmVuZGVyVGltZQAwMDowMC4wMKA3XkEAAAFeSURBVDgRnVO9SgNBEN6TgGUeQ3MWVmoTfQQL+0QwCjZW0VpCSskDiFqYK+wsfASxshEFJc8h2AnrfeN9y2x2FozbzDDfz8zO3TrXnKIomEaRdUYNWjWNZ3MKGbPERQCaMS6i/TcXzczFAfDeJ8Yf1/2oWB5OE30rUdWFnNlk+hzow/5myHUSdchNNthZjSajwc3jLNEvEUScnwwN3q96fu/iPNDmOQFo9JGhBpHDrN3dlXJ5fCIN0QTHujIwMSSJEQLk3BmmWv96khowHNhqPmrgRR9FX+dge8WPLsfu9fNbhHfVCzRyTve3XGdwG+2PmEyojQDg90B3mC2/PZAbomXGaZMdwgxX1U3uz0bBzNodQPITw6CsE0ynrzrsbTjrZ4YmOyENQYAZIrpjsvKoMvcGDSc0CfLE6l95Uv2+DDEznhmb62gaksC3u9ZMximIW1EMeX8Q/iKyjFCDzw9n3n7dBplJUgAAAABJRU5ErkJggg=="].map(src=>{const img=new Image();img.src=src;return img;});
+  const merchantAngles=new WeakMap();
+  function paintMerchant(ctx,x,y,boat,origin,color,now){
+    let from=origin,to=boat.p;
+    if(from===to && boat.path?.length){from=boat.p;to=boat.path[0];}
+    const dx=S.xOf(to)-S.xOf(from),dy=S.yOf(to)-S.yOf(from);
+    let pose=merchantAngles.get(boat)??0;
+    if(dx||dy){
+      pose=Math.abs(dx)>=Math.abs(dy)?(dx>0?0:1):(dy<0?2:3);
+      merchantAngles.set(boat,pose);
+    }
+    const hull=merchantHulls[pose], loaded=boat.cargo?.amount>0;
+    if(!hull.complete||!hull.naturalWidth)return false;
+    const side=pose<2, far=pose===2;
+    const furl=boat.stage==='idle';
+    const flutter=!furl&&!reducedMotion.matches&&Math.floor(now/390+boat.id)%2===1;
+    x=Math.round(x);y=Math.round(y);
+    ctx.save();ctx.translate(x,y);
+    const m=(a,b,w,h,c)=>pixel(ctx,a,b,w,h,c);
+    m(side?-8:-5,side?3:4,side?16:10,1,'#245c6b91');
+    // Keep only the geometry-rendered hull; sails and goods have a deliberately stronger silhouette.
+    if(side)ctx.drawImage(hull,0,10,20,8,-10,-1,20,8);
+    else {const cut=far?10:11;ctx.drawImage(hull,0,cut,20,18-cut,-10,-2,20,18-cut);}
+    if(pose===1)ctx.scale(-1,1);
+    if(side){
+      m(-2,-10,1,10,'#68452f');m(-1,-10,2,1,color);
+      m(1,-10+(flutter?1:0),1,1,color);
+      if(furl){m(-4,-8,2,5,'#ddd4ad');m(-5,-7,1,2,'#aba889');}
+      else{
+        m(-5,-8,4,1,'#4b5e50');m(-6,-7,5,4,'#4b5e50');m(-5,-3,4,1,'#65795c');
+        m(-5,-7,4,4,'#d6dec1');m(-4,-7,3,1,'#fff0c8');
+        m(-6,-5,5,1,'#8d9c7c');m(-5,-4,4,1,'#c7cfaa');
+        m(-5,-6,1,1,'#eff0c9');
+      }
+      m(-7,0,2,1,'#b07b4b');m(4,0,3,1,'#c38b53');m(7,-1,1,1,'#e1b07b');
+      m(-5,2,8,1,'#623e2d');m(4,1,2,1,'#97633c');
+      if(loaded){m(1,-3,5,4,'#573323');m(2,-4,4,4,'#e1a043');m(2,-4,4,1,'#ffcf74');m(4,-3,1,3,'#9a581f');m(2,-1,4,1,'#bb762c');}
+      else m(1,-1,4,1,'#825a3d');
+    }else{
+      const rib=far?1:-2;
+      m(far?-1:1,-11,1,10,'#68452f');
+      m(far?0:-1,-11,2,1,color);
+      if(furl)m(rib,-9,2,5,'#d7cfa7');
+      else{
+        m(rib-2,-8,6,5,'#536858');m(rib-1,-9,4,5,'#d6dec1');
+        m(rib-2,-7,5,1,'#e9e9ba');m(rib-2,-5,6,1,'#839779');m(rib-1,-4,4,1,'#bdcba9');
+      }
+      if(far){m(-1,-3,2,1,'#dfa66f');m(-1,-2,1,1,'#73462d');}
+      else{m(-3,2,6,1,'#925e38');m(-2,3,4,1,'#dfa66f');m(-1,4,2,1,'#75462e');}
+      if(loaded){const ax=far?1:-4;m(ax,-2,4,4,'#573323');m(ax+1,-2,3,3,'#e2a145');m(ax+1,-2,3,1,'#ffcf74');m(ax+2,-1,1,2,'#9a581f');}
+    }
+    ctx.restore();
+    return true;
+  }
   function drawBoat(ctx,x,y,color){
     const mark=(dx,dy,w,h,ink)=>pixel(ctx,x+dx,y+dy,w,h,ink);
     mark(-9,2,18,2,'#366f82');mark(-7,5,13,1,'#77bdc0');
@@ -17957,13 +18485,13 @@ globalThis.ShanheHistoryData = [
       const bands=[[.29,-.22,.32],[.18,-.08,.65],[.06,.05,.84],[0,.18,1],[.1,.30,.88],[.24,.42,.56]];
       for(const cloud of clouds){
         const x=(cloud.x+time*cloud.rate)%loop-100+(shadow?30:0),y=cloud.y+(shadow?25:0);
-        ctx.globalAlpha=shadow ? .15 : .72;
+        ctx.globalAlpha=shadow ? .095 : camera.scale>10?.21:.48;
         for(const [shift,height,width] of bands){
           const left=Math.round((x+cloud.w*shift)/3)*3,top=Math.round((y+height*48)/3)*3;
           pixel(ctx,left,top,Math.round(cloud.w*width/3)*3,8,shadow?'#284862':height>.18?'#def0f8':'#fffefa');
         }
         if(!shadow){
-          ctx.globalAlpha=.30;
+          ctx.globalAlpha=camera.scale>10?.065:.13;
           pixel(ctx,Math.round((x+cloud.w*.21)/3)*3,y-3,Math.round(cloud.w*.43),3,'#ffffff');
         }
       }
@@ -18063,9 +18591,9 @@ globalThis.ShanheHistoryData = [
       [T.shallow]:['#3994c7','#41a0d2','#47a4d4','#3d99cb'],
       [T.ford]:['#72c7cf','#78cbd3','#84d4d5','#79cdd0'],
       [T.sand]:['#ead093','#ecd295','#eed497','#f0d69a'],
-      [T.grass]:['#71b751','#73b953','#75bb55','#77bd57'],
-      [T.meadow]:['#8dc65a','#8fc85c','#91ca5e','#93cc60'],
-      [T.forest]:['#3e9054','#409256','#429458','#44965a'],
+      [T.grass]:['#729858','#749b5a','#769d5c','#78a05f'],
+      [T.meadow]:['#91a761','#93aa63','#96ac65','#99af67'],
+      [T.forest]:['#477751','#497953','#4b7c55','#4d7e57'],
       [T.rock]:['#58626b','#5d6770','#525c65','#626c75'],
       [T.hill]:['#8d9a65','#8f9c67','#919e69','#93a06b']
     };
@@ -19508,10 +20036,11 @@ globalThis.ShanheHistoryData = [
       result.addEventListener('click', click);
       return result;
     };
+    const bookStorage=host.storage ?? localStorage;
     const clearJournal = () => {
       try {
-        localStorage.removeItem(journalKey);
-        localStorage.removeItem(legacyJournalKey);
+        bookStorage.removeItem(journalKey);
+        bookStorage.removeItem(legacyJournalKey);
       } catch {}
     };
 
@@ -19558,9 +20087,8 @@ globalThis.ShanheHistoryData = [
       const claimAllBtn = buildButton(
         report.claimableCount > 0 ? `一键领取 (${report.claimableCount} 项 · +${report.claimableReward} 古玉)` : '暂无可领功业',
         () => {
-          const res = S.claimAllAchievements(host.world());
-          if (res.count > 0) {
-            host.save?.();
+          const res = host.claimAchievement?.(() => S.claimAllAchievements(host.world()));
+          if (res?.count > 0) {
             host.renderTotals?.();
             host.toast?.(`已领取 ${res.count} 项功业，获得 +${res.totalJade} 古玉！`);
             renderAchievements();
@@ -19651,9 +20179,8 @@ globalThis.ShanheHistoryData = [
           let statusEl;
           if (it.claimable) {
             statusEl = buildButton(`领取 +${it.reward} 玉`, () => {
-              const res = S.claimAchievement(host.world(), it.id);
-              if (res.ok) {
-                host.save?.();
+              const res = host.claimAchievement?.(() => S.claimAchievement(host.world(), it.id));
+              if (res?.ok) {
                 host.renderTotals?.();
                 host.toast?.(`领取功业「${it.name}」· 获得 +${res.jade} 古玉`);
                 renderAchievements();
@@ -19683,6 +20210,10 @@ globalThis.ShanheHistoryData = [
       const jNextMid = jMod < S.ECONOMY.MID_PITY ? S.ECONOMY.MID_PITY - jMod : S.ECONOMY.MAJOR_PITY - jMod + S.ECONOMY.MID_PITY;
       const jNextMajor = S.ECONOMY.MAJOR_PITY - jMod;
 
+      const available=Object.values(econ.pityPacks).reduce((total,n)=>total+n,0);
+      const ledgerNote=q('.book-ledger-count');
+      ledgerNote.textContent=available>0?'有 '+available+' 份礼卷可开':'';
+      ledgerNote.toggleAttribute('hidden',available===0);
       pityBar.replaceChildren();
       const tracks = [
         {
@@ -19747,6 +20278,8 @@ globalThis.ShanheHistoryData = [
       badge.textContent = vol.mode === 'jade' ? '古玉高阶卷 · 无 N 卡' : `${vol.category} · 金币卷`;
       badge.className = 'book-volume-badge ' + (vol.mode === 'jade' ? 'is-jade' : 'is-coin');
 
+      const intro=vol.id==='base'?'跨时代、跨地域招募名士':vol.id==='jade'?'无 N 卡的古玉卷':vol.id==='special'?'优先收录史评有议的名士':(vol.eraPool??vol.regionPool??vol.label)+'名士';
+      q('.book-volume-note').textContent=intro+' · 本世已收 '+ownedCount+' / '+scoped.length+' 位';
       q('.history-rules').textContent =
         `${vol.desc}。本卷收录史料名士 ${scoped.length} 位（UR ${urCount} / SSR ${ssrCount} / SR+ ${plusCount}，本世已收集 ${ownedCount}/${scoped.length}）；普通品阶生成对应时代与地域的普通人。重复获得手牌中或在世名士将返还 50 古玉（5 抽）；已逝世名士再次抽中将开启新一世轮回。`;
 
@@ -20030,7 +20563,7 @@ globalThis.ShanheHistoryData = [
             const rec = provider.record(card.key);
             return rec ? vol.filter(rec) : false;
           },
-        }, localStorage, host.save, volume);
+        }, bookStorage, host.save, volume);
         if (!res.length) {
           toPhase('cover');
           updateCover();
@@ -20147,7 +20680,7 @@ globalThis.ShanheHistoryData = [
       clearJournal,
       isOpen: () => dialog.open,
       recover() {
-        const reveal = recovered(host.world(), localStorage);
+        const reveal = recovered(host.world(), bookStorage);
         if (!reveal) return false;
         draws = reveal.draws;
         volume = reveal.volume;
@@ -20171,6 +20704,81 @@ globalThis.ShanheHistoryData = [
 
 </script>
 <script>
+(function(root){
+  'use strict';
+  const FORMAT='shanhe-full-backup', VERSION=1, ACH_KEY='shanhe-achievements-v1';
+  const object=o=>!!o && typeof o==='object' && !Array.isArray(o);
+  const validAchievements=value=>value===null || (object(value) && value.version===1 &&
+    object(value.unlocked) && object(value.claimed) && object(value.stats));
+
+  function decode(S, text){
+    const input=JSON.parse(text);
+    if(!object(input))throw Error('无效存档');
+    if(!Object.hasOwn(input,'backupFormat'))return {world:S.restore(text),complete:false};
+    if(input.backupFormat!==FORMAT || input.backupVersion!==VERSION || !validAchievements(input.achievements))
+      throw Error('完整备份结构不兼容');
+    return {world:S.restore(text),complete:true,achievements:input.achievements};
+  }
+  function encode(S, world, achievements){
+    const plain=S.serialize(world);
+    return plain.slice(0,-1)+',"backupFormat":'+JSON.stringify(FORMAT)+
+      ',"backupVersion":'+VERSION+',"achievements":'+JSON.stringify(achievements)+'}';
+  }
+  function create(S, storage, key){
+    let achievements=null;
+    const adapter={
+      getItem:k=>k===ACH_KEY && achievements!==null?JSON.stringify(achievements):null,
+      setItem(k,value){if(k===ACH_KEY){const next=JSON.parse(value);if(validAchievements(next))achievements=next;}},
+      removeItem(k){if(k===ACH_KEY)achievements=null;}
+    };
+    function replaceAchievements(next){
+      achievements=next;
+      S.setAchievementStorage(adapter);
+    }
+    function loadLegacyAchievements(){
+      try{const raw=storage.getItem(ACH_KEY), value=raw ? JSON.parse(raw) : null;
+        if(validAchievements(value))replaceAchievements(value);
+      }catch{}
+    }
+    function load(text){
+      const record=decode(S,text);
+      if(record.complete)replaceAchievements(record.achievements);
+      return record.world;
+    }
+    function save(world, profile=achievements){
+      storage.setItem(key,encode(S,world,profile));
+    }
+    function install(record){
+      save(record.world,record.complete?record.achievements:achievements);
+      if(record.complete)replaceAchievements(record.achievements);
+    }
+    function claim(world, action){
+      const before=achievements===null?null:structuredClone(achievements);
+      const snapshot={
+        economy:structuredClone(S.ensureEconomy(world)),tickets:world.tickets,
+        events:world.events.slice(),history:world.history.slice(),eventSequence:world.eventSequence
+      };
+      try{
+        const result=action();
+        if(!(result.ok || result.count>0))return result;
+        save(world);
+        return result;
+      }catch(error){
+        Object.assign(world,snapshot);
+        replaceAchievements(before);
+        throw error;
+      }
+    }
+    replaceAchievements(null);
+    return {loadLegacyAchievements,load,save,install,claim,
+      decode:text=>decode(S,text),exportFull:world=>encode(S,world,achievements)};
+  }
+  root.ShanheBackup={create,decode,encode};
+  if(typeof module!=='undefined' && module.exports)module.exports=root.ShanheBackup;
+})(globalThis);
+
+</script>
+<script>
 
 (function(root){
   'use strict';
@@ -20178,6 +20786,15 @@ globalThis.ShanheHistoryData = [
   const O=root.ShanheObservation;
   const $=id=>document.getElementById(id), canvas=$('map'), minimap=$('minimap'), view=V.create(canvas,minimap), modal=$('dialog');
   const STORAGE='shanhe-liezhuan-v10', LEGACY=['shanhe-liezhuan-m2','shanhe-liezhuan-m1','shanhe-liezhuan-mvp-v2','shanhe-liezhuan-mvp-v1'];
+  const scope=document.documentElement.dataset.progressScope;
+  const scopedKey=key=>scope?STORAGE+'-'+scope+':'+key:key;
+  const browserStorage={
+    getItem:key=>localStorage.getItem(scopedKey(key)),
+    setItem:(key,value)=>localStorage.setItem(scopedKey(key),value),
+    removeItem:key=>localStorage.removeItem(scopedKey(key))
+  };
+  const progress=root.ShanheBackup.create(S,browserStorage,STORAGE);
+  progress.loadLegacyAchievements();
   const SOUND_PREF=STORAGE+'-audio', sound=root.ShanheAudio.create();
   const STEP_MS=600;
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20246,17 +20863,19 @@ globalThis.ShanheHistoryData = [
   const MAP_LAYERS=[['kingdom','王国'],['city','城邦'],['diplomacy','外交'],['terrain','山河']];
   let selected=null, following=false, hover=-1, mapLayerIndex=0, bounds=true, space=false, drag=null, grab=null, skyEffects=[];
   let modalKind='', historyFilter='all', handRankFilter='ALL', preBookSpeed=0, seen=world.eventSequence??0, lastHotspot=null;
-  let loadNotice='';
+  let creatorOpen=false, bookPickId=null, justArrived=null;
+  let tickerEvent=null, pendingImport=null, loadNotice='';
+  let royalFocus=null;
 
   function loadWorld(){
     try{
-      const live=localStorage.getItem(STORAGE);
-      if(live)return S.restore(live);
+      const live=browserStorage.getItem(STORAGE);
+      if(live)return progress.load(live);
       for(const key of LEGACY){
-        const old=localStorage.getItem(key);
+        const old=browserStorage.getItem(key);
         if(!old)continue;
         const data=JSON.parse(old), record=typeof data.world==='string'?data.world:old;
-        return S.restore(record);
+        return progress.load(record);
       }
     }catch{
       return S.create(S.DEFAULT_SEED);
@@ -20266,9 +20885,9 @@ globalThis.ShanheHistoryData = [
 
   function checkLegacy(){
     try{
-      const requested=localStorage.getItem(STORAGE);
-      if(requested){try{S.restore(requested);}catch{loadNotice='存档结构不兼容，已打开新山河。';}}
-      else if(LEGACY.some(key=>localStorage.getItem(key)))loadNotice='旧版存档结构与本版不同，已打开新山河。旧存档仍保存在原处。';
+      const requested=browserStorage.getItem(STORAGE);
+      if(requested){try{progress.decode(requested);}catch{loadNotice='存档结构不兼容，已打开新山河。';}}
+      else if(LEGACY.some(key=>browserStorage.getItem(key)))loadNotice='旧版存档结构与本版不同，已打开新山河。旧存档仍保存在原处。';
     }catch{/* Storage may be unavailable in a private context. */}
     if(loadNotice)toast(loadNotice);
   }
@@ -20279,9 +20898,9 @@ globalThis.ShanheHistoryData = [
   }
   function save(manual=false){
     try{
-      const old=localStorage.getItem(STORAGE);
-      if(loadNotice && old && !localStorage.getItem(STORAGE+'-backup'))localStorage.setItem(STORAGE+'-backup',old);
-      localStorage.setItem(STORAGE,S.serialize(world));dirty=false;
+      const old=browserStorage.getItem(STORAGE);
+      if(loadNotice && old && !browserStorage.getItem(STORAGE+'-backup'))browserStorage.setItem(STORAGE+'-backup',old);
+      progress.save(world);dirty=false;
       if(manual)toast('世界已保存在此浏览器。');
       return true;
     }catch{if(manual)toast('浏览器暂时无法写入存档。可用导出保留进度。');return false;}
@@ -20291,16 +20910,25 @@ globalThis.ShanheHistoryData = [
     for(const button of document.querySelectorAll('[data-speed]'))button.setAttribute('aria-pressed',String(Number(button.dataset.speed)===rate));
   }
   function clearTool(){
-    tool=null;selectedCard=null;attackPicker=null;warFirst=null;grab=null;
+    tool=null;selectedCard=null;bookPickId=null;attackPicker=null;warFirst=null;grab=null;
     if(drag?.kind!=='pan')drag=null;
     setTools();updateHint();
   }
+  function observe(){
+    creatorOpen=false;clearTool();$('map').focus({preventScroll:true});
+  }
   function chooseTab(next){
-    tab=next;clearTool();
+    creatorOpen=true;tab=next;clearTool();
     if(tab==='cards')renderHand();
   }
   function setTools(){
-    for(const button of document.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',String(button.dataset.tab===tab));
+    $('creator-dock').dataset.open=String(creatorOpen);
+    for(const button of document.querySelectorAll('[data-tab]')){
+      const open=creatorOpen&&button.dataset.tab===tab;
+      button.setAttribute('aria-pressed',String(open));
+      button.setAttribute('aria-expanded',String(open));
+      button.setAttribute('aria-controls',button.dataset.tab==='cards'?'card-panel':'tool-panel');
+    }
     for(const button of document.querySelectorAll('[data-brush]'))button.setAttribute('aria-pressed',String(Number(button.dataset.brush)===brush));
     $('card-panel').hidden=tab!=='cards';
     $('tool-panel').hidden=tab==='cards';
@@ -20375,28 +21003,33 @@ globalThis.ShanheHistoryData = [
       el.dataset.pityCount=totalReady>0?String(totalReady):'';
     }
   }
-  function flushAchievements(){
+  function flushAchievements(rewardNote){
     const notices=S.drainAchievementNotices?.() ?? [];
-    if(!notices.length)return;
+    if(!notices.length){if(rewardNote)toast(rewardNote);return;}
     const sum=notices.reduce((total,n)=>total+n.reward,0);
     const text=notices.length===1
       ?'解锁功业「'+notices[0].name+'」· 史书内可领 +'+notices[0].reward+' 古玉'
       :'解锁 '+notices.length+' 项山河功业（含「'+notices[0].name+'」等），可领 +'+sum+' 古玉';
-    toast(text);
+    toast(rewardNote?rewardNote+' '+text:text);
     renderTotals();
   }
   function flashNews(){
-    const events=world.history.filter(event=>event.sequence>seen);
-    const update=events.find(event=>event.kingdom || event.favorite || event.type==='里程碑奖励');
-    const rewards=events.filter(event=>event.type==='里程碑奖励');
+    const {story:update,rewards,hasHorn}=O.newsBatch(world,seen);
     if(update){
+      tickerEvent=update;
       $('ticker').hidden=false;
-      const item=document.createElement('p');item.id='ticker-text';item.textContent=update.message;
-      $('ticker-text').replaceWith(item);
+      $('ticker-text').textContent=update.message;
+      $('ticker-text').title=update.message;
     }
-    if(rewards.length)toast(rewards[0].message);
-    flushAchievements();
-    if(events.some(event=>['建国','开战','占领','灭国'].includes(event.type)))sound.play('horn');
+    if(tickerEvent){
+      const target=O.newsDestinations(world,tickerEvent);
+      $('ticker-site').hidden=target.site===null;
+      $('ticker-person').hidden=!target.person;
+      if(target.person)$('ticker-person').textContent=target.person.alive?'追当事人':'看当事人列传';
+    }
+    const rewardNote=rewards.length>1?'获得 '+rewards.length+' 项里程碑奖励 · '+rewards[0].message:rewards[0]?.message;
+    flushAchievements(rewardNote);
+    if(hasHorn)sound.play('horn');
     seen=world.eventSequence??seen;
   }
 
@@ -20500,6 +21133,10 @@ globalThis.ShanheHistoryData = [
       '<p class="quiet">寿命 '+age+' 岁 · ∞ 不老</p>';
     return '<div class="inspect-heading rank-'+rarity(card)+'"><canvas aria-hidden="true"></canvas><div><h2>'+esc(card.name)+(card.reincarnation>=2?' <small class="reinc-tag">第'+card.reincarnation+'轮回</small>':'')+'</h2><p><strong>'+S.cardRank(card)+
       '</strong> · '+esc(K.office(world,unit))+(unit.legend?' · '+esc(unit.legend):'')+'</p></div></div>'+
+      '<div class="inspect-observe" aria-label="人物观察">'+
+      (justArrived?.id===unit.id&&performance.now()<justArrived.until&&unit.alive?'<p class="inspect-arrival">刚入世 · 可跟随此人</p>':'')+
+      '<div class="inspect-observe-actions">'+(unit.alive?'<button type="button" data-inspect="follow" aria-pressed="'+following+'">'+(following?'停止跟随':'跟随此人')+'</button>':'')+
+      '<button type="button" data-inspect="biography">看生平</button></div></div>'+
       (kingdom?'<button type="button" data-camp="'+kingdom.id+'"><span style="color:'+V.tribeColor(camp.tribe,world)+'">'+flagSvg+'</span>'+esc(K.name(world,camp.tribe))+'国</button>':'')+
       '<div class="quiet" style="margin-top:.35rem">'+esc(S.describe(unit))+' · Lv.'+num(unit.level)+' · '+(unit.level===12?'满级':num(unit.xp)+' / '+K.xpToNext(unit.level)+' XP')+' · 击杀 '+num(unit.kills)+' · 子女 '+children+'</div>'+
       (honors.length?'<div class="title-badges">'+honors.map(title=>'<span>'+esc(title)+'</span>').join('')+'</div>':'')+
@@ -20522,7 +21159,7 @@ globalThis.ShanheHistoryData = [
       (lineage?'<section class="inspect-section"><h3>'+esc(lineage.name)+'</h3><p>'+esc(lineage.text)+'</p><button type="button" data-person="'+unit.lineage.founder+'">'+esc(unit.lineage.name)+'</button> · 第 '+unit.lineage.generation+' 代</section>':'')+
       (story&&story.source?'<section class="inspect-section"><a href="'+esc(story.source)+'" target="_blank" rel="noopener noreferrer">历史名士资料</a></section>':'')+
       '<div class="inspect-actions"><button type="button" data-inspect="dossier">查阅史书原档</button><button type="button" data-inspect="favorite" aria-pressed="'+Boolean(unit.favorite)+'">'+starSvg(Boolean(unit.favorite))+(unit.favorite?'已星标':'星标')+'</button>'+
-      (unit.alive?'<button type="button" data-inspect="follow" aria-pressed="'+following+'">跟随</button><button type="button" data-inspect="attack" aria-pressed="'+(attackPicker===unit.id)+'">下令攻击</button>'+
+      (unit.alive?'<button type="button" data-inspect="attack" aria-pressed="'+(attackPicker===unit.id)+'">下令攻击</button>'+
       (unit.attackTarget?'<button type="button" data-inspect="retreat">撤回指令</button>':''):'')+'</div>';
   }
   function campDetails(camp){
@@ -20545,6 +21182,7 @@ globalThis.ShanheHistoryData = [
     return '<div class="inspect-heading"><span class="king-flag" style="color:'+V.tribeColor(camp.tribe,world)+'" aria-hidden="true">'+flagSvg+'</span><div><h2>'+esc(heading)+'</h2><p>'+
       (capital===camp?'首都 · ':esc(camp.name)+' · ')+(tribe?.level?'部落 '+tribe.level+' 级':'')+'</p></div></div>'+
       (leader?'<button type="button" data-person="'+leader.id+'">'+(capital===camp?'国王':'城主')+' · '+esc(leader.card.name)+'</button>':'')+
+      (camp.formed?'<button type="button" data-royal-realm="'+camp.tribe+'">王位传承</button>':'')+
       stats([['居民',residents.length],['床位',S.beds(world,camp)],['军团',army?(army.soldiers.length+' / '+army.max):'0'],['领地 Zone',count],
         ['忠诚度',allegiance.total],['管辖上限',tribe?.maxCities??2],
         ['粮／木',num(camp.store.food)+' / '+num(camp.store.wood)],['石／铁',num(camp.store.stone)+' / '+num(camp.store.iron)]])+
@@ -20570,15 +21208,111 @@ globalThis.ShanheHistoryData = [
     dialog('laws','世界法则','<div class="law-groups">'+sections.join('')+'</div>'+
       '<div class="law-actions"><button type="button" data-law-reset>恢复默认法则</button></div>');
   }
+  function warArchiveRow(event){
+    const to=O.newsDestinations(world,event);
+    return '<li><div><small>'+esc(shortDate(event.tick))+' · '+esc(event.type)+'</small><p>'+esc(event.message)+'</p></div>'+
+      '<div class="war-entry-actions">'+
+      (to.site==null?'':'<button type="button" data-war-site="'+event.sequence+'">去事发地</button>')+
+      (!to.person?'':'<button type="button" data-war-person="'+event.sequence+'">'+(to.person.alive?'看当事人':'看列传')+'</button>')+
+      '</div></li>';
+  }
+  function warArchiveHtml(){
+    const {books,legacy}=O.warArchives(world);
+    if(!books.length&&!legacy.length)return '<p class="quiet">尚无战事。宣战、易城和停战会在这里串成一卷。</p>';
+    const labels={'peace':'已议和','forced':'已强制停战','last-city':'一方失去最后一城'};
+    const groups=books.map((book,i)=>{
+      const status=labels[book.ending]??(book.active?'交战中':'结局未记载');
+      const captures=Number.isSafeInteger(book.captures)?book.captures:0;
+      const gap=(!book.opening?'<p class="quiet">开战经过未收入此卷。</p>':'')+
+        (book.omitted>0?'<p class="quiet">更早的部分经过已略；保留了开战、近况和已记录的结局。</p>':'');
+      return '<details class="war-book"'+(i===0?' open':'')+'><summary><strong>'+book.sides.map(s=>esc(s.name)).join(' × ')+'</strong>'+
+        '<span>'+status+' · 易城 '+captures+' 次</span></summary>'+gap+
+        '<ol class="war-entries">'+book.rows.map(warArchiveRow).join('')+'</ol></details>';
+    }).join('');
+    const fallback=legacy.length?'<details class="war-book"'+(!books.length?' open':'')+'><summary><strong>未分卷的旧档战事</strong>'+
+      '<span>只显示原文</span></summary><p class="quiet">当时的日志没有战事编号，不猜测这些事件属于哪一仗。</p>'+
+      '<ol class="war-entries">'+legacy.slice().reverse().map(warArchiveRow).join('')+'</ol></details>':'';
+    return '<div class="war-archive">'+groups+fallback+'</div>';
+  }
+  function jumpWarArchive(sequence,kind){
+    const event=O.archiveEvent(world,sequence);
+    if(!event)return;
+    const to=O.newsDestinations(world,event);
+    if(kind==='site' && to.site==null || kind==='person' && !to.person)return;
+    if(modal.open)modal.close();
+    clearTool();
+    if(kind==='site'){closeInspector();view.focus(to.site);return;}
+    openInspector('unit',to.person.id);
+    if(to.person.alive)view.focus(to.person.p);
+    else $('inspector-content').querySelector('.biography')?.scrollIntoView({block:'nearest'});
+  }
+
+  const royalKindText={baseline:'自立档起',accession:'登基',vacant:'王位空缺',end:'国祚终止'};
+  const royalLink=(book,person)=>person?'<button type="button" data-royal-person="'+person.id+'" data-royal-book="'+book.id+'">'+esc(person.name)+'</button>':'<span class="quiet">未载</span>';
+  function royalRows(book){
+    return book.rows.slice().reverse().map(row=>{
+      const mark=royalKindText[row.kind];
+      const date=row.kind==='baseline'?'自立档起 · 起任日未载':chronicleDate(row.tick)+' · '+mark;
+      const kin=row.kin==='child'?'确认是前君子女':row.kin==='clan'?'同族接任 · 未确认是前君子女':'';
+      let line;
+      if(row.kind==='baseline')line=row.to?royalLink(book,row.to)+'<span>立档时已在位</span>':'<span>立档时王位空缺</span>';
+      else if(row.kind==='end'||row.kind==='vacant')line=row.from?royalLink(book,row.from)+'<span>'+mark+'</span>':'<span>'+mark+'</span>';
+      else line=royalLink(book,row.from)+'<span aria-label="交接">→</span>'+royalLink(book,row.to);
+      return '<li><small>'+esc(date)+(row.seat?' · '+esc(row.seat):'')+'</small><div class="royal-people">'+line+'</div>'+
+        (kin?'<p class="quiet">'+kin+'</p>':'')+'</li>';
+    }).join('');
+  }
+  function royalArchiveHtml(){
+    const books=O.royalBooks(world);
+    const chosen=royalFocus==null?books:books.filter(b=>b.id===royalFocus);
+    const back=royalFocus==null?'':'<button type="button" data-royal-realm="all">查看所有王统</button>';
+    if(!chosen.length)return back+'<p class="quiet">尚无可考的王位档案。</p>';
+    return '<div class="war-archive">'+back+chosen.map((b,i)=>{
+      const current=b.current?.card.name;
+      const status=current?'在位 · '+current:b.active?'王位空缺':'已亡国';
+      return '<details class="war-book royal-book"'+(i===0?' open':'')+'><summary><strong>'+esc(b.name)+'国</strong><span>'+esc(status)+'</span></summary>'+
+        (b.omitted?'<p class="quiet">更早的部分交接已略。这里显示仍留档的记录。</p>':'')+
+        (b.rows.length?'<ol class="war-entries">'+royalRows(b)+'</ol>':'<p class="quiet">旧档未记载起任日和历任国君，新交接自立档起记录。</p>')+
+        (!b.rows.length&&b.current?'<div class="royal-people">'+royalLink(b,{id:b.current.id,name:current})+'</div>':'')+'</details>';
+    }).join('')+'</div>';
+  }
+  function showRoyal(realm=null){
+    royalFocus=realm;
+    showHistory('royal-archive');
+  }
+  function openRoyalPerson(realm,id){
+    const unit=S.personAt(world,id);
+    if(unit){
+      if(modal.open)modal.close();
+      clearTool();openInspector('unit',unit.id);
+      const panel=$('inspector-content');
+      panel.querySelector('.biography')?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    const brief=O.royalPersonArchive(world,realm,id);
+    if(!brief)return;
+    const {person,book,terms}=brief;
+    const rows=terms.map(row=>{
+      const clause=row.kind==='baseline'?'立档时已在位，起任日未载':
+        row.kind==='accession'?(row.to?.id===id?'登基'+(row.from?'，前君为'+row.from.name:'，前君未载'):
+          '继任者为'+row.to.name):royalKindText[row.kind];
+      return '<li><time>'+esc(row.kind==='baseline'?'自立档起':chronicleDate(row.tick))+'</time>'+esc(clause)+'</li>';
+    }).join('');
+    dialog('royal-brief',person.name+' · 王统简传','<div class="royal-people"><button type="button" data-royal-realm="'+book.id+'">返回'+esc(book.name)+'国王统</button></div>'+
+      '<p class="quiet">'+esc(book.name)+'国 · 原人物记录不再保留，以下为交接档案中的简传。</p>'+
+      '<p>'+esc([person.house||'',person.died!=null?'享年 '+(person.age??'未载'):''].filter(Boolean).join(' · '))+'</p>'+
+      '<ol class="biography-timeline">'+rows+'</ol>');
+  }
+
   function showHistory(filter=historyFilter){
     historyFilter=filter;
     const events=world.history.filter(event=>filter==='all'||filter==='kingdom'&&event.kingdom||
       filter==='favorite'&&(event.favorite||S.personAt(world,event.unit)?.favorite)||filter==='relic'&&O.relicEvent(event));
-    const tabs=[['all','全部'],['kingdom','王国与战争'],['favorite','星标人物'],['relic','名器与氏族']];
+    const tabs=[['all','全部'],['war-archive','战事档案'],['royal-archive','王位传承'],['kingdom','王国与战争'],['favorite','星标人物'],['relic','名器与氏族']];
     dialog('history','世界编年史','<div class="history-tabs" aria-label="编年史筛选">'+tabs.map(([id,label])=>
       '<button type="button" data-history-filter="'+id+'" aria-pressed="'+(id===filter)+'">'+label+'</button>').join('')+'</div>'+
-      '<div class="history-list">'+(events.length?events.slice(0,160).map(event=>'<button type="button" data-event="'+event.sequence+'" '+(!O.eventDestination(world,event)?'disabled':'')+
-      ' class="'+(O.relicEvent(event)?'relic-event':event.favorite?'star-event':'')+'"><small>'+chronicleDate(event.tick)+' · '+esc(event.type)+'</small>'+esc(event.message)+'</button>').join(''):'<p class="quiet">此类纪事尚未发生。</p>')+'</div>');
+      (filter==='war-archive'?warArchiveHtml():filter==='royal-archive'?royalArchiveHtml():'<div class="history-list">'+(events.length?events.slice(0,160).map(event=>'<button type="button" data-event="'+event.sequence+'" '+(!O.eventDestination(world,event)?'disabled':'')+
+      ' class="'+(O.relicEvent(event)?'relic-event':event.favorite?'star-event':'')+'"><small>'+chronicleDate(event.tick)+' · '+esc(event.type)+'</small>'+esc(event.message)+'</button>').join(''):'<p class="quiet">此类纪事尚未发生。</p>')+'</div>'));
   }
   function showFavorites(){
     const {favorites}=O.mapMarkers(world);
@@ -20602,7 +21336,7 @@ globalThis.ShanheHistoryData = [
     const rows=K.overview(world);
     dialog('realms','诸侯总览',rows.length?'<div class="realm-table"><table><thead><tr><th>王国</th><th>国王</th><th>城池</th><th>人口</th><th>兵力</th><th>外交</th></tr></thead><tbody>'+
       rows.map(realm=>'<tr><td><button type="button" data-realm="'+realm.capital+'"><span style="color:'+V.tribeColor(realm.id,world)+'">'+flagSvg+'</span>'+esc(realm.name)+'国</button></td>'+
-        '<td>'+esc(realm.king?.card.name??'王位空缺')+'</td><td>'+realm.cities+'</td><td>'+realm.population+'</td><td>'+realm.soldiers+'</td><td>'+
+        '<td>'+esc(realm.king?.card.name??'王位空缺')+' <button type="button" data-royal-realm="'+realm.id+'">王统</button></td><td>'+realm.cities+'</td><td>'+realm.population+'</td><td>'+realm.soldiers+'</td><td>'+
         esc([realm.wars.length?'交战 '+realm.wars.join('、'):'',realm.allies.length?'结盟 '+realm.allies.join('、'):''].filter(Boolean).join(' · ')||'和平')+'</td></tr>').join('')+
         '</tbody></table></div>':'<p>山河尚未建立王国。</p>');
   }
@@ -20624,33 +21358,48 @@ globalThis.ShanheHistoryData = [
   function showSettings(){
     dialog('settings','存档与世界','<div class="dialog-actions"><button type="button" data-settings="save">保存世界</button>'+
       '<button type="button" data-settings="export">导出存档</button><button type="button" data-settings="import">导入存档</button>'+
+      '<button type="button" data-settings="export-full">导出完整备份</button>'+
       '<input type="file" id="import-file" accept=".json,application/json" hidden>'+
       (L.canStart(world)?'<button type="button" data-settings="founders">双雄开局</button>':'')+'</div><p class="quiet">当前种子 '+world.seed+
-      ' · 160 × 112 地块</p><section class="inspect-section"><h3>新建世界</h3><label class="form-row">地形<select id="new-shape"><option value="continent">大陆</option><option value="islands">群岛</option></select></label>'+
+      ' · 160 × 112 地块</p><p class="quiet">普通存档只带世界与钱包；完整备份还包含功业及领取状态。两种文件都从「导入存档」恢复。</p><section class="inspect-section"><h3>新建世界</h3><label class="form-row">地形<select id="new-shape"><option value="continent">大陆</option><option value="islands">群岛</option></select></label>'+
       '<label class="form-row">种子<input id="seed-input" type="number" min="1" max="2147483646" value="'+world.seed+'"></label>'+
       '<div class="dialog-actions" style="margin-top:.55rem"><button type="button" data-settings="random">随机种子</button><button type="button" data-settings="new">生成新世界</button></div>'+
       '<p class="quiet">新建会替换本版的自动存档，可先导出留存。</p></section>'+
       '<section class="inspect-section"><p class="quiet">演武将在后续作为大世界的快进剧本开放。</p></section>');
     $('new-shape').value=world.scenario==='islands'?'islands':'continent';
   }
-  function replaceWorld(next,rate=0){
+  function replaceWorld(next,rate=0,persist=true){
     historyBook?.clearJournal?.();
     world=next;grab=null;drag=null;hover=-1;skyEffects=[];seen=world.eventSequence??0;lastHotspot=null;handRankFilter='ALL';tableReset();
     heardBattle=world.warClock;
-    view.setWorld(world);S.syncAchievements?.(world);changeSpeed(rate);renderHand();renderTotals();updateHint();dirty=true;save();modal.close();
+    view.setWorld(world);S.syncAchievements?.(world);changeSpeed(rate);renderHand();renderTotals();updateHint();dirty=true;if(persist)save();modal.close();
   }
   function tableReset(){
-    clearTool();closeInspector();$('ticker').hidden=true;historyFilter='all';
+    creatorOpen=false;justArrived=null;clearTool();closeInspector();tickerEvent=null;$('ticker').hidden=true;historyFilter='all';
   }
   function changeSetting(action){
     if(action==='save'){save(true);return;}
     if(action==='founders'){startFounders();return;}
     if(action==='random'){$('seed-input').value=1+Math.floor(Math.random()*2147483645);return;}
     if(action==='import'){$('import-file').click();return;}
-    if(action==='export'){
-      const url=URL.createObjectURL(new Blob([S.serialize(world)],{type:'application/json'}));
+    if(action==='import-cancel'){pendingImport=null;showSettings();return;}
+    if(action==='import-apply'){
+      if(!pendingImport)return;
+      try{
+        const record=pendingImport;
+        progress.install(record);
+        pendingImport=null;loadNotice='';
+        replaceWorld(record.world,0,false);
+        toast(record.complete?'已恢复世界、钱包与功业。':'已导入世界；当前浏览器的功业未改变。');
+      }catch{toast('未能写入存档，当前世界未替换。');}
+      return;
+    }
+    if(action==='export' || action==='export-full'){
+      const full=action==='export-full';
+      const contents=full?progress.exportFull(world):S.serialize(world);
+      const url=URL.createObjectURL(new Blob([contents],{type:'application/json'}));
       const link=document.createElement('a');
-      link.href=url;link.download='山河列传-'+world.seed+'.json';link.hidden=true;
+      link.href=url;link.download='山河列传-'+world.seed+(full?'-完整备份':'')+'.json';link.hidden=true;
       document.body.append(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
       return;
@@ -20692,7 +21441,12 @@ globalThis.ShanheHistoryData = [
       const person=S.deploy(world,selectedCard,p);
       if(!person){toast('请选择可通行的陆地投放。');return;}
       sound.play('land');
-      selectedCard=world.cards[Math.min(placed,world.cards.length-1)]?.id??null;openInspector('unit',person.id);renderHand();setTools();updateHint();dirty=true;
+      if(bookPickId===selectedCard){
+        // A book reveal is a deliberate single placement. Never arm an unrelated card behind it.
+        justArrived={id:person.id,until:performance.now()+9000};creatorOpen=false;clearTool();
+        view.focus(person.p);
+      }else selectedCard=world.cards[Math.min(placed,world.cards.length-1)]?.id??null;
+      openInspector('unit',person.id);renderHand();setTools();updateHint();dirty=true;
       if(!speed)changeSpeed(1);return;
     }
     if(['war','peace','revolt'].includes(tool)){
@@ -20822,7 +21576,7 @@ globalThis.ShanheHistoryData = [
     if(!event.repeat)sound.unlock();
     const key=event.key.toLowerCase();
     if(modal.open || $('history-book')?.open)return;
-    if(key==='escape'){clearTool();closeInspector();return;}
+    if(key==='escape'){observe();closeInspector();return;}
     if(event.target.matches?.('input,select,textarea') || key===' '&&event.target.matches?.('button'))return;
     const deltas={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
     if(deltas[key]&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
@@ -20841,12 +21595,12 @@ globalThis.ShanheHistoryData = [
   });
   window.addEventListener('blur',()=>{space=false;grab=null;drag=null;canvas.classList.remove('dragging');});
   for(const button of document.querySelectorAll('[data-speed]'))button.addEventListener('click',()=>changeSpeed(Number(button.dataset.speed)));
-  for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>chooseTab(button.dataset.tab));
+  for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>creatorOpen&&tab===button.dataset.tab?observe():chooseTab(button.dataset.tab));
   for(const button of document.querySelectorAll('[data-brush]'))button.addEventListener('click',()=>{
     brush=Number(button.dataset.brush);setTools();
     if(tool)canvas.focus({preventScroll:true});
   });
-  $('clear-tool').addEventListener('click',clearTool);
+  $('clear-tool').addEventListener('click',observe);
   $('tool-panel').addEventListener('click',event=>{
     const button=event.target.closest('button'); if(button?.dataset.tool)selectTool(button.dataset.tool);
     else if(button?.id==='ore-kind'){oreKind=oreKind==='ore'?'iron':'ore';setTools();}
@@ -20857,7 +21611,10 @@ globalThis.ShanheHistoryData = [
     const key=Number(button.dataset.card), next=selectedCard===key?null:key;clearTool();selectedCard=next;setTools();updateHint();
   });
   const historyBook=root.ShanheHistoryBook?.mount($('history-book'),{
-    world:()=>world, save, renderHand, renderTotals, toast, flushAchievements, soundEnabled:()=>audioOn,
+    world:()=>world, storage:browserStorage, claimAchievement:action=>{
+      try{const result=progress.claim(world,action);if(result.ok || result.count>0)dirty=false;return result;}
+      catch{toast('保存失败，古玉和领取状态都已恢复，请稍后重试。');return null;}
+    }, save, renderHand, renderTotals, toast, flushAchievements, soundEnabled:()=>audioOn,
     drawFace:(el,card)=>view.face(el,card),
     personChronicle:unit=>O.personChronicle(world,unit),
     chronicleDate,
@@ -20873,7 +21630,7 @@ globalThis.ShanheHistoryData = [
     deploy(card) {
       if(!world.cards.some(item=>item.id===card.id))return;
       chooseTab('cards');
-      clearTool();selectedCard=card.id;setTools();updateHint();
+      clearTool();selectedCard=card.id;bookPickId=card.id;setTools();updateHint();
       toast('已选中 '+S.cardRank(card)+' '+card.name+'，点击地图陆地即可投放。');
     },
     enterWorld() {
@@ -20900,9 +21657,22 @@ globalThis.ShanheHistoryData = [
   $('laws').addEventListener('click',showLaws);$('history').addEventListener('click',()=>showHistory());
   $('realms').addEventListener('click',showRealms);
   $('quick-start').addEventListener('click',startFounders);
+  $('ticker-site').addEventListener('click',()=>{
+    const site=O.newsDestinations(world,tickerEvent).site;
+    if(site===null)return;
+    clearTool();closeInspector();view.focus(site);
+  });
+  $('ticker-person').addEventListener('click',()=>{
+    const target=O.newsDestinations(world,tickerEvent).person;
+    if(!target)return;
+    clearTool();openInspector('unit',target.id);
+    following=target.alive;
+    if(target.alive)view.focus(target.p);
+    else $('inspector-content').querySelector('.biography')?.scrollIntoView({block:'nearest'});
+  });
   $('sound').addEventListener('click',()=>{
     audioOn=!audioOn;updateSound();
-    try{localStorage.setItem(SOUND_PREF,audioOn?'on':'off');}catch{}
+    try{browserStorage.setItem(SOUND_PREF,audioOn?'on':'off');}catch{}
     if(audioOn){sound.unlock();sound.play('click');}
   });
   $('settings').addEventListener('click',showSettings);$('odds').addEventListener('click',showOdds);
@@ -20911,6 +21681,7 @@ globalThis.ShanheHistoryData = [
   $('minimap-toggle').addEventListener('click',event=>{
     minimap.hidden=!minimap.hidden;
     event.currentTarget.setAttribute('aria-expanded',String(!minimap.hidden));
+    event.currentTarget.querySelector('span').textContent=minimap.hidden?'▸':'▾';
   });
   let minimapPointer=null;
   function focusFromMinimap(event,zoom){
@@ -20954,6 +21725,7 @@ globalThis.ShanheHistoryData = [
   $('inspector-content').addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
     if(button.dataset.event){jumpToEvent(Number(button.dataset.event));return;}
+    if(button.dataset.royalRealm){showRoyal(Number(button.dataset.royalRealm));return;}
     if(button.dataset.camp){
       const camp=S.reportCamp(world,Number(button.dataset.camp));
       if(camp){openInspector('camp',camp.id);view.focus(camp.p);}
@@ -20973,7 +21745,14 @@ globalThis.ShanheHistoryData = [
     const id=selected.id, person=S.personAt(world,id);
     if(button.dataset.inspect==='dossier'){historyBook?.inspectCard(person.card,person);return;}
     if(button.dataset.inspect==='favorite'){B.favorite(world,id);dirty=true;flashNews();}
-    else if(button.dataset.inspect==='follow'&&person.alive){following=!following;if(following)view.focus(person.p);}
+    else if(button.dataset.inspect==='follow'&&person.alive){
+      if(!following && attackPicker==null)clearTool();
+      following=!following;if(following)view.focus(person.p);
+    }
+    else if(button.dataset.inspect==='biography'){
+      $('inspector-content').querySelector('.biography')?.scrollIntoView({block:'nearest'});
+      return;
+    }
     else if(button.dataset.inspect==='attack'){clearTool();attackPicker=id;setTools();updateHint();}
     else if(button.dataset.inspect==='retreat'){if(S.stopAttack(world,id))dirty=true;}
     renderInspector();
@@ -20982,8 +21761,15 @@ globalThis.ShanheHistoryData = [
     const input=event.target;
     if(input.dataset.law){B.setLaw(world,input.dataset.law,input.checked);dirty=true;save();renderTotals();}
     if(input.id==='import-file'&&input.files?.[0]){
-      try{replaceWorld(S.restore(await input.files[0].text()));toast('已导入世界。');}
-      catch{toast('存档不兼容，当前世界已保留。');}
+      try{
+        pendingImport=progress.decode(await input.files[0].text());
+        const explanation=pendingImport.complete?
+          '会替换当前世界、钱包与功业（包括已领取记录）。':
+          '会替换当前世界和钱包，但保留当前浏览器的功业状态。';
+        dialog('import-confirm','确认导入存档','<p>'+explanation+' 建议先导出当前的完整备份。</p>'+
+          '<div class="dialog-actions"><button type="button" data-settings="import-cancel">返回</button>'+
+          '<button type="button" data-settings="import-apply">确认导入</button></div>');
+      }catch{pendingImport=null;toast('存档不兼容，当前世界已保留。');}
       finally{input.value='';}
     }
   });
@@ -21008,7 +21794,11 @@ globalThis.ShanheHistoryData = [
       $('dialog-body').querySelector('[data-law-reset]')?.focus();
       return;
     }
-    if(button.dataset.historyFilter){showHistory(button.dataset.historyFilter);return;}
+    if(button.dataset.royalRealm){showRoyal(button.dataset.royalRealm==='all'?null:Number(button.dataset.royalRealm));return;}
+    if(button.dataset.royalPerson){openRoyalPerson(Number(button.dataset.royalBook),Number(button.dataset.royalPerson));return;}
+    if(button.dataset.historyFilter){if(button.dataset.historyFilter==='royal-archive')showRoyal();else showHistory(button.dataset.historyFilter);return;}
+    if(button.dataset.warSite){jumpWarArchive(Number(button.dataset.warSite),'site');return;}
+    if(button.dataset.warPerson){jumpWarArchive(Number(button.dataset.warPerson),'person');return;}
     if(button.dataset.event){jumpToEvent(Number(button.dataset.event));return;}
     if(button.dataset.settings)changeSetting(button.dataset.settings);
     if(button.dataset.confirmSeed)replaceWorld(S.create(Number(button.dataset.confirmSeed),button.dataset.shape),1);
@@ -21051,10 +21841,17 @@ globalThis.ShanheHistoryData = [
   window.addEventListener('pagehide',()=>{if(dirty)save();});
   document.addEventListener('visibilitychange',()=>{lastFrame=null;if(document.hidden&&dirty)save();});
   new ResizeObserver(()=>view.resize()).observe(canvas);
+  const hud=document.querySelector('.hud');
+  function measureHud(){
+    const height=Math.ceil(hud.getBoundingClientRect().bottom-canvas.getBoundingClientRect().top);
+    if(height>0)document.querySelector('.sandbox').style.setProperty('--hud-clearance',(height+8)+'px');
+  }
+  new ResizeObserver(measureHud).observe(hud);
+  measureHud();
   function updateSound(){
     sound.setEnabled(audioOn);$('sound').setAttribute('aria-pressed',String(audioOn));
   }
-  try{audioOn=localStorage.getItem(SOUND_PREF)!=='off';}catch{}
+  try{audioOn=browserStorage.getItem(SOUND_PREF)!=='off';}catch{}
   updateSound();updateTerritoryButton();
   view.setWorld(world);S.syncAchievements?.(world);changeSpeed(world.tick===0?1:0);setTools();renderTotals();renderHand();updateHint();checkLegacy();
   const recoveredReveal=historyBook?.recover();

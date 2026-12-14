@@ -288,10 +288,11 @@
       result.addEventListener('click', click);
       return result;
     };
+    const bookStorage=host.storage ?? localStorage;
     const clearJournal = () => {
       try {
-        localStorage.removeItem(journalKey);
-        localStorage.removeItem(legacyJournalKey);
+        bookStorage.removeItem(journalKey);
+        bookStorage.removeItem(legacyJournalKey);
       } catch {}
     };
 
@@ -338,9 +339,8 @@
       const claimAllBtn = buildButton(
         report.claimableCount > 0 ? `一键领取 (${report.claimableCount} 项 · +${report.claimableReward} 古玉)` : '暂无可领功业',
         () => {
-          const res = S.claimAllAchievements(host.world());
-          if (res.count > 0) {
-            host.save?.();
+          const res = host.claimAchievement?.(() => S.claimAllAchievements(host.world()));
+          if (res?.count > 0) {
             host.renderTotals?.();
             host.toast?.(`已领取 ${res.count} 项功业，获得 +${res.totalJade} 古玉！`);
             renderAchievements();
@@ -431,9 +431,8 @@
           let statusEl;
           if (it.claimable) {
             statusEl = buildButton(`领取 +${it.reward} 玉`, () => {
-              const res = S.claimAchievement(host.world(), it.id);
-              if (res.ok) {
-                host.save?.();
+              const res = host.claimAchievement?.(() => S.claimAchievement(host.world(), it.id));
+              if (res?.ok) {
                 host.renderTotals?.();
                 host.toast?.(`领取功业「${it.name}」· 获得 +${res.jade} 古玉`);
                 renderAchievements();
@@ -463,6 +462,10 @@
       const jNextMid = jMod < S.ECONOMY.MID_PITY ? S.ECONOMY.MID_PITY - jMod : S.ECONOMY.MAJOR_PITY - jMod + S.ECONOMY.MID_PITY;
       const jNextMajor = S.ECONOMY.MAJOR_PITY - jMod;
 
+      const available=Object.values(econ.pityPacks).reduce((total,n)=>total+n,0);
+      const ledgerNote=q('.book-ledger-count');
+      ledgerNote.textContent=available>0?'有 '+available+' 份礼卷可开':'';
+      ledgerNote.toggleAttribute('hidden',available===0);
       pityBar.replaceChildren();
       const tracks = [
         {
@@ -527,6 +530,8 @@
       badge.textContent = vol.mode === 'jade' ? '古玉高阶卷 · 无 N 卡' : `${vol.category} · 金币卷`;
       badge.className = 'book-volume-badge ' + (vol.mode === 'jade' ? 'is-jade' : 'is-coin');
 
+      const intro=vol.id==='base'?'跨时代、跨地域招募名士':vol.id==='jade'?'无 N 卡的古玉卷':vol.id==='special'?'优先收录史评有议的名士':(vol.eraPool??vol.regionPool??vol.label)+'名士';
+      q('.book-volume-note').textContent=intro+' · 本世已收 '+ownedCount+' / '+scoped.length+' 位';
       q('.history-rules').textContent =
         `${vol.desc}。本卷收录史料名士 ${scoped.length} 位（UR ${urCount} / SSR ${ssrCount} / SR+ ${plusCount}，本世已收集 ${ownedCount}/${scoped.length}）；普通品阶生成对应时代与地域的普通人。重复获得手牌中或在世名士将返还 50 古玉（5 抽）；已逝世名士再次抽中将开启新一世轮回。`;
 
@@ -810,7 +815,7 @@
             const rec = provider.record(card.key);
             return rec ? vol.filter(rec) : false;
           },
-        }, localStorage, host.save, volume);
+        }, bookStorage, host.save, volume);
         if (!res.length) {
           toPhase('cover');
           updateCover();
@@ -927,7 +932,7 @@
       clearJournal,
       isOpen: () => dialog.open,
       recover() {
-        const reveal = recovered(host.world(), localStorage);
+        const reveal = recovered(host.world(), bookStorage);
         if (!reveal) return false;
         draws = reveal.draws;
         volume = reveal.volume;

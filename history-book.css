@@ -1051,3 +1051,51 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Reading hierarchy: cover and price first, detailed mechanics on demand. */
+#history-book .history-room{gap:12px}
+#history-book .book-topbar{padding:8px 13px;border-radius:10px}
+#history-book .book-cover-grid{grid-template-columns:minmax(216px,.72fr) minmax(0,1.35fr);grid-template-areas:"shelf tome";gap:14px}
+#history-book .history-volumes{grid-area:shelf;gap:9px;padding:13px;background:rgba(26,34,30,.84);border-radius:9px}
+#history-book .volume-shelf-title{font:700 1rem "Songti SC",SimSun,serif;color:#f3dbad}
+#history-book .volume-shelf-note{font: .75rem/1.45 system-ui,sans-serif;color:#c8baa0}
+#history-book .volume-group{gap:5px}
+#history-book .volume-list{gap:5px}
+#history-book .volume-list button{padding:4px 8px;font-size:.78rem;min-height:29px}
+#history-book .book-tome-pane{
+ grid-area:tome;grid-template-columns:minmax(0,1fr) minmax(158px,.96fr);
+ grid-template-areas:"head cover" "note cover" "count cover" "status cover" "rules rules";
+ justify-items:start;align-items:center;align-content:center;column-gap:14px;row-gap:8px;
+ padding:14px 16px;text-align:left;
+ background:radial-gradient(ellipse at 67% 22%,#5e483047,#1c2922 62%),#1c2922;
+ border-color:#cbaa6d7d;border-radius:9px
+}
+#history-book .book-tome-head{grid-area:head;justify-content:flex-start;gap:6px;align-self:end}
+#history-book .book-volume-note{grid-area:note;margin:0;font:.79rem/1.45 system-ui,sans-serif;color:#dacbad}
+#history-book .book-count-bar{grid-area:count;gap:2px;max-width:100%}
+#history-book .book-count-bar button{padding:4px 9px;min-height:29px}
+#history-book .history-cover{grid-area:cover;justify-self:center;width:min(100%,230px);padding-bottom:12px;min-width:0}
+#history-book .book-cover-emblem{font-size:clamp(.7rem,1.55vw,.9rem)}
+#history-book .book-cover-cta{margin:0 3px;padding:5px 9px;font-size:clamp(.69rem,1.35vw,.82rem);white-space:normal;text-align:center}
+#history-book .history-message{grid-area:status;min-height:0;font-size:.72rem;line-height:1.45;text-align:left}
+#history-book .book-rules{grid-area:rules;width:100%;border-top:1px solid #cbaa6d46;padding-top:7px}
+#history-book .book-ledger{padding:7px 11px;border:1px solid #cbaa6d46;border-radius:7px;background:#192721e8}
+#history-book .book-rules summary,#history-book .book-ledger summary{color:#e6cb95;cursor:pointer;font:600 .78rem/1.5 system-ui,sans-serif;width:fit-content}
+#history-book .book-rules .history-rules{margin-top:7px;max-width:none}
+#history-book .book-ledger-count{margin-left:.4rem;color:#ffe6ab;background:#a6713d70;border-radius:999px;padding:2px 7px}
+#history-book .book-pity-bar{margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#history-book .book-summary-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(135px,165px);overflow-x:auto;max-width:100%;padding:6px;gap:6px}
+#history-book .summary-card{min-width:0}
+#history-book .book-result-actions button[data-book="deploy"]:not(:disabled){background:#7d3122;color:#fff1cf;border-color:#a66443}
+@media(max-width:720px){
+ #history-book .book-cover-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"tome" "shelf";gap:11px}
+ #history-book .book-tome-pane{grid-template-columns:minmax(0,1fr) minmax(115px,.82fr);gap:7px;padding:10px 11px}
+ #history-book .history-cover{width:min(100%,190px)}
+ #history-book .book-enter-world{padding:6px 10px}
+ #history-book .history-details{min-height:175px}
+}
+@media(max-width:365px){
+ #history-book .book-count-bar button{padding:3px 6px;font-size:.73rem}
+ #history-book .book-tome-pane{grid-template-columns:minmax(0,1fr) minmax(100px,.75fr);padding:9px}
+}

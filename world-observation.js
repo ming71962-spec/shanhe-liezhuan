@@ -108,6 +108,76 @@
     return at==null?null:{p:at};
   }
 
+  const newsPriority=new Map([
+    ['灭国',5],['占领',5],['独立',5],['弑君',5],['建国',4],['阵亡',4],
+    ['继位',4],['登基',4],['开战',3],['停战',3],['逝世',3],['黄金果',3],
+    ['出生',2],['任职',2],['名器',2],['定居',2],['氏族',2]
+  ]);
+
+  function newsBatch(world, since){
+    const bySequence=new Map();
+    for(const events of [world.events,world.history]){
+      for(const event of events){
+        if(event.sequence>since)bySequence.set(event.sequence,event);
+        else if(Number.isFinite(event.sequence))break;
+      }
+    }
+    const fresh=[...bySequence.values()].sort((a,b)=>b.sequence-a.sequence);
+    const rewards=fresh.filter(e=>e.type==='里程碑奖励');
+    const rewarded=new Set(rewards.filter(e=>e.unit!=null).map(e=>e.unit));
+    let story=null, priority=0;
+    for(const e of fresh){
+      if(e.type==='里程碑奖励')continue;
+      // A named birth may live only in recent events, not the permanent chronicle.
+      const rewardedBirth=e.type==='出生' && rewarded.has(e.unit);
+      if(!e.kingdom && !e.favorite && !rewardedBirth &&
+         !['阵亡','逝世','黄金果','任职'].includes(e.type))continue;
+      const rank=newsPriority.get(e.type)??1;
+      if(rank>priority){story=e;priority=rank;}
+    }
+    return {story,rewards,hasHorn:fresh.some(e=>['建国','开战','占领','灭国'].includes(e.type))};
+  }
+
+  function newsDestinations(world,event){
+    const person=event?.unit!=null?S.personAt(world,event.unit):null;
+    return {
+      site:validTile(event?.at)?event.at:null,
+      person:person?{id:person.id,alive:person.alive,p:person.p}:null
+    };
+  }
+
+  const warRecordTypes=new Set(['开战','占领','停战','灭国']);
+  const validRecord=e=>e && warRecordTypes.has(e.type) && Number.isSafeInteger(e.sequence)
+    && Number.isFinite(e.tick) && typeof e.message==='string';
+  function warArchives(world){
+    const working=new Map();
+    for(const pair of Object.values(world.relations??{})){
+      if(!Number.isFinite(pair?.warSince)||!Array.isArray(pair.tribes)||pair.tribes.length!==2)continue;
+      const ids=pair.tribes.slice().sort((a,b)=>a-b);
+      working.set(pair.warRecordId??('old:'+ids.join(':')+':'+pair.warSince),pair);
+    }
+    const books=[];
+    if(Array.isArray(world.warArchive))for(const b of world.warArchive){
+      if(!b || typeof b.id!=='string' || !Array.isArray(b.sides) || b.sides.length!==2 ||
+         !b.sides.every(s=>s&&Number.isSafeInteger(s.id)&&typeof s.name==='string') || !Array.isArray(b.rows))continue;
+      const rows=b.rows.filter(validRecord);
+      if(!rows.length)continue;
+      books.push({...b,rows,active:working.has(b.id) && !b.ending});
+      working.delete(b.id);
+    }
+    for(const [id,pair] of working){
+      books.push({id,sides:pair.tribes.map(id=>({id,name:world.tribes[id]?.name??('王国 '+id)})),
+        rows:[],opening:false,captures:0,active:true,last:0});
+    }
+    const legacy=(world.history??[]).filter(e=>validRecord(e)&&!Object.hasOwn(e,'warRecordId')).slice(0,24);
+    return {books:books.sort((a,b)=>Number(b.active)-Number(a.active)||(b.last??0)-(a.last??0)),legacy};
+  }
+
+  function archiveEvent(world, sequence){
+    const {books,legacy}=warArchives(world);
+    return books.flatMap(b=>b.rows).find(e=>e.sequence===sequence)??legacy.find(e=>e.sequence===sequence);
+  }
+
   function relicTraces(world,item){
     const events=[...world.history,...world.events].filter(event=>event.type==='名器' &&
       event.message.includes('「'+item.name+'」'));
@@ -115,5 +185,30 @@
       event:events.find(event=>event.unit===owner.unit && event.tick===owner.tick)}));
   }
 
-  root.ShanheObservation={mapMarkers,hotspots,personChronicle,relatives,eventDestination,relicTraces,relicEvent};
+
+  function royalBooks(world){
+    const K=root.ShanheKingdoms, rows=new Map();
+    for(const [key,book] of Object.entries(world.royalArchive??{})){
+      const id=Number(key);
+      if(!Number.isSafeInteger(id)||!book?.rows?.length)continue;
+      rows.set(id,{id,name:book.name,rows:book.rows,omitted:book.omitted,active:!!world.tribes[id],current:null});
+    }
+    for(const [key,realm] of Object.entries(world.tribes)){
+      const id=Number(key),seat=S.reportCamp(world,realm.seat);
+      if(!seat?.formed||seat.tribe!==id)continue;
+      const old=rows.get(id);
+      rows.set(id,{id,name:K.name(world,id),rows:old?.rows??[],omitted:old?.omitted??0,active:true,current:S.leaderOf(world,seat)});
+    }
+    return [...rows.values()].sort((a,b)=>Number(b.active)-Number(a.active)||
+      (b.rows.at(-1)?.tick??-1)-(a.rows.at(-1)?.tick??-1)||a.id-b.id);
+  }
+  function royalPersonArchive(world,realm,id){
+    const book=royalBooks(world).find(row=>row.id===realm);
+    if(!book)return null;
+    const terms=book.rows.filter(row=>row.from?.id===id||row.to?.id===id);
+    const person=terms.flatMap(row=>[row.to,row.from]).reverse().find(p=>p?.id===id);
+    return person?{book,person,terms}:null;
+  }
+
+  root.ShanheObservation={mapMarkers,hotspots,personChronicle,relatives,eventDestination,newsBatch,newsDestinations,warArchives,archiveEvent,relicTraces,relicEvent,royalBooks,royalPersonArchive};
 })(globalThis);
