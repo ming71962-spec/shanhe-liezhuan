@@ -1,0 +1,46 @@
+  canvas.addEventListener('pointerdown',event=>{
+    if(drag||![0,2].includes(event.button))return;
+    const point=local(event), p=view.tileAt(point.x,point.y);
+    canvas.setPointerCapture(event.pointerId);
+    if(event.button===2||space||!tool && selectedCard==null && attackPicker==null){
+      drag={ kind:'pan',pointer:event.pointerId,point, moved:false, right:event.button===2||space };
+    }else if(terrainTool()){
+      drag={ kind:'paint',pointer:event.pointerId,seen:new Set() };paint(p);
+    }else if(tool==='magnet'&&p>=0){
+      const cells=new Set(B.brush(p,brush)), ids=world.units.filter(unit=>unit.alive&&!unit.embarked&&cells.has(unit.p)).map(unit=>unit.id);
+      if(ids.length){
+        for(const id of ids){
+          const unit=S.personAt(world,id);
+          if(unit.insideBuilding!=null)S.settlementSim.interrupt(world,unit);
+        }
+        grab={ origin:p,ids,...view.atScreen(point.x,point.y) };drag={kind:'magnet',pointer:event.pointerId};
+      }
+      else toast('画笔内没有居民。');
+    }else drag={kind:'click',pointer:event.pointerId};
+  });
+  canvas.addEventListener('pointermove',event=>{
+    const point=local(event);hover=view.tileAt(point.x,point.y);
+    if(drag?.pointer===event.pointerId){
+      if(drag.kind==='pan'){
+        const dx=point.x-drag.point.x,dy=point.y-drag.point.y;
+        if(drag.moved||Math.hypot(dx,dy)>3){
+          following=false;drag.moved=true;view.camera.x-=dx/view.camera.scale;view.camera.y-=dy/view.camera.scale;view.clampCamera();
+          drag.point=point;canvas.classList.add('dragging');
+        }
+      }else if(drag.kind==='paint')paint(hover);
+      else if(drag.kind==='magnet'&&grab)Object.assign(grab,view.atScreen(point.x,point.y));
+    }
+    updateHint();
+  });
+  canvas.addEventListener('pointerup',event=>{
+    if(drag?.pointer!==event.pointerId)return;
+    const point=local(event),p=view.tileAt(point.x,point.y), active=drag;
+    drag=null;canvas.classList.remove('dragging');
+    if(active.kind==='pan'&&!active.moved&&!active.right||active.kind==='click')mapClick(p,point);
+    else if(active.kind==='magnet'&&grab){
+      const result=B.drop(world,grab.ids,grab.origin,p);
+      grab=null;if(result.moved){dirty=true;toast('已空投 '+result.moved+' 人'+(result.redirected?'至附近陆地':'')+'。');}
+      else toast('未找到安全空投点，居民留在原处。');
+    }
+  });
+  canvas.addEventListener('pointercancel',()=>{drag=null;grab=null;canvas.classList.remove('dragging');});
