@@ -1,0 +1,154 @@
+from pathlib import Path
+import sys,re
+base,out=map(Path,sys.argv[1:3]);s=base.read_text(encoding='utf-8')
+blocks=list(re.finditer(r'<script>\n([\s\S]*?)\n</script>',s))
+assert len(blocks)==19
+b=blocks[15]
+marker="(function(root){\n  'use strict';\n  const S=root.Shanhe,B=root.ShanheSandbox,combat=root.ShanheCombat;"
+i=b[1].index(marker)
+v=Path(__file__).with_name('sandbox-view.js').read_text(encoding='utf-8').rstrip()
+# Selected city explains the actual attacking side and the tower cap.
+occupation=Path(__file__).with_name('capture-readout.js').read_text(encoding='utf8').rstrip()
+for before,after in [
+ ('  function drawWorld(now) {',occupation+'\n\n  function drawWorld(now) {'),
+ ('progress:camp.capture??0,locked:camp.captureLocked});',
+  'progress:camp.capture??0,locked:camp.captureLocked,active:selectedCamp?.id===camp.id,attackerName:world.tribes[camp.captureBy]?.name,defenderName:world.tribes[camp.tribe]?.name});'),
+ ('      const box=place(px,py-Math.max(30,camera.scale*1.9),33,33,nearby,true);',
+  '      if(drawSelectedOccupation(ctx,bar,px,py,camera.scale,place,nearby,leader))continue;\n      const box=place(px,py-Math.max(30,camera.scale*1.9),33,33,nearby,true);'),
+]:
+    assert v.count(before)==1, before
+    v=v.replace(before,after,1)
+# Focus-only direction indicator for a live army's actual objective.
+objective=Path(__file__).with_name('army-objective.js').read_text(encoding='utf8').rstrip()
+key='  function drawWorld(now) {'
+assert v.count(key)==1
+v=v.replace(key,objective+'\n\n'+key,1)
+key="    const observed = selected?.kind === 'unit' ? S.personAt(world,selected.id) : null;"
+assert v.count(key)==1
+v=v.replace(key,key+"\n    if(showOverlay && !attackPicker && (selected?.kind==='camp' || observed?.alive))\n      drawArmyObjective(ctx,poses,observed,S.reportCamp(world,observed?.camp ?? selected.id));",1)
+inline=re.search(r'data:image/webp;base64,[A-Za-z0-9+/=]+',b[1][i:])
+assert inline
+v=v.replace("'assets/golden-tree.webp'","'"+inline[0]+"'",1)
+assert "data-progress-scope=\"shanhe-art-life-in-motion-1\"" in s
+out.write_bytes((s[:b.start(1)+i]+v+'\n'+s[b.end(1):]).replace('data-progress-scope="shanhe-art-life-in-motion-1"','data-progress-scope="shanhe-art-candidate-1"',1).encode('utf-8'))
+s=out.read_text(encoding='utf-8')
+css=Path(__file__).with_name('compact-observer.css').read_text(encoding='utf-8')
+js=Path(__file__).with_name('compact-observer.js').read_text(encoding='utf-8').rstrip()
+s=s.replace('</head>','<style>\n'+css+'</style>\n</head>',1)
+s=s.replace('<nav class="quick" aria-label="世界快捷功能">','<button type="button" id="compact-menu" class="compact-toggle" aria-controls="compact-quick" aria-expanded="false">更多</button>\n      <nav id="compact-quick" class="quick" aria-label="世界快捷功能">',1)
+s=s.replace('id="ticker" hidden><span>快报</span>','id="ticker" hidden><button type="button" class="compact-toggle" id="compact-news" aria-controls="compact-news-actions" aria-expanded="false">快报</button><span>快报</span>',1)
+s=s.replace('<div class="ticker-actions">','<div id="compact-news-actions" class="ticker-actions">',1)
+s=s.replace('</body>','<script>\n'+js+'\n</script>\n</body>',1)
+# Insert the news camera detour in the live shell, outside the simulation.
+anchor="  $('ticker-site').addEventListener('click',()=>{"
+script=Path(__file__).with_name('news-return.js').read_text(encoding='utf-8').rstrip()
+assert s.count(anchor)==1
+s=s.replace(anchor,script+'\n'+anchor,1)
+for target,replacement in [
+ ("    clearTool();closeInspector();view.focus(site);","    rememberNewsOrigin();clearTool();closeInspector();view.focus(site);"),
+ ("    clearTool();openInspector('unit',target.id);\n    following=target.alive;","    rememberNewsOrigin();clearTool();openInspector('unit',target.id);\n    following=target.alive;"),
+ ("creatorOpen=false;justArrived=null;clearTool();closeInspector();tickerEvent=null;","creatorOpen=false;justArrived=null;clearTool();closeInspector();resetNewsOrigin();tickerEvent=null;"),
+ ('<div id="compact-news-actions" class="ticker-actions">','<button id="ticker-return" type="button" title="恢复看快报前的镜头" hidden>回到原处</button><div id="compact-news-actions" class="ticker-actions">'),
+]:
+    assert s.count(target)==1, target
+    s=s.replace(target,replacement,1)
+# Preserve an existing routed withdrawal across consecutive combat ticks.
+anchor='        if(ruler && kingCrisis){'
+retreat=Path(__file__).with_name('battle-retreat.js').read_text(encoding='utf-8').rstrip()
+assert s.count(anchor)==1
+s=s.replace(anchor,retreat+'\n'+anchor,1)
+# Separate temporary wartime refuge from civilian bed assignment.
+refuge=Path(__file__).with_name('battle-shelter.js').read_text(encoding='utf8').rstrip()
+for before,after in [
+ ('  function hasWorkshopAt(world,camp,p) {',refuge+'\n\n  function hasWorkshopAt(world,camp,p) {'),
+ ('return unit.home===unit.insideBuilding && task.target===unit.home && hasHome(world,unit,camp);','return insideTaskAt(world,unit,camp,task,unit.insideBuilding);'),
+ ('unit.insideBuilding=unit.home;','unit.insideBuilding=task.target;'),
+ ("unit.insideBuilding!==unit.home)interrupt(world,unit);","unit.insideBuilding!==unit.home && !(unit.task?.type==='withdraw' && validInside(world,unit,camp,unit.task)))interrupt(world,unit);"),
+ ("task.cursor===task.path.length && unit.p===unit.home && homeTasks.has(task.type) && hasHome(world,unit,town)","task.cursor===task.path.length && homeTasks.has(task.type) && insideTaskAt(world,unit,town,task,unit.p)"),
+ ("homeTasks.has(task.type) && unit.p===unit.home && task.target===unit.home && hasHome(world,unit,camp)","homeTasks.has(task.type) && insideTaskAt(world,unit,camp,task,unit.p)"),
+ ('militaryCenter, orderAtCamp, hasHome,','militaryCenter, orderAtCamp, orderRetreat, retreatShelterAt, hasHome,'),
+ ("W.orderAtCamp(world,person,'withdraw',camp,W.hasHome(world,person,camp)?person.home:null);","W.orderRetreat(world,person,camp);"),
+]:
+    assert s.count(before)==1, before
+    s=s.replace(before,after,1)
+# World-only contact spacing; Arena keeps the common steering.
+anchor='    movement(unit) {'
+spacing=Path(__file__).with_name('battle-spacing.js').read_text(encoding='utf8').rstrip()
+assert s.count(anchor)==1
+s=s.replace(anchor,spacing+'\n\n'+anchor,1)
+# Close spent army orders and hand movement back to patrol after returning home.
+patch=Path(__file__).with_name('army-return.js').read_text(encoding='utf8').rstrip()
+for before,after in [
+ ('  function onDeath(world,unit,killer) {',patch+'\n\n  function onDeath(world,unit,killer) {'),
+ ("      army.soldiers = army.soldiers.filter(id=>id!==unit.id);","      army.soldiers = army.soldiers.filter(id=>id!==unit.id);\n      if(!army.soldiers.some(id=>S.personAt(world,id)?.alive))resetEmptyArmy(army);"),
+ ('    const camps=world.camps.filter(camp=>camp.formed && camp.army?.captain);',"    const camps=world.camps.filter(camp=>{\n      if(!camp.formed || !camp.army)return false;\n      const army=camp.army;\n      if(!army.soldiers.some(id=>S.personAt(world,id)?.alive)){\n        if(army.soldiers.length || army.captain!=null || army.target!=null || army.stage!=='patrol')resetEmptyArmy(army);\n        return false;\n      }\n      return Boolean(army.captain);\n    });"),
+ ("        army.stage=soldiers.some(unit=>!nearby(world,unit,camp.p,6))?'return':'patrol';","        army.stage=postwarArmyStage(world,camp,army,soldiers);"),
+]:
+    assert s.count(before)==1, before
+    s=s.replace(before,after,1)
+# City control uses people still on the field, not withdrawing or sheltered roster members.
+contest=Path(__file__).with_name('capture-contestants.js').read_text(encoding='utf8').rstrip()
+for before,after in [
+ ('  function capture(world) {',contest+'\n\n  function capture(world) {'),
+ ('    for(const unit of alive)if(!unit.embarked && (unit.militia||unit.inCombat) && adult(world,unit)){','    for(const unit of alive)if(canContestCity(world,unit)){'),
+]:
+    assert s.count(before)==1, before
+    s=s.replace(before,after,1)
+# An enemy still on a roster is not necessarily advancing on the city.
+before='    const defending=hostiles.some(id=>troopByTribe.get(id)?.some(unit=>nearby(world,unit,camp.p,8)));'
+# Match the complete indentation used by the generated kingdom module.
+before='  '+before
+after=before.replace('unit=>nearby(world,unit,camp.p,8)','unit=>canContestCity(world,unit) && nearby(world,unit,camp.p,8)')
+assert s.count(before)==1
+s=s.replace(before,after,1)
+# Camp-less raiders have no barracks. Scope the default to the world actor.
+old_speed='(1 + Number(barracks) * .06)*(person.titles'
+new_speed='(1 + Number(Boolean(barracks)) * .06)*(person.titles'
+assert s.count(old_speed)==1
+s=s.replace(old_speed,new_speed,1)
+old=Path(__file__).with_name('map-pointers.base.txt').read_text(encoding='utf-8')
+new=Path(__file__).with_name('map-pointers.js').read_text(encoding='utf-8')
+assert s.count(old)==1
+out.write_bytes(s.replace(old,new,1).encode('utf-8'))
+
+# World-only archer routing: choose a reachable firing tile with fewer steps.
+before='  function firingPosition(map,from,target,search) {'
+after='  function canEngageRanged(world,unit,p,radius) {'
+s=out.read_text(encoding='utf8')
+assert s.count(before)==s.count(after)==1
+patch=Path(__file__).with_name('shore-shot-position.js').read_text(encoding='utf8').rstrip()
+out.write_bytes((s[:s.index(before)]+patch+'\n\n'+s[s.index(after):]).encode('utf8'))
+
+# Keep a valid shelter until the existing task ends or a player explicitly orders combat.
+s=out.read_text(encoding='utf8')
+for before,after in [
+    ('orderAtCamp, orderRetreat, retreatShelterAt, hasHome,','orderAtCamp, orderRetreat, retreatShelterAt, shelteringFromBattle, hasHome,'),
+    ('      if(person.insideBuilding!=null)W.interrupt(world,person);', '      if(!person.attackTarget && !orders.manuals.has(\x27p:\x27 + person.id) && W.shelteringFromBattle(world,person,camp))continue;\n      if(person.insideBuilding!=null)W.interrupt(world,person);'),
+]:
+    assert s.count(before)==1, before
+    s=s.replace(before,after,1)
+out.write_bytes(s.encode('utf8'))
+
+# Surface actual local wolf alarms, not normal wildlife movement, in the live news.
+s=out.read_text(encoding='utf8')
+old="!['阵亡','逝世','黄金果','任职'].includes(e.type))continue;"
+new="!(e.type==='野狼' && validTile(e.at)) && !['阵亡','逝世','黄金果','任职'].includes(e.type))continue;"
+assert s.count(old)==1
+out.write_bytes(s.replace(old,new,1).encode('utf8'))
+
+# Session-local link between an actual warning event and its actual raid.
+s=out.read_text(encoding='utf8')
+raid_news=Path(__file__).with_name('raid-news.js').read_text(encoding='utf8').rstrip()
+for before,after in [
+ ('  function spawnRaid(world,p,target=raidTarget(world,p),count=4,manual=true) {',raid_news+'\n\n  function spawnRaid(world,p,target=raidTarget(world,p),count=4,manual=true) {'),
+ ('    return raid;\n  }\n\n', '    warningRaid.set(world.events[0],raid);\n    return raid;\n  }\n\n'),
+ ('{ tick, pressureDay, spawnRaid, manualBattle,','{ tick, pressureDay, spawnRaid, raidWarningTile, manualBattle,'),
+ ('      site:validTile(event?.at)?event.at:null,','      site:validTile(event?.at)?event.at:null,\n      raid:event?.type===\'威胁\'?root.ShanheWorldConflict.raidWarningTile(world,event):null,'),
+ ("      $('ticker-person').hidden=!target.person;", "      $('ticker-person').hidden=!target.person && target.raid===null;"),
+ ("      if(target.person)$('ticker-person').textContent=", "      if(target.raid!==null)$('ticker-person').textContent='看流寇位置';\n      else if(target.person)$('ticker-person').textContent="),
+ ('    const target=O.newsDestinations(world,tickerEvent).person;', '    const {person:target,raid}=O.newsDestinations(world,tickerEvent);\n    if(raid!==null){rememberNewsOrigin();clearTool();closeInspector();view.focus(raid);return;}'),
+]:
+    assert s.count(before)==1,before
+    s=s.replace(before,after,1)
+out.write_bytes(s.encode('utf8'))
+
