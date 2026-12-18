@@ -1,0 +1,11 @@
+    const destination=points[index];
+    lastHotspot=destination.p;
+    clearTool();following=false;
+    const city=destination.kind===3?world.camps.find(camp=>camp.formed&&camp.p===destination.p):null;
+    const compactSiege=Boolean(city&&matchMedia('(max-width:650px)').matches);
+    if(city&&!compactSiege)openInspector('camp',city.id);
+    else closeInspector();
+    view.focus(lastHotspot);
+    const count=points.length>1?'战区 '+(index+1)+'／'+points.length:'';
+    const siege=compactSiege?city.name+' · '+(city.capture>0?'城池争夺 '+Math.floor(city.capture)+'%':'城防告急'):'';
+    if(count||siege)toast([count,siege].filter(Boolean).join(' · '));
