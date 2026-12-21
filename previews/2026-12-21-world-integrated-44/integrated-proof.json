@@ -1,0 +1,73 @@
+{
+  "ok": true,
+  "oldLoaded": {
+    "tick": 12,
+    "version": 13,
+    "cards": 2176,
+    "pop": 12,
+    "camps": [
+      {
+        "id": 1,
+        "p": 4341,
+        "name": "乔原",
+        "houses": 2
+      },
+      {
+        "id": 2,
+        "p": 4468,
+        "name": "温泽",
+        "houses": 2
+      }
+    ],
+    "tiles": 369817606
+  },
+  "migratedSummary": {
+    "tick": 24,
+    "version": 13,
+    "cards": 2176,
+    "pop": 12,
+    "camps": [
+      {
+        "id": 1,
+        "p": 4341,
+        "name": "乔原",
+        "houses": 2
+      },
+      {
+        "id": 2,
+        "p": 4468,
+        "name": "温泽",
+        "houses": 2
+      }
+    ],
+    "tiles": 3116622249
+  },
+  "normal": {
+    "tick": 24,
+    "version": 13,
+    "cards": 2176,
+    "pop": 12,
+    "camps": [
+      {
+        "id": 1,
+        "p": 4335,
+        "name": "卡林原",
+        "houses": 2
+      },
+      {
+        "id": 2,
+        "p": 4462,
+        "name": "瓦洛林",
+        "houses": 2
+      }
+    ],
+    "tiles": 539572481
+  },
+  "battle": "64d11d1a656b5ebf41106af17f90d493490ec68b31af8397f573f2c0be18575b",
+  "catalog": 2176,
+  "bookOpened": true,
+  "cityRoster": true,
+  "old-restored": "2ea8b044cdd61cdba58fcd91aad8a95d389864df95d8533026ec68e952a3574d",
+  "town": "6188c8b97c0770fe62b09809a5687853bc3d316f659177d8d3aa03cbd9bf0515",
+  "battle-restored": "b7ff908ec2eb70c420efdcba8ccaa62189bac5fda44f6b56b6c9b47119720ccb"
+}

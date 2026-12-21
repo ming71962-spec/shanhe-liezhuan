@@ -1,0 +1,50 @@
+{
+  "base": {
+    "ok": true,
+    "tick": 18,
+    "version": 13,
+    "restoreTick": 18,
+    "finite": true,
+    "hash": 2261317925,
+    "restoredHash": 1438737789,
+    "best": {
+      "p": 7394,
+      "x": 34,
+      "y": 46,
+      "count": 31
+    },
+    "rocks": 175,
+    "buildings": [
+      2,
+      2
+    ],
+    "natural": "8c9e1a233b608b8b4b2cc1510f5a3e504b8e38228e2cc599540067279e1e5b0e",
+    "close": "ea7da6cc79bada566859b87d6ac6426ab6f0ac323ea7fd3f851d8815227c3d2c",
+    "cut": "ea8da5b2e410ac4dff3a23191140b54e050a5a85f680504e466e3cf0f3f3ba35",
+    "back": "ea7da6cc79bada566859b87d6ac6426ab6f0ac323ea7fd3f851d8815227c3d2c"
+  },
+  "new": {
+    "ok": true,
+    "tick": 18,
+    "version": 13,
+    "restoreTick": 18,
+    "finite": true,
+    "hash": 2261317925,
+    "restoredHash": 1438737789,
+    "best": {
+      "p": 7394,
+      "x": 34,
+      "y": 46,
+      "count": 31
+    },
+    "rocks": 175,
+    "buildings": [
+      2,
+      2
+    ],
+    "natural": "cd7bca9a671e33c90d14c4193a7c8e0f0bcb945b3c1478af3b99217aafab3922",
+    "close": "26b6362244bf689dde923914a80693e789e0ccdaebcc7cb69718e0e289e62a5f",
+    "cut": "2154fae096bb06e88950eacb4a5ed030d5ac4af00175052f259589aced62f4a8",
+    "back": "26b6362244bf689dde923914a80693e789e0ccdaebcc7cb69718e0e289e62a5f"
+  }
+}
