@@ -1,0 +1,349 @@
+(function(root){
+  'use strict';
+  const S=root.Shanhe;
+  const validTile=p=>Number.isInteger(p) && p>=0 && p<S.WIDTH*S.HEIGHT;
+  const relicEvent=event=>['名器','氏族','继位','易姓'].includes(event.type);
+  const milestones=new Set(['出生','投放','定居','建国','任职','领袖','登基','继位','易姓','氏族','接旗','独立','占领',
+    '灭国','战绩','战功','弑君','名器','突围','逝世','阵亡']);
+  const clashCache=new WeakMap(), siegeProgress=new WeakMap();
+  const byPosition=(a,b)=>a.p-b.p;
+
+  // A paused world may still hold a combat frame from before the treaty.
+  function hotspotActors(world,conflict){
+    const view=conflict.visual(world), K=root.ShanheKingdoms, active=new Set();
+    const eligible=u=>u?.alive && !u.embarked && u.insideBuilding==null &&
+      u.task?.type!=='withdraw' && u.task?.type!=='flee' &&
+      !world.warState?.actors?.['p:'+u.id]?.retreat;
+    if(!view){
+      const fighters=world.units.filter(u=>eligible(u)&&u.inCombat)
+        .map(u=>({u,faction:S.reportCamp(world,u.camp)?.tribe}));
+      for(const {u,faction} of fighters)if(fighters.some(({u:v,faction:other})=>v!==u &&
+        (K.enemies(world,faction,other)||u.attackTarget===v.id||v.attackTarget===u.id) &&
+        S.distance(u.p,v.p)<=16))active.add(u.id);
+      return active;
+    }
+    const mark=(a,b)=>{
+      const u=a?.person, v=b?.person;
+      if(!u?.id || !eligible(u) || !u.inCombat || !b) return;
+      const faction=S.reportCamp(world,u.camp)?.tribe;
+      const other=v?.id?S.reportCamp(world,v.camp)?.tribe:b.faction;
+      if(K.enemies(world,faction,other) ||
+        (v?.alive && !v.embarked && (u.attackTarget===v.id || v.attackTarget===u.id)))active.add(u.id);
+    };
+    for(const actor of view.units)if(actor.hp && actor.contact?.hp)mark(actor,actor.contact);
+    for(const event of view.effects)if(event.type==='hit' && world.warClock-event.time<=1){
+      mark(event.unit,event.source);mark(event.source,event.unit);
+    }
+    return active;
+  }
+
+  function expeditionEnded(world,boat){
+    return root.ShanheKingdoms.armyVoyageEnded(world,boat);
+  }
+
+  function landingParty(world,boat){
+    if(boat.mode!=='army'||boat.stage!=='sailing'||boat.armyReturning||
+       !validTile(boat.landing?.p)||boat.targetRealm==null||expeditionEnded(world,boat))return 0;
+    return (boat.passengers??boat.people??[]).reduce((n,id)=>{
+      const unit=S.personAt(world,id);
+      return n+(unit?.alive&&unit.embarked===boat.id?1:0);
+    },0);
+  }
+
+  function hotspots(world){
+    const cached=clashCache.get(world);
+    if(cached?.tick===world.tick && cached.zones===world.zoneRevision && cached.events===world.eventSequence)return cached.points;
+    const conflict=root.ShanheWorldConflict;
+    const pending=new Map();
+    const add=(p,kind,details={})=>{
+      if(validTile(p)&&kind>(pending.get(p)?.kind??0))pending.set(p,{p,kind,...details});
+    };
+    for(const camp of world.camps)if(camp.capture>0 || conflict.underSiege(world,camp.id))add(camp.p,3);
+    for(const raid of world.raids)for(const person of raid.people)if(person.hp>0)add(person.p,2);
+    for(const boat of world.boats){
+      const crew=landingParty(world,boat);
+      if(crew)add(boat.p,2,{boatId:boat.id,campId:boat.camp,crew});
+    }
+    const contact=hotspotActors(world,conflict);
+    for(const unit of world.units)if(unit.alive && (contact.has(unit.id) || unit.fightSwing?.tick===world.tick ||
+      unit.fightAction?.strikeAt>=world.tick))add(unit.p,1);
+    for(const fight of world.quarrels){
+      for(const id of fight.people){
+        const unit=S.personAt(world,id);
+        if(unit?.alive)add(unit.p,1);
+      }
+    }
+
+    const points=[];
+    const radius=6;
+    for(const [p,entry] of pending){
+      pending.delete(p);
+      const cluster=[entry];
+      let sx=0,sy=0;
+      for(let i=0;i<cluster.length;i++){
+        const cx=S.xOf(cluster[i].p),cy=S.yOf(cluster[i].p);
+        sx+=cx;sy+=cy;
+        for(let y=Math.max(0,cy-radius);y<=Math.min(S.HEIGHT-1,cy+radius);y++){
+          for(let x=Math.max(0,cx-radius);x<=Math.min(S.WIDTH-1,cx+radius);x++){
+            if((x-cx)**2+(y-cy)**2>radius**2)continue;
+            const neighbor=S.index(x,y), next=pending.get(neighbor);
+            if(!next)continue;
+            pending.delete(neighbor);
+            cluster.push(next);
+          }
+        }
+      }
+      const mx=sx/cluster.length,my=sy/cluster.length;
+      const distance=tile=>(S.xOf(tile)-mx)**2+(S.yOf(tile)-my)**2;
+      cluster.sort((a,b)=>b.kind-a.kind || distance(a.p)-distance(b.p) || byPosition(a,b));
+      points.push(cluster[0]);
+    }
+    points.sort(byPosition);
+    clashCache.set(world,{tick:world.tick,zones:world.zoneRevision,events:world.eventSequence,points});
+    return points;
+  }
+
+  // View-only history. A new world, a skipped tick, or a new attacker has no prior estimate.
+  function sampleSieges(world,now=performance.now()){
+    const last=siegeProgress.get(world);
+    if(last?.tick===world.tick)return;
+    const prior=last?.tick===world.tick-1?last.byCamp:null;
+    const byCamp=new Map(), resolved=new Map(), transfers=new Map(), K=root.ShanheKingdoms;
+    for(const city of world.camps){
+      if(!city.formed || !Number.isFinite(city.capture))continue;
+      const before=prior?.get(city.id);
+      if(city.capture===0 && !city.captureLocked && city.captureBy==null){
+        const transfer=prior && last.transfers.get(city.id);
+        if(before?.progress>0 && before.owner!==city.tribe && before.attacker===city.tribe &&
+          world.events.some(e=>e.type==='占领'&&e.tick===world.tick&&e.at===city.p)){
+          transfers.set(city.id,{owner:city.tribe,winner:K.name(world,city.tribe),loser:before.ownerName,until:now+3200});
+        }else if(transfer?.owner===city.tribe && now<transfer.until)transfers.set(city.id,transfer);
+        const former=prior && last.resolved.get(city.id);
+        if(before?.owner===city.tribe && before.progress>0 && before.peak>=5 && K.enemies(world,before.attacker,before.owner)){
+          resolved.set(city.id,{owner:before.owner,attacker:before.attacker,until:now+2400});
+        }else if(former?.owner===city.tribe && now<former.until && K.enemies(world,former.attacker,former.owner)){
+          resolved.set(city.id,former);
+        }
+      }
+      if(!K.enemies(world,city.captureBy,city.tribe))continue;
+      const same=before && before.attacker===city.captureBy && before.owner===city.tribe;
+      const delta=same?city.capture-before.progress:0;
+      byCamp.set(city.id,{attacker:city.captureBy,owner:city.tribe,ownerName:K.name(world,city.tribe),progress:city.capture,
+        peak:Math.max(city.capture,same?before.peak:0),trend:delta>.08?1:delta<-.08?-1:0});
+    }
+    siegeProgress.set(world,{tick:world.tick,byCamp,resolved,transfers});
+  }
+  function siegeTrend(world,city){
+    const sample=siegeProgress.get(world), s=sample?.byCamp.get(city.id);
+    return sample?.tick===world.tick && s && s.progress===city.capture &&
+      s.attacker===city.captureBy && s.owner===city.tribe &&
+      root.ShanheKingdoms.enemies(world,s.attacker,s.owner)?s.trend:0;
+  }
+
+  function siegeTransfer(world,city,now){
+    const row=siegeProgress.get(world)?.transfers.get(city.id);
+    return row && now<row.until && city.formed && city.capture===0 && !city.captureLocked &&
+      city.captureBy==null && city.tribe===row.owner?row:null;
+  }
+
+  function siegeResolved(world,city,now){
+    const row=siegeProgress.get(world)?.resolved.get(city.id);
+    return !!(row && now<row.until && city.formed && city.capture===0 && !city.captureLocked &&
+      city.captureBy==null && city.tribe===row.owner && root.ShanheKingdoms.enemies(world,row.attacker,row.owner));
+  }
+
+  function mapMarkers(world){
+    const towns=world.camps.filter(camp=>camp.formed && validTile(camp.p)).map(camp=>({
+      p:camp.p,tribe:camp.tribe,capital:world.tribes[camp.tribe]?.seat===camp.id
+    }));
+    const favorites=world.units.filter(unit=>unit.alive && unit.favorite && validTile(unit.p));
+    return {towns,favorites,hotspots:hotspots(world)};
+  }
+
+  function personChronicle(world,unit){
+    const events=new Map();
+    for(const list of [world.history,world.events]){
+      for(const event of list){
+        if(event.unit!==unit.id || !milestones.has(event.type))continue;
+        events.set(event.sequence ?? [event.tick,event.type,event.message].join('|'),event);
+      }
+    }
+    const entries=[...events.values()];
+    if(!entries.some(event=>event.type==='出生' || event.type==='投放') && Number.isFinite(unit.joinDay)){
+      const born=Boolean(unit.parents?.length);
+      entries.push({tick:unit.joinDay*S.DAY,type:born?'出生':'入世',message:unit.card.name+(born?'出生。':'来到山河。')});
+    }
+    if(!unit.alive && Number.isFinite(unit.diedDay) && !entries.some(event=>['逝世','阵亡'].includes(event.type))){
+      entries.push({tick:unit.diedDay*S.DAY,type:'逝世',message:unit.card.name+'辞世，享年 '+S.ageOf(world,unit)+' 岁。'});
+    }
+    return entries.sort((a,b)=>a.tick-b.tick || (a.sequence ?? 0)-(b.sequence ?? 0));
+  }
+
+  function relatives(world,unit){
+    const isBirth=event=>event.unit===unit.id && event.type==='出生';
+    const birth=world.history.find(isBirth) ?? world.events.find(isBirth);
+    const parentNames=birth?.message.match(/，父母是(.+?)和(.+?)。/)?.slice(1) ?? [];
+    const parents=(unit.parents ?? []).map((id,i)=>({person:S.personAt(world,id),name:parentNames[i] ?? '姓名失载'}));
+    const children=world.units.filter(person=>person.parents?.includes(unit.id));
+    const clan=world.clans[unit.clan];
+    const leaders=new Set(world.camps.map(camp=>camp.leader));
+    const members=clan?world.units.filter(person=>person.id!==unit.id && person.clan===clan.id &&
+      (person.id===clan.founderId || leaders.has(person.id) || person.legend || person.titles?.length)) : [];
+    members.sort((a,b)=>Number(b.id===clan.founderId)-Number(a.id===clan.founderId) ||
+      Number(b.alive)-Number(a.alive) || Number(leaders.has(b.id))-Number(leaders.has(a.id)) || b.level-a.level || a.id-b.id);
+    return {parents,children,clan,members:members.slice(0,8)};
+  }
+
+  function eventDestination(world,event){
+    const person=S.personAt(world,event.unit);
+    if(person?.alive)return {kind:'unit',id:person.id,p:person.p};
+    const at=validTile(event.at)?event.at:null;
+    const camp=at==null?null:world.camps.find(camp=>camp.p===at || camp.buildings.some(building=>building.p===at));
+    if(camp)return {kind:'camp',id:camp.id,p:at};
+    if(person)return {kind:'unit',id:person.id,p:at ?? person.p};
+    return at==null?null:{p:at};
+  }
+
+  const newsPriority=new Map([
+    ['灭国',5],['占领',5],['独立',5],['弑君',5],['建国',4],['阵亡',4],
+    ['继位',4],['登基',4],['迫退',3],['开战',3],['停战',3],['逝世',3],['黄金果',3],
+    ['出生',2],['任职',2],['名器',2],['定居',2],['氏族',2]
+  ]);
+
+  function newsBatch(world, since){
+    const bySequence=new Map();
+    for(const events of [world.events,world.history]){
+      for(const event of events){
+        if(event.sequence>since)bySequence.set(event.sequence,event);
+        else if(Number.isFinite(event.sequence))break;
+      }
+    }
+    const fresh=[...bySequence.values()].sort((a,b)=>b.sequence-a.sequence);
+    const rewards=fresh.filter(e=>e.type==='里程碑奖励');
+    const rewarded=new Set(rewards.filter(e=>e.unit!=null).map(e=>e.unit));
+    let story=null, priority=0;
+    for(const e of fresh){
+      if(e.type==='里程碑奖励')continue;
+      // A named birth may live only in recent events, not the permanent chronicle.
+      const rewardedBirth=e.type==='出生' && rewarded.has(e.unit);
+      if(!e.kingdom && !e.favorite && !rewardedBirth &&
+         !(e.type==='野狼' && validTile(e.at)) && !['阵亡','逝世','黄金果','任职'].includes(e.type))continue;
+      const rank=newsPriority.get(e.type)??1;
+      if(rank>priority){story=e;priority=rank;}
+    }
+    // A last-city defeat and its takeover are one headline, but two history entries.
+    if(story?.type==='灭国' && story.warRecordId && validTile(story.at)){
+      const takeover=bySequence.get(story.sequence-1);
+      if(takeover?.type==='占领' && takeover.warRecordId===story.warRecordId &&
+        takeover.tick===story.tick && takeover.at===story.at){
+        story={...story,message:takeover.message+' '+story.message};
+      }
+    }
+    return {story,rewards,hasHorn:fresh.some(e=>['建国','开战','占领','灭国'].includes(e.type))};
+  }
+
+  function newsDestinations(world,event){
+    const person=event?.unit!=null?S.personAt(world,event.unit):null;
+    return {
+      site:validTile(event?.at)?event.at:null,
+      raid:event?.type==='威胁'?root.ShanheWorldConflict.raidWarningTile(world,event):null,
+      person:person?{id:person.id,alive:person.alive,p:person.p}:null
+    };
+  }
+
+  const warRecordTypes=new Set(['开战','占领','停战','灭国','迫退','接旗']);
+  const unlinkedWarTypes=new Set(['开战','占领','停战','灭国','迫退']);
+  const validRecord=e=>e && warRecordTypes.has(e.type) && Number.isSafeInteger(e.sequence)
+    && Number.isFinite(e.tick) && typeof e.message==='string';
+  function warArchives(world){
+    const working=new Map();
+    for(const pair of Object.values(world.relations??{})){
+      if(!Number.isFinite(pair?.warSince)||!Array.isArray(pair.tribes)||pair.tribes.length!==2)continue;
+      const ids=pair.tribes.slice().sort((a,b)=>a-b);
+      working.set(pair.warRecordId??('old:'+ids.join(':')+':'+pair.warSince),pair);
+    }
+    const books=[];
+    if(Array.isArray(world.warArchive))for(const b of world.warArchive){
+      if(!b || typeof b.id!=='string' || !Array.isArray(b.sides) || b.sides.length!==2 ||
+         !b.sides.every(s=>s&&Number.isSafeInteger(s.id)&&typeof s.name==='string') || !Array.isArray(b.rows))continue;
+      const rows=b.rows.filter(validRecord);
+      if(!rows.length)continue;
+      books.push({...b,rows,active:working.has(b.id) && !b.ending});
+      working.delete(b.id);
+    }
+    for(const [id,pair] of working){
+      books.push({id,sides:pair.tribes.map(id=>({id,name:world.tribes[id]?.name??('王国 '+id)})),
+        rows:[],opening:false,captures:0,active:true,last:0});
+    }
+    const legacy=(world.history??[]).filter(e=>unlinkedWarTypes.has(e.type)&&validRecord(e)&&!Object.hasOwn(e,'warRecordId')).slice(0,24);
+    return {books:books.sort((a,b)=>Number(b.active)-Number(a.active)||(b.last??0)-(a.last??0)),legacy};
+  }
+
+  // A state and its city are separate identities after cultural naming.
+  function warCampLabel(world,camp){
+    const realm=root.ShanheKingdoms.name(world,camp.tribe);
+    return realm===camp.name?camp.name+'国':realm+'国 · '+camp.name;
+  }
+  function warFront(world,book){
+    if(!book?.active)return null;
+    const [a,b]=book.sides.map(side=>side.id);
+    const K=root.ShanheKingdoms;
+    if(!K.enemies(world,a,b))return null;
+    const matches=(first,second)=>(first===a&&second===b)||(first===b&&second===a);
+    const city=world.camps.filter(c=>c.formed && validTile(c.p) && c.capture>0 && matches(c.tribe,c.captureBy))
+      .sort((x,y)=>y.capture-x.capture || byPosition(x,y))[0];
+    if(city)return {p:city.p,kind:3,label:'看'+warCampLabel(world,city)+'围城'};
+    for(const camp of world.camps){
+      if(!camp.formed || !validTile(camp.p) || camp.capture>0 || (camp.tribe!==a&&camp.tribe!==b))continue;
+      const attackers=root.ShanheWorldConflict.siegeAttackers(world,camp);
+      if(attackers.some(id=>matches(id,camp.tribe)))return {p:camp.p,kind:3,
+        label:'看'+warCampLabel(world,camp)+(attackers.length>1?'多方围城':'围城')};
+    }
+    for(const boat of world.boats){
+      const camp=world.camps.find(c=>c.formed&&c.id===boat.camp);
+      if(!camp || !matches(camp.tribe,boat.targetRealm) || !validTile(boat.p))continue;
+      const crew=landingParty(world,boat);
+      if(crew)return {p:boat.p,kind:2,boatId:boat.id,campId:camp.id,crew,label:'看'+warCampLabel(world,camp)+'出征军船'};
+    }
+    return null;
+  }
+
+  function archiveEvent(world, sequence){
+    const {books,legacy}=warArchives(world);
+    return books.flatMap(b=>b.rows).find(e=>e.sequence===sequence)??legacy.find(e=>e.sequence===sequence);
+  }
+
+  function relicTraces(world,item){
+    const events=[...world.history,...world.events].filter(event=>event.type==='名器' &&
+      event.message.includes('「'+item.name+'」'));
+    return (item.owners ?? []).map(owner=>({owner,person:S.personAt(world,owner.unit),
+      event:events.find(event=>event.unit===owner.unit && event.tick===owner.tick)}));
+  }
+
+
+  function royalBooks(world){
+    const K=root.ShanheKingdoms, rows=new Map();
+    for(const [key,book] of Object.entries(world.royalArchive??{})){
+      const id=Number(key);
+      if(!Number.isSafeInteger(id)||!book?.rows?.length)continue;
+      rows.set(id,{id,name:book.name,rows:book.rows,omitted:book.omitted,active:!!world.tribes[id],current:null});
+    }
+    for(const [key,realm] of Object.entries(world.tribes)){
+      const id=Number(key),seat=S.reportCamp(world,realm.seat);
+      if(!seat?.formed||seat.tribe!==id)continue;
+      const old=rows.get(id);
+      rows.set(id,{id,name:K.name(world,id),rows:old?.rows??[],omitted:old?.omitted??0,active:true,current:S.leaderOf(world,seat)});
+    }
+    return [...rows.values()].sort((a,b)=>Number(b.active)-Number(a.active)||
+      (b.rows.at(-1)?.tick??-1)-(a.rows.at(-1)?.tick??-1)||a.id-b.id);
+  }
+  function royalPersonArchive(world,realm,id){
+    const book=royalBooks(world).find(row=>row.id===realm);
+    if(!book)return null;
+    const terms=book.rows.filter(row=>row.from?.id===id||row.to?.id===id);
+    const person=terms.flatMap(row=>[row.to,row.from]).reverse().find(p=>p?.id===id);
+    return person?{book,person,terms}:null;
+  }
+
+  root.ShanheObservation={mapMarkers,hotspots,landingParty,expeditionEnded,sampleSieges,siegeTrend,siegeResolved,siegeTransfer,personChronicle,relatives,eventDestination,newsBatch,newsDestinations,warArchives,warFront,warCampLabel,archiveEvent,relicTraces,relicEvent,royalBooks,royalPersonArchive};
+})(globalThis);
