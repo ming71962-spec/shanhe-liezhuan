@@ -1,0 +1,88 @@
+{
+  "base": {
+    "ok": true,
+    "tick": 18,
+    "version": 13,
+    "restoreTick": 18,
+    "finite": true,
+    "hash": 2261317925,
+    "restoredHash": 1438737789,
+    "info": [
+      {
+        "p": 4011,
+        "stock": 50,
+        "capacity": 50,
+        "kind": 3
+      },
+      {
+        "p": 3854,
+        "stock": 36,
+        "capacity": 36,
+        "kind": 4
+      },
+      {
+        "p": 7229,
+        "stock": 20,
+        "capacity": 20,
+        "kind": 5
+      }
+    ],
+    "stone-full": "ef54ae7d990c74a956f1034478dc1f4ed425129f4d4b62fa01780fba57778af4",
+    "natural": "0896113002ef1104e348d07bfa38ed3a8c8fe1f58866c7dab5f40d2fc36d7fd1",
+    "stone-low": "472ef6fa877d60f8068985ad6c550bb9f6fd573f7f0b2b910b78ed4b743a0e21",
+    "stone-empty": "467eed2f61d4ca71925f08688c4015bdc80291c751f72e1d9c04a622453ead8d",
+    "stone-back": "ef54ae7d990c74a956f1034478dc1f4ed425129f4d4b62fa01780fba57778af4",
+    "iron-full": "2d44b02ede4d7fd1e0a08e86e7b759c7ad90fddd89d56c0e529fbd31974a36b0",
+    "iron-low": "031eb42ceb79ebb36cc1f54785d45f8d32b3c4c905b42b22aa01e0f197f7924e",
+    "iron-empty": "229bd66f586e405d2f24ad36a5d5e460a0e2f9982bc23bee084ab237bc3f5f79",
+    "iron-back": "2d44b02ede4d7fd1e0a08e86e7b759c7ad90fddd89d56c0e529fbd31974a36b0",
+    "gold-full": "26af200d64d98a0df2969f2adb0989d19cba59d15cb04a4f82bc022bd4103668",
+    "gold-low": "daa86df1acfdf1fccbb332b935bd034dca1391b9ac09def4de3de27f68a566c7",
+    "gold-empty": "f912c768f2cba65b0c6b3aabbe4f44f4dd30618e115f0d9f6f24b35fd4b2a924",
+    "gold-back": "26af200d64d98a0df2969f2adb0989d19cba59d15cb04a4f82bc022bd4103668",
+    "iron-hidden": "414b0ffb6bf7ed40a9050f83a38380307664a5b839167d37711a4bf93babe770"
+  },
+  "new": {
+    "ok": true,
+    "tick": 18,
+    "version": 13,
+    "restoreTick": 18,
+    "finite": true,
+    "hash": 2261317925,
+    "restoredHash": 1438737789,
+    "info": [
+      {
+        "p": 4011,
+        "stock": 50,
+        "capacity": 50,
+        "kind": 3
+      },
+      {
+        "p": 3854,
+        "stock": 36,
+        "capacity": 36,
+        "kind": 4
+      },
+      {
+        "p": 7229,
+        "stock": 20,
+        "capacity": 20,
+        "kind": 5
+      }
+    ],
+    "stone-full": "9ef1c724251d163a11e1b24e36f85fc8bf2a75072a70e041ffc87490bc3f50e6",
+    "natural": "4cd1ddca5a4d0642d3a440aa460b169a4fd9e034dc50605a08dc9d82cae471ad",
+    "stone-low": "7bfc9d34a1f4de7e2ad5070ed027dd60d86f6d0633b041e2f372cc4b2532c9c6",
+    "stone-empty": "b3f54d49cca53d337489c7084a5b457d06fb8a2ee1b419b70d5b21c34060be0f",
+    "stone-back": "9ef1c724251d163a11e1b24e36f85fc8bf2a75072a70e041ffc87490bc3f50e6",
+    "iron-full": "21731b742790b670be0f902b8aab2846ca04bec63301a2e6c70718fcfddf1620",
+    "iron-low": "44d29280af6964c797059e85091e312abb593e7fc83ec2438e972647d007094d",
+    "iron-empty": "a3145a9b7d8ef3b33d2bbc96ce52d5c83227319208ee652722f3916aa564b77e",
+    "iron-back": "21731b742790b670be0f902b8aab2846ca04bec63301a2e6c70718fcfddf1620",
+    "gold-full": "ab2dec6507390cf0bf88f03e26c772235874cdf9bd8c6bdf96d6907d31db6a48",
+    "gold-low": "c45f735c789f29a2d45f2fd5903a9ae455d6407907dd6f5630e887b3d466717a",
+    "gold-empty": "dc25dd9bf6a1d7b3faa56f6adf01e90f15ac39176d69ea75d9a6580bc294f92b",
+    "gold-back": "ab2dec6507390cf0bf88f03e26c772235874cdf9bd8c6bdf96d6907d31db6a48",
+    "iron-hidden": "b0f5cd737e0606ebc8314f0e32222f1c444a2c1a0b49f6f648a0a771ef949b99"
+  }
+}
