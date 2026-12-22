@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "impl": false,
+  "natural": "78483:2247622240",
+  "cards": 2176,
+  "castEvents": 0,
+  "ready": 0,
+  "until": 0,
+  "guarded": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 7.287449392712551
+  },
+  "second": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 7.287449392712551
+  },
+  "version": 13,
+  "roundtrip": true,
+  "mapPixels": 3851,
+  "chip": "护旗援护未接入"
+}

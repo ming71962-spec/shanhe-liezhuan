@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "impl": true,
+  "advanced": false,
+  "states": null,
+  "snapshotHash": "84666:4044200430",
+  "natural": "78483:2247622240",
+  "cards": 2176,
+  "castEvents": 1,
+  "ready": 10.416666666666666,
+  "until": 5.416666666666666,
+  "guarded": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 4.008097165991903
+  },
+  "second": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 4.008097165991903
+  },
+  "dead": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 7.287449392712551
+  },
+  "retreat": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 7.287449392712551
+  },
+  "far": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 7.287449392712551
+  },
+  "water": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 7.287449392712551
+  },
+  "stun": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 7.287449392712551
+  },
+  "expired": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 7.287449392712551
+  },
+  "hostile": {
+    "outcome": "hit",
+    "damage": 17,
+    "knock": 7.287449392712551
+  },
+  "version": 13,
+  "roundtrip": true,
+  "mapPixels": 3851,
+  "chip": "护旗援护冷却中"
+}
