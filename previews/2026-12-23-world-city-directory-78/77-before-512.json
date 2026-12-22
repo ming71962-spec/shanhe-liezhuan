@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "impl": false,
+  "natural": "78483:2247622240",
+  "normal": null,
+  "rawHash": "79870:2399979649",
+  "readbackHash": "79870:2399979649",
+  "roof": {
+    "x": 52.5,
+    "y": 38.25
+  },
+  "roofResult": {
+    "kind": null,
+    "id": null,
+    "text": ""
+  },
+  "fieldResult": {
+    "kind": "camp",
+    "id": 1,
+    "text": "罗斯国\n\n首都 · 卡林原 · 部落 1 级\n\n命名传统 · 东欧风\n\n国王 · 安娜·阿赫玛托娃王位传承 所属城池\n居民\n9\n床位\n9\n军团\n2 / 2\n领地 Zone\n2\n忠诚度\n不适用\n管辖上限\n5\n粮／木\n53 / 0\n石／铁\n0 / 0\n\n首都不参与分城忠诚度与独立判定。\n\n军团将领\n邵野\n\n奇袭绕后 · 巡逻\n\n口粮库存\n浆果\n46\n小麦\n7\n面包\n0\n鲜肉\n0\n鲜鱼\n0\n建筑\n\n篝火 ×1 · 风车 1 级 ×2 · 麦田 ×3 · 民居 1 级 ×2 · 沿海码头 ×2 · 民居 2 级 ×1 · 哨塔 1 级 ×1\n\n建造 兵营\n\n等待材料 · 0% · 在场 0 人\n\n尚缺 木材 12 · 石料 5\n\n看施工地点\n外交\n\n罗斯／诺维尔 · 谋划宣战 · 剩 13 日"
+  },
+  "projectResult": {
+    "kind": null,
+    "id": null,
+    "text": ""
+  },
+  "towerResult": {
+    "kind": null,
+    "id": null,
+    "text": ""
+  },
+  "ruinResult": {
+    "kind": null,
+    "id": null,
+    "text": ""
+  },
+  "low": {
+    "kind": "camp",
+    "id": 1,
+    "text": "罗斯国\n\n首都 · 卡林原 · 部落 1 级\n\n命名传统 · 东欧风\n\n国王 · 安娜·阿赫玛托娃王位传承 所属城池\n居民\n9\n床位\n9\n军团\n2 / 2\n领地 Zone\n2\n忠诚度\n不适用\n管辖上限\n5\n粮／木\n53 / 0\n石／铁\n0 / 0\n\n首都不参与分城忠诚度与独立判定。\n\n军团将领\n邵野\n\n奇袭绕后 · 巡逻\n\n口粮库存\n浆果\n46\n小麦\n7\n面包\n0\n鲜肉\n0\n鲜鱼\n0\n建筑\n\n篝火 ×1 · 风车 1 级 ×2 · 麦田 ×3 · 民居 1 级 ×2 · 沿海码头 ×2 · 民居 2 级 ×1\n\n建造 兵营\n\n等待材料 · 0% · 在场 0 人\n\n尚缺 木材 12 · 石料 5\n\n看施工地点\n外交\n\n罗斯／诺维尔 · 谋划宣战 · 剩 13 日"
+  },
+  "dockResult": {
+    "kind": null,
+    "id": null,
+    "text": ""
+  },
+  "cards": 2176,
+  "version": 13,
+  "roundtrip": true,
+  "mapPixels": 4352,
+  "browserErrors": []
+}
