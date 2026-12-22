@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "isNew": false,
+  "actions": {
+    "initialGearTop": 885.989990234375,
+    "panelBottom": 689.8980712890625,
+    "detailVisible": false,
+    "mapPixels": 3851
+  },
+  "naturalHash": "78483:2247622240",
+  "rawHash": "80094:3678995991",
+  "normalizedHash": "80094:837220015",
+  "cards": 2176,
+  "tick": 13,
+  "version": 13
+}

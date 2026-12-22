@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "isNew": true,
+  "newAtlas": true,
+  "actions": {
+    "traits": 15,
+    "skills": 14,
+    "gear": 5,
+    "empty": true,
+    "iconWidth": 32,
+    "minButton": 45.4638671875,
+    "gearVisible": true,
+    "horizontalOverflow": false,
+    "mapPixels": 8107
+  },
+  "naturalHash": "78483:2247622240",
+  "rawHash": "80094:3678995991",
+  "normalizedHash": "80094:837220015",
+  "cards": 2176,
+  "tick": 13,
+  "version": 13
+}

@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "isNew": true,
+  "actions": {
+    "initialGearTop": 899.3798217773438,
+    "panelBottom": 689.8980712890625,
+    "navWidths": [
+      81.07781982421875,
+      81.07781219482422,
+      81.07778930664062,
+      81.07781982421875,
+      81.07781982421875
+    ],
+    "navHeight": 45.30999755859375,
+    "gearVisible": true,
+    "detailVisible": true,
+    "restored": true,
+    "scrollDifference": 0,
+    "afterTick": "true",
+    "lifeVisible": true,
+    "battleVisible": true,
+    "stickyName": "唐长乐",
+    "horizontalOverflow": false,
+    "mapPixels": 3851
+  },
+  "naturalHash": "78483:2247622240",
+  "rawHash": "80094:3678995991",
+  "normalizedHash": "80094:837220015",
+  "cards": 2176,
+  "tick": 13,
+  "version": 13
+}
