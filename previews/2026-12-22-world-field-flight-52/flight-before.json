@@ -1,0 +1,198 @@
+{
+  "ok": true,
+  "naturalHash": "78483:2247622240",
+  "naturalTick": 12,
+  "fleeing": {
+    "task": "flee",
+    "position": 6455,
+    "actor": false,
+    "enemy": true,
+    "enemyMove": true,
+    "assault": true,
+    "contact": null,
+    "otherTask": "rest",
+    "otherActor": false,
+    "siege": false,
+    "description": "惊慌避敌",
+    "hp": 100,
+    "stride": [
+      {
+        "p": 6455,
+        "budget": 0.984,
+        "cursor": 0
+      },
+      {
+        "p": 6456,
+        "budget": 0.968,
+        "cursor": 1
+      },
+      {
+        "p": 6457,
+        "budget": 0.952,
+        "cursor": 2
+      }
+    ],
+    "trail": {
+      "tiles": [
+        6456,
+        6457
+      ],
+      "start": 0.968,
+      "end": 0.952
+    },
+    "afterPosition": 6457,
+    "distanceBefore": 2,
+    "distanceAfter": 4,
+    "restoredTask": "flee",
+    "version": 13
+  },
+  "defense": {
+    "task": "gather",
+    "position": 6454,
+    "actor": true,
+    "enemy": true,
+    "enemyMove": true,
+    "assault": true,
+    "contact": 1,
+    "otherTask": "rest",
+    "otherActor": false,
+    "siege": false,
+    "description": "正在交战",
+    "hp": 100,
+    "stride": [],
+    "afterPosition": 6454,
+    "distanceBefore": 1,
+    "distanceAfter": 1,
+    "restoredTask": "gather",
+    "version": 13
+  },
+  "weak": {
+    "task": "flee",
+    "position": 6455,
+    "actor": false,
+    "enemy": true,
+    "enemyMove": true,
+    "assault": true,
+    "contact": null,
+    "otherTask": "rest",
+    "otherActor": false,
+    "siege": false,
+    "description": "惊慌避敌",
+    "hp": 20,
+    "stride": [
+      {
+        "p": 6455,
+        "budget": 0.82656,
+        "cursor": 0
+      },
+      {
+        "p": 6456,
+        "budget": 0.6531199999999999,
+        "cursor": 1
+      },
+      {
+        "p": 6457,
+        "budget": 0.4796799999999999,
+        "cursor": 2
+      }
+    ],
+    "trail": {
+      "tiles": [
+        6456,
+        6457
+      ],
+      "start": 0.6531199999999999,
+      "end": 0.4796799999999999
+    },
+    "afterPosition": 6457,
+    "distanceBefore": 2,
+    "distanceAfter": 4,
+    "restoredTask": "flee",
+    "version": 13
+  },
+  "barrier": {
+    "task": "gather",
+    "position": 6455,
+    "actor": false,
+    "enemy": true,
+    "enemyMove": true,
+    "assault": false,
+    "contact": null,
+    "otherTask": "rest",
+    "otherActor": false,
+    "siege": false,
+    "description": "采伐木材",
+    "hp": 100,
+    "stride": [],
+    "afterPosition": 6455,
+    "distanceBefore": 4,
+    "distanceAfter": 4,
+    "restoredTask": "gather",
+    "version": 13
+  },
+  "peace": {
+    "task": "gather",
+    "position": 6455,
+    "actor": false,
+    "enemy": true,
+    "enemyMove": true,
+    "assault": false,
+    "contact": null,
+    "otherTask": "rest",
+    "otherActor": false,
+    "siege": false,
+    "description": "采伐木材",
+    "hp": 100,
+    "stride": [],
+    "afterPosition": 6455,
+    "distanceBefore": 4,
+    "distanceAfter": 4,
+    "restoredTask": "gather",
+    "version": 13
+  },
+  "stale": {
+    "task": "flee",
+    "position": 6455,
+    "actor": false,
+    "enemy": true,
+    "enemyMove": true,
+    "assault": true,
+    "contact": null,
+    "otherTask": "rest",
+    "otherActor": false,
+    "siege": false,
+    "description": "惊慌避敌",
+    "hp": 100,
+    "stride": [
+      {
+        "p": 6455,
+        "budget": 0.984,
+        "cursor": 0
+      },
+      {
+        "p": 6456,
+        "budget": 0.968,
+        "cursor": 1
+      },
+      {
+        "p": 6457,
+        "budget": 0.952,
+        "cursor": 2
+      }
+    ],
+    "trail": {
+      "tiles": [
+        6456,
+        6457
+      ],
+      "start": 0.968,
+      "end": 0.952
+    },
+    "afterPosition": 6457,
+    "distanceBefore": 2,
+    "distanceAfter": 4,
+    "restoredTask": "flee",
+    "version": 13
+  },
+  "cards": 2176
+}
