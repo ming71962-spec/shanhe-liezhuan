@@ -1,0 +1,107 @@
+{
+  "ok": true,
+  "impl": true,
+  "natural": "78483:2247622240",
+  "snapshotHash": "79644:252968188",
+  "ordinaryTask": "build",
+  "priority": {
+    "type": "repair",
+    "target": 6292,
+    "reason": "优先抢修受损城防"
+  },
+  "ordinary": {
+    "hp": 5,
+    "wood": 0.4000000000000057,
+    "stone": 0.20000000000000284,
+    "ready": 0,
+    "task": "repair"
+  },
+  "special": {
+    "hp": 7.5,
+    "wood": 0.5999999999999943,
+    "stone": 0.29999999999999716,
+    "ready": 20,
+    "emote": "repairBurst",
+    "task": "repair"
+  },
+  "cooldown": {
+    "hp": 5,
+    "wood": 0.4000000000000057,
+    "stone": 0.20000000000000284,
+    "ready": 20,
+    "emote": "repairBurst",
+    "task": "repair"
+  },
+  "cases": {
+    "scarce": {
+      "hp": 5,
+      "wood": 0.4,
+      "stone": 0.2,
+      "ready": 0,
+      "task": "repair"
+    },
+    "empty": {
+      "hp": 0,
+      "wood": 0,
+      "stone": 0,
+      "ready": 0,
+      "task": "wander"
+    },
+    "healthy": {
+      "hp": 5,
+      "wood": 0.4000000000000057,
+      "stone": 0.20000000000000284,
+      "ready": 0,
+      "task": "repair"
+    },
+    "hungry": {
+      "hp": 5,
+      "wood": 0.4000000000000057,
+      "stone": 0.20000000000000284,
+      "ready": 0,
+      "task": "repair"
+    },
+    "crisis": {
+      "hp": 5,
+      "wood": 0.4000000000000057,
+      "stone": 0.20000000000000284,
+      "ready": 0,
+      "task": "repair"
+    },
+    "low": {
+      "hp": 5,
+      "wood": 0.4000000000000057,
+      "stone": 0.20000000000000284,
+      "ready": 0,
+      "task": "repair"
+    },
+    "offsite": {
+      "hp": 0,
+      "wood": 0,
+      "stone": 0,
+      "ready": 0,
+      "task": "repair"
+    }
+  },
+  "exact": {
+    "hp": 7.5,
+    "wood": 0.6,
+    "stone": 0.3,
+    "ready": 20,
+    "emote": "repairBurst",
+    "task": "repair"
+  },
+  "final": {
+    "hp": 7.5,
+    "wood": 0.5999999999999943,
+    "stone": 0.29999999999999716,
+    "ready": 20,
+    "emote": "repairBurst",
+    "task": "repair"
+  },
+  "version": 13,
+  "cards": 2176,
+  "roundtrip": true,
+  "mapPixels": 8107,
+  "chip": "城防抢修冷却 8 tick"
+}

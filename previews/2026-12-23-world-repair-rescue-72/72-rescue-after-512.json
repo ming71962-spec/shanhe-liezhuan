@@ -1,0 +1,139 @@
+{
+  "ok": true,
+  "impl": true,
+  "natural": "78483:2247622240",
+  "snapshotHash": "79969:1163758223",
+  "normal": {
+    "primary": 0,
+    "second": 1,
+    "third": 0,
+    "far": 0,
+    "changes": 1,
+    "ready": 0,
+    "splash": null
+  },
+  "special": {
+    "primary": 0,
+    "second": 0,
+    "third": 0,
+    "far": 0,
+    "changes": 2,
+    "ready": 24,
+    "splash": 6612
+  },
+  "bounded": {
+    "primary": 0,
+    "second": 0,
+    "third": 1,
+    "far": 0,
+    "changes": 2,
+    "ready": 24,
+    "splash": 6612
+  },
+  "cases": {
+    "noWell": {
+      "primary": 0,
+      "second": 1,
+      "third": 0,
+      "far": 0,
+      "changes": 1,
+      "ready": 0,
+      "splash": null
+    },
+    "ruin": {
+      "primary": 0,
+      "second": 1,
+      "third": 0,
+      "far": 0,
+      "changes": 1,
+      "ready": 0,
+      "splash": null
+    },
+    "burningWell": {
+      "primary": 0,
+      "second": 1,
+      "third": 0,
+      "far": 0,
+      "changes": 1,
+      "ready": 0,
+      "splash": null
+    },
+    "rock": {
+      "primary": 0,
+      "second": 1,
+      "third": 0,
+      "far": 0,
+      "changes": 1,
+      "ready": 0,
+      "splash": null
+    },
+    "foreign": {
+      "primary": 0,
+      "second": 1,
+      "third": 0,
+      "far": 0,
+      "changes": 1,
+      "ready": 0,
+      "splash": null
+    },
+    "cooling": {
+      "primary": 0,
+      "second": 1,
+      "third": 0,
+      "far": 0,
+      "changes": 1,
+      "ready": 18,
+      "splash": null
+    },
+    "noSecond": {
+      "primary": 0,
+      "second": 0,
+      "third": 0,
+      "far": 0,
+      "changes": 1,
+      "ready": 0,
+      "splash": null
+    },
+    "noPrimary": {
+      "primary": 0,
+      "second": 1,
+      "third": 0,
+      "far": 0,
+      "changes": 0,
+      "ready": 0,
+      "splash": null
+    },
+    "outOfRange": {
+      "primary": 0,
+      "second": 0,
+      "third": 0,
+      "far": 1,
+      "changes": 1,
+      "ready": 0,
+      "splash": null
+    },
+    "combat": {
+      "primary": 0,
+      "second": 1,
+      "third": 0,
+      "far": 0,
+      "changes": 1,
+      "ready": 0,
+      "splash": null
+    }
+  },
+  "final": {
+    "primary": 0,
+    "second": 0,
+    "third": 1,
+    "far": 0,
+    "changes": 2,
+    "ready": 24,
+    "splash": 6612
+  },
+  "version": 13,
+  "cards": 2176,
+  "roundtrip": true,
+  "mapPixels": 3851,
+  "chip": "水井连扑刚完成连扑"
+}

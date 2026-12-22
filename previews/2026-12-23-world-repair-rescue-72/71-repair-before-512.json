@@ -1,0 +1,95 @@
+{
+  "ok": true,
+  "impl": false,
+  "natural": "78483:2247622240",
+  "snapshotHash": "79426:2197998892",
+  "ordinaryTask": "build",
+  "priority": {
+    "type": "build",
+    "target": 6289
+  },
+  "ordinary": {
+    "hp": 5,
+    "wood": 0.4000000000000057,
+    "stone": 0.20000000000000284,
+    "ready": 0,
+    "task": "repair"
+  },
+  "special": {
+    "hp": 5,
+    "wood": 0.4000000000000057,
+    "stone": 0.20000000000000284,
+    "ready": 0,
+    "task": "repair"
+  },
+  "cooldown": {
+    "hp": 5,
+    "wood": 0.4000000000000057,
+    "stone": 0.20000000000000284,
+    "ready": 0,
+    "task": "repair"
+  },
+  "cases": {
+    "scarce": {
+      "hp": 5,
+      "wood": 0.4,
+      "stone": 0.2,
+      "ready": 0,
+      "task": "repair"
+    },
+    "empty": {
+      "hp": 0,
+      "wood": 0,
+      "stone": 0,
+      "ready": 0,
+      "task": "wander"
+    },
+    "healthy": {
+      "hp": 5,
+      "wood": 0.4000000000000057,
+      "stone": 0.20000000000000284,
+      "ready": 0,
+      "task": "repair"
+    },
+    "hungry": {
+      "hp": 5,
+      "wood": 0.4000000000000057,
+      "stone": 0.20000000000000284,
+      "ready": 0,
+      "task": "repair"
+    },
+    "crisis": {
+      "hp": 5,
+      "wood": 0.4000000000000057,
+      "stone": 0.20000000000000284,
+      "ready": 0,
+      "task": "repair"
+    },
+    "low": {
+      "hp": 5,
+      "wood": 0.4000000000000057,
+      "stone": 0.20000000000000284,
+      "ready": 0,
+      "task": "repair"
+    },
+    "offsite": {
+      "hp": 0,
+      "wood": 0,
+      "stone": 0,
+      "ready": 0,
+      "task": "repair"
+    }
+  },
+  "final": {
+    "hp": 5,
+    "wood": 0.4000000000000057,
+    "stone": 0.20000000000000284,
+    "ready": 0,
+    "task": "repair"
+  },
+  "version": 13,
+  "cards": 2176,
+  "roundtrip": true,
+  "mapPixels": 3851,
+  "chip": "城防抢修未接入"
+}
