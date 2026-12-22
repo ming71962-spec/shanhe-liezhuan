@@ -1,0 +1,131 @@
+{
+  "ok": true,
+  "impl": true,
+  "natural": "78483:2247622240",
+  "preferred": 13,
+  "mentorId": 13,
+  "ordinaryId": 15,
+  "teaching": true,
+  "handoff": {
+    "cargo": 4.22,
+    "marker": "world:proof-mentor",
+    "treeStock": 0,
+    "warehouse": 10
+  },
+  "firstDelivery": {
+    "warehouse": 14.219999999999999,
+    "training": {
+      "mentor": 13,
+      "complete": false,
+      "specialty": "world:proof-mentor",
+      "camp": 1
+    },
+    "practice": 0
+  },
+  "soloState": {
+    "cargo": 4.22,
+    "practice": 1,
+    "warehouse": 14.219999999999999,
+    "marker": true,
+    "p": 6455
+  },
+  "res": {
+    "practice": 2,
+    "total": 3,
+    "earned": true,
+    "complete": true,
+    "stock": 4.219999999999999,
+    "ready": 48,
+    "emote": "apprentice"
+  },
+  "cases": {
+    "dead": {
+      "practice": 1,
+      "total": 2,
+      "earned": false,
+      "complete": true,
+      "stock": 4.219999999999999,
+      "ready": 0,
+      "emote": "wood"
+    },
+    "away": {
+      "practice": 1,
+      "total": 2,
+      "earned": false,
+      "complete": true,
+      "stock": 4.219999999999999,
+      "ready": 0,
+      "emote": "wood"
+    },
+    "cooldown": {
+      "practice": 1,
+      "total": 2,
+      "earned": false,
+      "complete": true,
+      "stock": 4.219999999999999,
+      "ready": 35,
+      "emote": "wood"
+    },
+    "old": {
+      "practice": 1,
+      "total": 2,
+      "earned": false,
+      "complete": true,
+      "stock": 4.219999999999999,
+      "ready": 0,
+      "emote": "wood"
+    },
+    "guard": {
+      "practice": 1,
+      "total": 2,
+      "earned": false,
+      "complete": true,
+      "stock": 4.219999999999999,
+      "ready": 0,
+      "emote": "wood"
+    },
+    "independent": {
+      "practice": 1,
+      "total": 2,
+      "earned": false,
+      "complete": true,
+      "stock": 4.219999999999999,
+      "ready": 0,
+      "emote": "wood"
+    },
+    "wall": {
+      "practice": 1,
+      "total": 2,
+      "earned": false,
+      "complete": true,
+      "stock": 4.219999999999999,
+      "ready": 0,
+      "emote": "wood"
+    },
+    "cap": {
+      "practice": 0,
+      "total": 10,
+      "earned": false,
+      "complete": true,
+      "stock": 4.219999999999999,
+      "ready": 0,
+      "emote": "wood"
+    },
+    "repeat": {
+      "practice": 0,
+      "total": 1,
+      "earned": false,
+      "complete": true,
+      "stock": 4.219999999999999,
+      "ready": 0,
+      "emote": "wood"
+    }
+  },
+  "taskCalls": 21,
+  "cards": 2176,
+  "version": 13,
+  "roundtrip": true,
+  "mapPixels": 4352,
+  "chip": "伐木传艺冷却 24 tick",
+  "browserErrors": []
+}
