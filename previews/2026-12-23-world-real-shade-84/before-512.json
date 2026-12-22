@@ -1,0 +1,320 @@
+{
+  "ok": true,
+  "natural": "78483:2247622240",
+  "raw": "78561:4051413164",
+  "version": 13,
+  "cards": 2176,
+  "implemented": false,
+  "quietImplemented": false,
+  "treeTargets": {
+    "crowded": 3862,
+    "quiet": 4822
+  },
+  "control": {
+    "p": 4342,
+    "task": "treeNap",
+    "target": 3862,
+    "reason": null,
+    "progress": 0,
+    "path": [
+      4182,
+      4022,
+      3862
+    ],
+    "napTicks": 12,
+    "hp": 84,
+    "mood": 0,
+    "cooldown": 45
+  },
+  "trait": {
+    "p": 4342,
+    "task": "treeNap",
+    "target": 3862,
+    "reason": null,
+    "progress": 0,
+    "path": [
+      4182,
+      4022,
+      3862
+    ],
+    "napTicks": 12,
+    "hp": 84,
+    "mood": 0,
+    "cooldown": 45
+  },
+  "empty": {
+    "p": 4342,
+    "task": "treeNap",
+    "target": 3862,
+    "reason": null,
+    "progress": 0,
+    "path": [
+      4182,
+      4022,
+      3862
+    ],
+    "napTicks": 12,
+    "hp": 84,
+    "mood": 0,
+    "cooldown": 45
+  },
+  "water": {
+    "p": 4342,
+    "task": "treeNap",
+    "target": 3862,
+    "reason": null,
+    "progress": 0,
+    "path": [
+      4182,
+      4022,
+      3862
+    ],
+    "napTicks": 12,
+    "hp": 84,
+    "mood": 0,
+    "cooldown": 45
+  },
+  "capture": {
+    "p": 4342,
+    "task": "treeNap",
+    "target": 3862,
+    "reason": null,
+    "progress": 0,
+    "path": [
+      4182,
+      4022,
+      3862
+    ],
+    "napTicks": 12,
+    "hp": 84,
+    "mood": 0,
+    "cooldown": 45
+  },
+  "legacyResults": {
+    "valid": {
+      "state": {
+        "p": 3862,
+        "task": "treeNap",
+        "target": 3862,
+        "reason": null,
+        "progress": 4,
+        "path": [],
+        "napTicks": 12,
+        "hp": 84.35,
+        "mood": 0.6,
+        "cooldown": null
+      },
+      "deltaHP": 0.3499999999999943
+    },
+    "empty": {
+      "state": {
+        "p": 3862,
+        "task": "treeNap",
+        "target": 3862,
+        "reason": null,
+        "progress": 4,
+        "path": [],
+        "napTicks": 12,
+        "hp": 84.35,
+        "mood": 0.6,
+        "cooldown": null
+      },
+      "deltaHP": 0.3499999999999943
+    },
+    "stump": {
+      "state": {
+        "p": 3862,
+        "task": null,
+        "target": null,
+        "reason": null,
+        "progress": null,
+        "path": null,
+        "napTicks": null,
+        "hp": 84,
+        "mood": 0,
+        "cooldown": null
+      },
+      "deltaHP": 0
+    },
+    "stock": {
+      "state": {
+        "p": 3862,
+        "task": "treeNap",
+        "target": 3862,
+        "reason": null,
+        "progress": 4,
+        "path": [],
+        "napTicks": 12,
+        "hp": 84.35,
+        "mood": 0.6,
+        "cooldown": null
+      },
+      "deltaHP": 0.3499999999999943
+    },
+    "road": {
+      "state": {
+        "p": 3862,
+        "task": "treeNap",
+        "target": 3862,
+        "reason": null,
+        "progress": 4,
+        "path": [],
+        "napTicks": 12,
+        "hp": 84.35,
+        "mood": 0.6,
+        "cooldown": null
+      },
+      "deltaHP": 0.3499999999999943
+    },
+    "capture": {
+      "state": {
+        "p": 3862,
+        "task": "treeNap",
+        "target": 3862,
+        "reason": null,
+        "progress": 4,
+        "path": [],
+        "napTicks": 12,
+        "hp": 84.35,
+        "mood": 0.6,
+        "cooldown": null
+      },
+      "deltaHP": 0.3499999999999943
+    }
+  },
+  "lost": {
+    "p": 4182,
+    "task": "treeNap",
+    "target": 3862,
+    "reason": null,
+    "progress": 0,
+    "path": [
+      4182,
+      4022,
+      3862
+    ],
+    "napTicks": 12,
+    "hp": 84,
+    "mood": 0,
+    "cooldown": 45
+  },
+  "frames": [
+    {
+      "p": 4182,
+      "task": "treeNap",
+      "target": 3862,
+      "reason": null,
+      "progress": 0,
+      "path": [
+        4182,
+        4022,
+        3862
+      ],
+      "napTicks": 12,
+      "hp": 84,
+      "mood": 0,
+      "cooldown": 45
+    },
+    {
+      "p": 4022,
+      "task": "treeNap",
+      "target": 3862,
+      "reason": null,
+      "progress": 0,
+      "path": [
+        4182,
+        4022,
+        3862
+      ],
+      "napTicks": 12,
+      "hp": 84,
+      "mood": 0,
+      "cooldown": 45
+    },
+    {
+      "p": 3862,
+      "task": "treeNap",
+      "target": 3862,
+      "reason": null,
+      "progress": 0,
+      "path": [
+        4182,
+        4022,
+        3862
+      ],
+      "napTicks": 12,
+      "hp": 84,
+      "mood": 0,
+      "cooldown": 45
+    },
+    {
+      "p": 3862,
+      "task": "treeNap",
+      "target": 3862,
+      "reason": null,
+      "progress": 1,
+      "path": [
+        4182,
+        4022,
+        3862
+      ],
+      "napTicks": 12,
+      "hp": 84,
+      "mood": 0,
+      "cooldown": 45
+    },
+    {
+      "p": 3862,
+      "task": "treeNap",
+      "target": 3862,
+      "reason": null,
+      "progress": 2,
+      "path": [
+        4182,
+        4022,
+        3862
+      ],
+      "napTicks": 12,
+      "hp": 84,
+      "mood": 0,
+      "cooldown": 45
+    },
+    {
+      "p": 3862,
+      "task": "treeNap",
+      "target": 3862,
+      "reason": null,
+      "progress": 3,
+      "path": [
+        4182,
+        4022,
+        3862
+      ],
+      "napTicks": 12,
+      "hp": 84,
+      "mood": 0,
+      "cooldown": 45
+    },
+    {
+      "p": 3862,
+      "task": "treeNap",
+      "target": 3862,
+      "reason": null,
+      "progress": 4,
+      "path": [
+        4182,
+        4022,
+        3862
+      ],
+      "napTicks": 12,
+      "hp": 84.35,
+      "mood": 0.6,
+      "cooldown": 45
+    }
+  ],
+  "ui": null,
+  "calls": 34,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
