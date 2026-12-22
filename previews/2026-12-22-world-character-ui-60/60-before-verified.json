@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "isNew": false,
+  "naturalHash": "78483:2247622240",
+  "rawHash": "80521:3250890164",
+  "normalizedHash": "80537:3315596413",
+  "diffs": [
+    "/state/units/12/ageLimit",
+    "/state/units/12/legend"
+  ],
+  "actions": {},
+  "cards": 2176,
+  "tick": 20,
+  "version": 13
+}

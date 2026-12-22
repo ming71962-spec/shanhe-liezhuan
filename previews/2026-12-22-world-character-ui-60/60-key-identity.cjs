@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const I=require('./source/world-abilities.js');
+const def=I.register({id:'world:proof-identity',kind:'single',name:'测试',description:'只测模板关联'},['hist:1234']);
+assert.equal(I.resolve({key:'hist:1234',id:1,name:'A'})[0],def);
+assert.equal(I.resolve({key:'hist:1234',id:99,name:'A-2'})[0],def);
+assert.equal(I.resolve({key:'hist:9876',id:1,name:'A',tier:4}).length,0);
+assert.equal(I.resolve({name:'A',tier:4}).length,0);
+assert.equal(I.resolve({key:'civ:era:region:10',name:'A',tier:4}).length,0);
+assert.equal(def.mode,'world');assert.equal(def.status,'metadata-only');
+console.log('Stable template identity, generated identity ignored: PASS');

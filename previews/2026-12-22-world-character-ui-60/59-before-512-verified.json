@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "isNew": false,
+  "actions": {
+    "oldSix": 6,
+    "oldHP": 969.1239013671875
+  },
+  "diffs": [],
+  "normalizedHash": "80094:837220015",
+  "hero": "唐长乐",
+  "ability": [
+    "frost"
+  ],
+  "weapon": "唐长乐·铜长戈",
+  "naturalHash": "78483:2247622240",
+  "saveHash": "80094:3678995991",
+  "cards": 2176,
+  "tick": 13,
+  "version": 13
+}

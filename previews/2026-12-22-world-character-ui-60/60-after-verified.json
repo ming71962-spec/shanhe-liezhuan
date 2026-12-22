@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "isNew": true,
+  "naturalHash": "78483:2247622240",
+  "rawHash": "80521:3250890164",
+  "normalizedHash": "80537:3315596413",
+  "diffs": [
+    "/state/units/12/ageLimit",
+    "/state/units/12/legend"
+  ],
+  "actions": {
+    "rejected": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "details": [
+      "验收占位甲\n\n仅测试注册，不会实际发动\n\n技能类型 单体战斗\n\n实现状态 设计预留 · 尚未接入战斗\n\n设计触发 on-hit\n\n设计目标 enemy\n\n设计冷却 2 战斗秒\n\n设计半径 3 格",
+      "验收占位乙\n\n仅测试召唤描述\n\n技能类型 召唤\n\n实现状态 设计预留 · 尚未接入战斗\n\n设计目标 self\n\n设计持续 10 世界 tick",
+      "验收占位丙\n\n仅测试增益描述\n\n技能类型 群体增益\n\n实现状态 设计预留 · 尚未接入战斗\n\n设计目标 allies\n\n设计半径 5 格",
+      "验收占位丁\n\n仅测试建筑描述\n\n技能类型 特殊建筑\n\n实现状态 设计预留 · 尚未接入战斗\n\n设计目标 tile"
+    ],
+    "modeCount": 3,
+    "namespace": "minigames.proof.v1"
+  },
+  "cards": 2176,
+  "tick": 20,
+  "version": 13
+}
