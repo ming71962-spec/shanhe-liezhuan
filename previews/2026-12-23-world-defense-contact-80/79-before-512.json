@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "natural": "78483:2247622240",
+  "raw": "75813:3091074882",
+  "version": 13,
+  "cards": 2176,
+  "withdraw": {
+    "siege": true,
+    "attackers": [
+      2
+    ],
+    "kingTask": null,
+    "kingActor": true,
+    "foeTask": "withdraw",
+    "foeHp": 24.5,
+    "foeActor": false,
+    "capture": 0
+  },
+  "active": {
+    "siege": true,
+    "attackers": [
+      2
+    ],
+    "kingTask": null,
+    "kingActor": true,
+    "foeTask": null,
+    "foeHp": 98,
+    "foeActor": false,
+    "capture": 0
+  },
+  "flee": {
+    "siege": true,
+    "attackers": [
+      2
+    ],
+    "kingTask": null,
+    "kingActor": true,
+    "foeTask": "flee",
+    "foeHp": 98,
+    "foeActor": false,
+    "capture": 0
+  },
+  "capture": {
+    "siege": true,
+    "attackers": [
+      2
+    ],
+    "kingTask": null,
+    "kingActor": true,
+    "foeTask": "withdraw",
+    "foeHp": 24.5,
+    "foeActor": false,
+    "capture": 12
+  },
+  "activeHash": "76779:2874149216",
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}

@@ -1,0 +1,154 @@
+{
+  "ok": true,
+  "natural": "78483:2247622240",
+  "raw": "75813:3091074882",
+  "version": 13,
+  "cards": 2176,
+  "withdraw": {
+    "siege": false,
+    "attackers": [],
+    "kingTask": "gather",
+    "kingActor": false,
+    "foeTask": "withdraw",
+    "foeHp": 24.5,
+    "foeActor": false,
+    "capture": 0
+  },
+  "active": {
+    "siege": true,
+    "attackers": [
+      2
+    ],
+    "kingTask": null,
+    "kingActor": true,
+    "foeTask": null,
+    "foeHp": 98,
+    "foeActor": false,
+    "capture": 0
+  },
+  "flee": {
+    "siege": false,
+    "attackers": [],
+    "kingTask": "gather",
+    "kingActor": false,
+    "foeTask": "flee",
+    "foeHp": 98,
+    "foeActor": false,
+    "capture": 0
+  },
+  "capture": {
+    "siege": false,
+    "attackers": [],
+    "kingTask": null,
+    "kingActor": true,
+    "foeTask": "withdraw",
+    "foeHp": 24.5,
+    "foeActor": false,
+    "capture": 12
+  },
+  "activeHash": "76788:206297561",
+  "contacts": [
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    },
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    },
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    },
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    },
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    },
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    },
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    },
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    },
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    },
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    },
+    {
+      "kingHp": 139,
+      "foeHp": 98,
+      "kingContact": null,
+      "foeContact": null,
+      "kingInCombat": false
+    }
+  ],
+  "far": {
+    "siege": false,
+    "attackers": [],
+    "kingTask": "gather",
+    "kingActor": false,
+    "foeTask": null,
+    "foeHp": 98,
+    "foeActor": false,
+    "capture": 0
+  },
+  "fire": {
+    "siege": true,
+    "attackers": [
+      2
+    ],
+    "kingTask": null,
+    "kingActor": true,
+    "foeTask": "extinguish",
+    "foeHp": 98,
+    "foeActor": false,
+    "capture": 0
+  },
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}
