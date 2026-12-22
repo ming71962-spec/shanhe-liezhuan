@@ -1,0 +1,345 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "76500:1598115252",
+  "cards": 2176,
+  "version": 13,
+  "implemented": true,
+  "cautiousImplemented": true,
+  "pulses": 11,
+  "results": {
+    "single": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 103.944,
+      "afterStamina": 87.944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0.7,
+      "action": true,
+      "vec": {
+        "x": 8.5,
+        "y": 0
+      },
+      "end": {
+        "x": 52.285,
+        "y": 50.5
+      },
+      "moved": {
+        "x": 50.641666666666666,
+        "y": 50.5
+      },
+      "otherGap": null,
+      "otherReach": null,
+      "randomDelta": 1
+    },
+    "threat": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 103.944,
+      "afterStamina": 87.944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0.7,
+      "action": true,
+      "vec": {
+        "x": 6.0104076400856545,
+        "y": 6.010407640085654
+      },
+      "end": {
+        "x": 51.762185604417986,
+        "y": 51.762185604417986
+      },
+      "moved": {
+        "x": 50.600173460668096,
+        "y": 50.600173460668096
+      },
+      "otherGap": 2.359716328791614,
+      "otherReach": 1.4,
+      "randomDelta": 1
+    },
+    "wide": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 103.944,
+      "afterStamina": 87.944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0.7,
+      "action": true,
+      "vec": {
+        "x": 8.5,
+        "y": 0
+      },
+      "end": {
+        "x": 52.285,
+        "y": 50.5
+      },
+      "moved": {
+        "x": 50.641666666666666,
+        "y": 50.5
+      },
+      "otherGap": 2.4024961317627658,
+      "otherReach": 1.4,
+      "randomDelta": 2
+    },
+    "cautious": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 103.944,
+      "afterStamina": 87.944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0.7,
+      "action": true,
+      "vec": {
+        "x": 4.250000000000001,
+        "y": 7.361215932167728
+      },
+      "end": {
+        "x": 51.3925,
+        "y": 52.04585534575522
+      },
+      "moved": {
+        "x": 50.57083333333333,
+        "y": 50.6226869322028
+      },
+      "otherGap": 3.9916958555932713,
+      "otherReach": 1.4,
+      "randomDelta": 2
+    },
+    "singleCautious": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 103.944,
+      "afterStamina": 87.944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0.7,
+      "action": true,
+      "vec": {
+        "x": 8.5,
+        "y": 0
+      },
+      "end": {
+        "x": 52.285,
+        "y": 50.5
+      },
+      "moved": {
+        "x": 50.641666666666666,
+        "y": 50.5
+      },
+      "otherGap": null,
+      "otherReach": null,
+      "randomDelta": 1
+    },
+    "ally": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 103.944,
+      "afterStamina": 87.944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0.7,
+      "action": true,
+      "vec": {
+        "x": 8.5,
+        "y": 0
+      },
+      "end": {
+        "x": 52.285,
+        "y": 50.5
+      },
+      "moved": {
+        "x": 50.641666666666666,
+        "y": 50.5
+      },
+      "otherGap": 1.0107171164498987,
+      "otherReach": 1.4,
+      "randomDelta": 2
+    },
+    "dead": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 103.944,
+      "afterStamina": 87.944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0.7,
+      "action": true,
+      "vec": {
+        "x": 8.5,
+        "y": 0
+      },
+      "end": {
+        "x": 52.285,
+        "y": 50.5
+      },
+      "moved": {
+        "x": 50.641666666666666,
+        "y": 50.5
+      },
+      "otherGap": 1.0228514066080183,
+      "otherReach": 1.4,
+      "randomDelta": 1
+    },
+    "retreat": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 103.944,
+      "afterStamina": 87.944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0.7,
+      "action": true,
+      "vec": {
+        "x": 8.5,
+        "y": 0
+      },
+      "end": {
+        "x": 52.285,
+        "y": 50.5
+      },
+      "moved": {
+        "x": 50.641666666666666,
+        "y": 50.5
+      },
+      "otherGap": 0.9994019478348621,
+      "otherReach": 1.4,
+      "randomDelta": 1
+    },
+    "terrain": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 103.944,
+      "afterStamina": 87.944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0.7,
+      "action": true,
+      "vec": {
+        "x": 6.0104076400856545,
+        "y": 6.010407640085654
+      },
+      "end": {
+        "x": 51.762185604417986,
+        "y": 51.762185604417986
+      },
+      "moved": {
+        "x": 50.600173460668096,
+        "y": 50.600173460668096
+      },
+      "otherGap": null,
+      "otherReach": null,
+      "randomDelta": 1
+    },
+    "closed": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 103.944,
+      "afterStamina": 103.944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0,
+      "action": false,
+      "vec": {
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "moved": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "otherGap": 2.207834644166457,
+      "otherReach": 1.4,
+      "randomDelta": 0
+    },
+    "low": {
+      "weapon": "bow",
+      "firstWeapon": "sword",
+      "initial": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "contact": 7,
+      "primary": 7,
+      "stamina": 5,
+      "afterStamina": 5.203944,
+      "maxStamina": 103.944,
+      "actionCooldown": 0,
+      "action": false,
+      "vec": {
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "moved": {
+        "x": 50.5,
+        "y": 50.5
+      },
+      "otherGap": 2.207834644166457,
+      "otherReach": 1.4,
+      "randomDelta": 0
+    }
+  },
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
