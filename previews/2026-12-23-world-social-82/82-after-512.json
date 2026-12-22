@@ -1,0 +1,429 @@
+{
+  "ok": true,
+  "natural": "78483:2247622240",
+  "raw": "79524:1851230457",
+  "version": 13,
+  "cards": 2176,
+  "implemented": true,
+  "regularImplemented": true,
+  "visitUI": {
+    "label": "主动结识同伴 · 在途\n\n看同伴 · 乔承露",
+    "height": 47.280029296875
+  },
+  "legacySafe": {
+    "frames": [
+      {
+        "p": 4342,
+        "task": "socialize",
+        "reason": null,
+        "partner": 14,
+        "progress": 1,
+        "path": [],
+        "cooldown": null,
+        "mood": 0,
+        "strangerMood": 0,
+        "friendMood": 0,
+        "emote": null
+      },
+      {
+        "p": 4342,
+        "task": "socialize",
+        "reason": null,
+        "partner": 14,
+        "progress": 2,
+        "path": [],
+        "cooldown": null,
+        "mood": 0,
+        "strangerMood": 0,
+        "friendMood": 0,
+        "emote": null
+      },
+      {
+        "p": 4342,
+        "task": null,
+        "reason": null,
+        "partner": null,
+        "progress": null,
+        "path": null,
+        "cooldown": null,
+        "mood": 6,
+        "strangerMood": 0,
+        "friendMood": 6,
+        "emote": "chat"
+      }
+    ],
+    "final": {
+      "p": 4342,
+      "task": null,
+      "reason": null,
+      "partner": null,
+      "progress": null,
+      "path": null,
+      "cooldown": null,
+      "mood": 6,
+      "strangerMood": 0,
+      "friendMood": 6,
+      "emote": "chat"
+    }
+  },
+  "legacyWater": {
+    "frames": [
+      {
+        "p": 4342,
+        "task": null,
+        "reason": null,
+        "partner": null,
+        "progress": null,
+        "path": null,
+        "cooldown": null,
+        "mood": 0,
+        "strangerMood": 0,
+        "friendMood": 0,
+        "emote": null
+      }
+    ],
+    "final": {
+      "p": 4342,
+      "task": null,
+      "reason": null,
+      "partner": null,
+      "progress": null,
+      "path": null,
+      "cooldown": null,
+      "mood": 0,
+      "strangerMood": 0,
+      "friendMood": 0,
+      "emote": null
+    }
+  },
+  "legacyBusy": {
+    "frames": [
+      {
+        "p": 4342,
+        "task": null,
+        "reason": null,
+        "partner": null,
+        "progress": null,
+        "path": null,
+        "cooldown": null,
+        "mood": 0,
+        "strangerMood": 0,
+        "friendMood": 0,
+        "emote": null
+      }
+    ],
+    "final": {
+      "p": 4342,
+      "task": null,
+      "reason": null,
+      "partner": null,
+      "progress": null,
+      "path": null,
+      "cooldown": null,
+      "mood": 0,
+      "strangerMood": 0,
+      "friendMood": 0,
+      "emote": null
+    }
+  },
+  "legacyMoved": {
+    "frames": [
+      {
+        "p": 4342,
+        "task": null,
+        "reason": null,
+        "partner": null,
+        "progress": null,
+        "path": null,
+        "cooldown": null,
+        "mood": 0,
+        "strangerMood": 0,
+        "friendMood": 0,
+        "emote": null
+      }
+    ],
+    "final": {
+      "p": 4342,
+      "task": null,
+      "reason": null,
+      "partner": null,
+      "progress": null,
+      "path": null,
+      "cooldown": null,
+      "mood": 0,
+      "strangerMood": 0,
+      "friendMood": 0,
+      "emote": null
+    }
+  },
+  "trait": {
+    "p": 4342,
+    "task": "socialize",
+    "reason": "主动结识同伴",
+    "partner": 15,
+    "progress": 0,
+    "path": [
+      4502,
+      4662,
+      4822
+    ],
+    "cooldown": 29,
+    "mood": 0,
+    "strangerMood": 0,
+    "friendMood": 0,
+    "emote": null
+  },
+  "control": {
+    "p": 4342,
+    "task": "socialize",
+    "reason": "拜访同伴",
+    "partner": 14,
+    "progress": 0,
+    "path": [
+      4343,
+      4344,
+      4345,
+      4346,
+      4347
+    ],
+    "cooldown": 29,
+    "mood": 0,
+    "strangerMood": 0,
+    "friendMood": 0,
+    "emote": null
+  },
+  "busy": {
+    "p": 4342,
+    "task": "socialize",
+    "reason": "拜访同伴",
+    "partner": 14,
+    "progress": 0,
+    "path": [
+      4343,
+      4344,
+      4345,
+      4346,
+      4347
+    ],
+    "cooldown": 29,
+    "mood": 0,
+    "strangerMood": 0,
+    "friendMood": 0,
+    "emote": null
+  },
+  "water": {
+    "p": 4342,
+    "task": "socialize",
+    "reason": "拜访同伴",
+    "partner": 14,
+    "progress": 0,
+    "path": [
+      4343,
+      4344,
+      4345,
+      4346,
+      4347
+    ],
+    "cooldown": 29,
+    "mood": 0,
+    "strangerMood": 0,
+    "friendMood": 0,
+    "emote": null
+  },
+  "capture": {
+    "p": 4342,
+    "task": "play",
+    "reason": null,
+    "partner": null,
+    "progress": 0,
+    "path": [
+      4341,
+      4340,
+      4339,
+      4338,
+      4337,
+      4336,
+      4335,
+      4334,
+      4333,
+      4332,
+      4331,
+      4330,
+      4329,
+      4328,
+      4167
+    ],
+    "cooldown": null,
+    "mood": 0,
+    "strangerMood": 0,
+    "friendMood": 0,
+    "emote": null
+  },
+  "hungry": {
+    "p": 4342,
+    "task": "eat",
+    "reason": null,
+    "partner": null,
+    "progress": 0,
+    "path": [
+      4341,
+      4340,
+      4499,
+      4658,
+      4817,
+      4976,
+      5135
+    ],
+    "cooldown": null,
+    "mood": 0,
+    "strangerMood": 0,
+    "friendMood": 0,
+    "emote": null
+  },
+  "progress": [
+    {
+      "p": 4342,
+      "task": "socialize",
+      "reason": "主动结识同伴",
+      "partner": 15,
+      "progress": 0,
+      "path": [
+        4502,
+        4662,
+        4822
+      ],
+      "cooldown": 29,
+      "mood": 0,
+      "strangerMood": 0,
+      "friendMood": 0,
+      "emote": null
+    },
+    {
+      "p": 4502,
+      "task": "socialize",
+      "reason": "主动结识同伴",
+      "partner": 15,
+      "progress": 0,
+      "path": [
+        4502,
+        4662,
+        4822
+      ],
+      "cooldown": 29,
+      "mood": 0,
+      "strangerMood": 0,
+      "friendMood": 0,
+      "emote": null
+    },
+    {
+      "p": 4662,
+      "task": "socialize",
+      "reason": "主动结识同伴",
+      "partner": 15,
+      "progress": 0,
+      "path": [
+        4502,
+        4662,
+        4822
+      ],
+      "cooldown": 29,
+      "mood": 0,
+      "strangerMood": 0,
+      "friendMood": 0,
+      "emote": null
+    },
+    {
+      "p": 4822,
+      "task": "socialize",
+      "reason": "主动结识同伴",
+      "partner": 15,
+      "progress": 0,
+      "path": [
+        4502,
+        4662,
+        4822
+      ],
+      "cooldown": 29,
+      "mood": 0,
+      "strangerMood": 0,
+      "friendMood": 0,
+      "emote": null
+    },
+    {
+      "p": 4822,
+      "task": "socialize",
+      "reason": "主动结识同伴",
+      "partner": 15,
+      "progress": 1,
+      "path": [
+        4502,
+        4662,
+        4822
+      ],
+      "cooldown": 29,
+      "mood": 0,
+      "strangerMood": 0,
+      "friendMood": 0,
+      "emote": null
+    },
+    {
+      "p": 4822,
+      "task": "socialize",
+      "reason": "主动结识同伴",
+      "partner": 15,
+      "progress": 2,
+      "path": [
+        4502,
+        4662,
+        4822
+      ],
+      "cooldown": 29,
+      "mood": 0,
+      "strangerMood": 0,
+      "friendMood": 0,
+      "emote": null
+    },
+    {
+      "p": 4822,
+      "task": null,
+      "reason": null,
+      "partner": null,
+      "progress": null,
+      "path": null,
+      "cooldown": 29,
+      "mood": 6,
+      "strangerMood": 6,
+      "friendMood": 0,
+      "emote": "chat"
+    }
+  ],
+  "final": {
+    "p": 4822,
+    "task": null,
+    "reason": null,
+    "partner": null,
+    "progress": null,
+    "path": null,
+    "cooldown": 29,
+    "mood": 6,
+    "strangerMood": 6,
+    "friendMood": 0,
+    "emote": "chat"
+  },
+  "lost": {
+    "p": 4342,
+    "task": null,
+    "reason": null,
+    "partner": null,
+    "progress": null,
+    "path": null,
+    "cooldown": 29,
+    "mood": 0,
+    "strangerMood": 0,
+    "friendMood": 0,
+    "emote": null
+  },
+  "calls": 19,
+  "roundtrip": true,
+  "browserErrors": []
+}
