@@ -1,0 +1,194 @@
+{
+  "ok": true,
+  "naturalHash": "78483:2247622240",
+  "naturalTick": 12,
+  "cards": 2176,
+  "pool": {
+    "total": 2176,
+    "parry": 308,
+    "block": 1049
+  },
+  "data": {
+    "ordinary": {
+      "type": "dodge",
+      "hpBefore": 98,
+      "hpAfter": 98,
+      "cost": 13,
+      "weapon": "sword",
+      "skill": {
+        "block": 0,
+        "parry": 0
+      },
+      "reflections": 0,
+      "dx": 1,
+      "arrowOwner": "p:1",
+      "cooldown": 0.65,
+      "version": 13,
+      "restoredHp": 98,
+      "label": "战斗防御 · 闪避"
+    },
+    "trained": {
+      "type": "block",
+      "hpBefore": 98,
+      "hpAfter": 98,
+      "cost": 16,
+      "weapon": "sword",
+      "skill": {
+        "block": 0.20500000000000002,
+        "parry": 0
+      },
+      "reflections": null,
+      "dx": null,
+      "arrowOwner": null,
+      "cooldown": 0.65,
+      "version": 13,
+      "restoredHp": 98,
+      "label": "战斗防御 · 闪避 · 盾挡"
+    },
+    "master": {
+      "type": "parry",
+      "hpBefore": 108,
+      "hpAfter": 108,
+      "cost": 24,
+      "weapon": "spear",
+      "skill": {
+        "block": 0.29000000000000004,
+        "parry": 0.15
+      },
+      "reflections": 1,
+      "dx": -1,
+      "arrowOwner": "p:2",
+      "cooldown": 0.65,
+      "version": 13,
+      "restoredHp": 108,
+      "label": "战斗防御 · 闪避 · 盾挡 · 弹箭绝技"
+    },
+    "bow": {
+      "type": "dodge",
+      "hpBefore": 98,
+      "hpAfter": 98,
+      "cost": 13,
+      "weapon": "bow",
+      "skill": {
+        "block": 0,
+        "parry": 0
+      },
+      "reflections": 0,
+      "dx": 1,
+      "arrowOwner": "p:1",
+      "cooldown": 0.65,
+      "version": 13,
+      "restoredHp": 98,
+      "label": "战斗防御 · 闪避"
+    },
+    "civilian": {
+      "type": "dodge",
+      "hpBefore": 98,
+      "hpAfter": 98,
+      "cost": 13,
+      "weapon": "sword",
+      "skill": {
+        "block": 0,
+        "parry": 0
+      },
+      "reflections": 0,
+      "dx": 1,
+      "arrowOwner": "p:1",
+      "cooldown": 0.65,
+      "version": 13,
+      "restoredHp": 98,
+      "label": "战斗防御 · 闪避"
+    },
+    "exhausted": {
+      "type": "hit",
+      "hpBefore": 98,
+      "hpAfter": 82,
+      "cost": 0,
+      "weapon": "sword",
+      "skill": {
+        "block": 0,
+        "parry": 0
+      },
+      "reflections": null,
+      "dx": null,
+      "arrowOwner": null,
+      "cooldown": 0,
+      "version": 13,
+      "restoredHp": 82,
+      "label": "战斗防御 · 闪避"
+    },
+    "stunned": {
+      "type": "hit",
+      "hpBefore": 98,
+      "hpAfter": 82,
+      "cost": 0,
+      "weapon": "sword",
+      "skill": {
+        "block": 0,
+        "parry": 0
+      },
+      "reflections": null,
+      "dx": null,
+      "arrowOwner": null,
+      "cooldown": 0,
+      "version": 13,
+      "restoredHp": 82,
+      "label": "战斗防御 · 闪避"
+    },
+    "masterMaxReflection": {
+      "type": "block",
+      "hpBefore": 108,
+      "hpAfter": 108,
+      "cost": 16,
+      "weapon": "spear",
+      "skill": {
+        "block": 0.29000000000000004,
+        "parry": 0.15
+      },
+      "reflections": null,
+      "dx": null,
+      "arrowOwner": null,
+      "cooldown": 0.65,
+      "version": 13,
+      "restoredHp": 108,
+      "label": "战斗防御 · 闪避 · 盾挡 · 弹箭绝技"
+    },
+    "masterMelee": {
+      "type": "dodge",
+      "hpBefore": 108,
+      "hpAfter": 108,
+      "cost": 13,
+      "weapon": "spear",
+      "skill": {
+        "block": 0.29000000000000004,
+        "parry": 0.15
+      },
+      "reflections": null,
+      "dx": null,
+      "arrowOwner": null,
+      "cooldown": 0.65,
+      "version": 13,
+      "restoredHp": 108,
+      "label": "战斗防御 · 闪避 · 盾挡 · 弹箭绝技"
+    },
+    "ordinaryHit": {
+      "type": "hit",
+      "hpBefore": 98,
+      "hpAfter": 90,
+      "cost": 0,
+      "weapon": "sword",
+      "skill": {
+        "block": 0,
+        "parry": 0
+      },
+      "reflections": null,
+      "dx": null,
+      "arrowOwner": null,
+      "cooldown": 0,
+      "version": 13,
+      "restoredHp": 90,
+      "label": "战斗防御 · 闪避"
+    }
+  },
+  "arenaOutcome": "parry"
+}
