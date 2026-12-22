@@ -1,0 +1,506 @@
+{
+  "ok": true,
+  "newImpl": false,
+  "natural": "78483:2247622240",
+  "roll": 0.4689342403628118,
+  "results": {
+    "ordinaryWeights": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2.5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "socialize",
+      "partner": 3,
+      "thought": "找同伴聊天",
+      "emote": null,
+      "mood": -10,
+      "cooldown": 16
+    },
+    "optimisticWeights": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2.5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "socialize",
+      "partner": 3,
+      "thought": "找同伴聊天",
+      "emote": null,
+      "mood": -10,
+      "cooldown": 16
+    },
+    "ordinarySameRoll": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2.5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "wander",
+      "partner": null,
+      "thought": "在村边散步",
+      "emote": null,
+      "mood": -10,
+      "cooldown": -12
+    },
+    "optimisticSameRoll": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2.5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "wander",
+      "partner": null,
+      "thought": "在村边散步",
+      "emote": null,
+      "mood": -10,
+      "cooldown": -12
+    },
+    "famineMild": {
+      "pool": [],
+      "type": "gather",
+      "partner": null,
+      "thought": "照料田地",
+      "emote": null,
+      "mood": -10,
+      "cooldown": -12
+    },
+    "famine": {
+      "pool": [],
+      "type": "gather",
+      "partner": null,
+      "thought": "照料田地",
+      "emote": null,
+      "mood": 25,
+      "cooldown": -12
+    },
+    "siegeMild": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2.5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "wander",
+      "partner": null,
+      "thought": "在村边散步",
+      "emote": null,
+      "mood": -10,
+      "cooldown": -12
+    },
+    "siege": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "socialize",
+      "partner": 3,
+      "thought": "找同伴聊天",
+      "emote": null,
+      "mood": 25,
+      "cooldown": 16
+    },
+    "injuredMild": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2.5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "wander",
+      "partner": null,
+      "thought": "在村边散步",
+      "emote": null,
+      "mood": -10,
+      "cooldown": -12
+    },
+    "injured": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "socialize",
+      "partner": 3,
+      "thought": "找同伴聊天",
+      "emote": null,
+      "mood": 25,
+      "cooldown": 16
+    },
+    "hungryMild": {
+      "pool": [],
+      "type": "eat",
+      "partner": null,
+      "thought": "回仓进食",
+      "emote": null,
+      "mood": -10,
+      "cooldown": -12
+    },
+    "hungry": {
+      "pool": [],
+      "type": "eat",
+      "partner": null,
+      "thought": "回仓进食",
+      "emote": null,
+      "mood": 25,
+      "cooldown": -12
+    },
+    "griefMild": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2.5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "wander",
+      "partner": null,
+      "thought": "失去了伴侣",
+      "emote": "sad",
+      "mood": -10,
+      "cooldown": -12
+    },
+    "grief": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "socialize",
+      "partner": 3,
+      "thought": "失去了伴侣",
+      "emote": "sad",
+      "mood": 25,
+      "cooldown": 16
+    },
+    "deepGrief": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2.5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "socialize",
+      "partner": 3,
+      "thought": "失去了伴侣",
+      "emote": "sad",
+      "mood": -50,
+      "cooldown": 16
+    },
+    "ordinarySong": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "socialize",
+      "partner": 3,
+      "thought": "找同伴聊天",
+      "emote": null,
+      "mood": 25,
+      "cooldown": 16
+    },
+    "optimisticSong": {
+      "pool": [
+        {
+          "n": "crew",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 6,
+          "level": 2
+        },
+        {
+          "n": "socializeAction",
+          "w": 5,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 2,
+          "level": 2
+        },
+        {
+          "n": "",
+          "w": 4,
+          "level": 1
+        }
+      ],
+      "type": "socialize",
+      "partner": 3,
+      "thought": "找同伴聊天",
+      "emote": null,
+      "mood": 25,
+      "cooldown": 16
+    }
+  },
+  "roundtrip": true,
+  "raw": "78422:3347297177",
+  "restored": "78422:3347297177",
+  "mapPixels": 3851,
+  "cards": 2176,
+  "tick": 13,
+  "version": 13
+}
