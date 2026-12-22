@@ -1,0 +1,127 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "75274:3088699431",
+  "version": 13,
+  "cards": 2176,
+  "implemented": false,
+  "manualFixed": false,
+  "calls": 6,
+  "finite": true,
+  "roundtrip": true,
+  "far": {
+    "before": {
+      "paused": true,
+      "actor": true,
+      "enemy": true,
+      "task": "extinguish",
+      "contact": 8,
+      "enemyContact": 3,
+      "fire": 10,
+      "hp": 94
+    },
+    "after": {
+      "fire": 10,
+      "task": "extinguish",
+      "p": 4329,
+      "hp": 94,
+      "initialHP": 94
+    }
+  },
+  "near": {
+    "before": {
+      "paused": true,
+      "actor": true,
+      "enemy": true,
+      "task": "extinguish",
+      "contact": 8,
+      "enemyContact": 2,
+      "fire": 10,
+      "hp": 94
+    },
+    "after": {
+      "fire": 10,
+      "task": "extinguish",
+      "p": 4330,
+      "hp": 94,
+      "initialHP": 94
+    }
+  },
+  "flee": {
+    "before": {
+      "paused": false,
+      "actor": false,
+      "enemy": true,
+      "task": "flee",
+      "contact": null,
+      "enemyContact": 5,
+      "fire": 10,
+      "hp": 94
+    },
+    "after": {
+      "fire": 10,
+      "task": "flee",
+      "p": 4328,
+      "hp": 94,
+      "initialHP": 94
+    }
+  },
+  "weak": {
+    "before": {
+      "paused": false,
+      "actor": false,
+      "enemy": true,
+      "task": "flee",
+      "contact": null,
+      "enemyContact": 4,
+      "fire": 10,
+      "hp": 28.2
+    },
+    "after": {
+      "fire": 10,
+      "task": "flee",
+      "p": 4328,
+      "hp": 28.2,
+      "initialHP": 28.2
+    }
+  },
+  "manual": {
+    "before": {
+      "paused": false,
+      "actor": false,
+      "enemy": true,
+      "task": "extinguish",
+      "contact": null,
+      "enemyContact": null,
+      "fire": 10,
+      "hp": 94
+    },
+    "after": {
+      "fire": 0,
+      "task": null,
+      "p": 4328,
+      "hp": 94,
+      "initialHP": 94
+    }
+  },
+  "shore": {
+    "before": {
+      "paused": true,
+      "actor": true,
+      "enemy": true,
+      "task": "extinguish",
+      "contact": null,
+      "enemyContact": 2,
+      "fire": 10,
+      "hp": 94
+    },
+    "after": {
+      "fire": 10,
+      "task": "extinguish",
+      "p": 4328,
+      "hp": 94,
+      "initialHP": 94
+    }
+  },
+  "browserErrors": []
+}
