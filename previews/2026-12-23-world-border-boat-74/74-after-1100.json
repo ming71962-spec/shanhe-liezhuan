@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "impl": true,
+  "natural": "78483:2247622240",
+  "snapshotHash": "80149:1357239619",
+  "version": 13,
+  "cards": 2176,
+  "roundtrip": true,
+  "moves": 10,
+  "click": {
+    "x": 541,
+    "y": 425
+  },
+  "outbound": {
+    "selected": "boat",
+    "id": 7,
+    "text": "商船 · 卡林原\n状态\n运货途中\n船体生命\n140 / 140\n本港\n卡林原\n剩余航路\n4 格\n目的港\n瓦洛林\n船上货物\n6 木材\n货物状态\n已装船 · 尚未交付\n跟随船只\n看本港\n看目的地"
+  },
+  "followed": {
+    "x": 54,
+    "y": 39.5,
+    "expectedX": 54,
+    "expectedY": 39.5,
+    "following": true
+  },
+  "returning": {
+    "selected": "boat",
+    "id": 7,
+    "text": "商船 · 卡林原\n状态\n返航中\n船体生命\n140 / 140\n本港\n卡林原\n剩余航路\n5 格\n目的港\n卡林原\n船上货物\n5 石料\n货物状态\n返程易货 · 尚未入库\n停止跟随\n看本港"
+  },
+  "fish": {
+    "selected": "boat",
+    "id": 8,
+    "text": "渔船 · 卡林原\n状态\n正在捕鱼\n船体生命\n100 / 100\n本港\n卡林原\n剩余航路\n0 格\n船上鱼获\n12（未入库）\n跟随船只\n看本港\n看目的地"
+  },
+  "crew": {
+    "selected": "boat",
+    "id": 9,
+    "text": "运输船 · 卡林原\n状态\n航行中\n船体生命\n180 / 180\n本港\n卡林原\n剩余航路\n0 格\n任务\n迁徙定居\n实际在船\n1 人\n跟随船只\n看本港\n看目的地\n在船人员\n安娜·阿赫玛托娃"
+  },
+  "mapPixels": 9350
+}

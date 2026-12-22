@@ -1,0 +1,140 @@
+{
+  "ok": true,
+  "impl": true,
+  "natural": "78483:2247622240",
+  "ordinary": {
+    "quarrel": 1,
+    "task": "gather",
+    "target": 6292,
+    "reason": null,
+    "stock": 6,
+    "cargo": 0,
+    "otherTarget": 6293,
+    "relationSame": true,
+    "path": 0
+  },
+  "width": {
+    "quarrel": 0,
+    "task": "gather",
+    "target": 6280,
+    "reason": "避开争议，改采本城资源",
+    "stock": 6,
+    "cargo": 0,
+    "otherTarget": 6293,
+    "relationSame": true,
+    "path": 12
+  },
+  "stone": {
+    "quarrel": 0,
+    "task": "gather",
+    "target": 6280,
+    "reason": "避开争议，改采本城资源",
+    "stock": 40,
+    "cargo": 0,
+    "otherTarget": 6293,
+    "relationSame": true,
+    "path": 12
+  },
+  "cases": {
+    "empty": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 0,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "stump": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 6,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "foreign": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 6,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "blocked": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 6,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "fire": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 6,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "claimed": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 6,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "war": {
+      "quarrel": 0,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 6,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    }
+  },
+  "final": {
+    "quarrel": 0,
+    "task": "gather",
+    "target": 6280,
+    "reason": "避开争议，改采本城资源",
+    "stock": 6,
+    "cargo": 0,
+    "otherTarget": 6293,
+    "relationSame": true,
+    "path": 12
+  },
+  "walked": {
+    "p": 6280,
+    "stock": 0,
+    "oldStock": 6,
+    "cargo": 4.31,
+    "task": "haul"
+  },
+  "version": 13,
+  "cards": 2176,
+  "roundtrip": true,
+  "mapPixels": 9350,
+  "chip": "宽厚"
+}

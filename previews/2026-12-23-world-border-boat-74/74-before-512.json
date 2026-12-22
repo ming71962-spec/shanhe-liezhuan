@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "impl": false,
+  "natural": "78483:2247622240",
+  "snapshotHash": "80149:1357239619",
+  "version": 13,
+  "cards": 2176,
+  "roundtrip": true,
+  "moves": 10,
+  "click": {
+    "x": 247,
+    "y": 425
+  },
+  "outbound": {
+    "selected": null,
+    "id": null,
+    "text": ""
+  },
+  "followed": {
+    "x": 53.5,
+    "y": 39.5,
+    "expectedX": 54,
+    "expectedY": 39.5,
+    "following": false
+  },
+  "returning": {
+    "selected": null,
+    "id": null,
+    "text": ""
+  },
+  "fish": {
+    "selected": null,
+    "id": null,
+    "text": ""
+  },
+  "crew": {
+    "selected": null,
+    "id": null,
+    "text": ""
+  },
+  "mapPixels": 4352
+}

@@ -1,0 +1,134 @@
+{
+  "ok": true,
+  "impl": false,
+  "natural": "78483:2247622240",
+  "ordinary": {
+    "quarrel": 1,
+    "task": "gather",
+    "target": 6292,
+    "reason": null,
+    "stock": 40,
+    "cargo": 0,
+    "otherTarget": 6293,
+    "relationSame": true,
+    "path": 0
+  },
+  "width": {
+    "quarrel": 1,
+    "task": "gather",
+    "target": 6292,
+    "reason": null,
+    "stock": 40,
+    "cargo": 0,
+    "otherTarget": 6293,
+    "relationSame": true,
+    "path": 0
+  },
+  "stone": {
+    "quarrel": 1,
+    "task": "gather",
+    "target": 6292,
+    "reason": null,
+    "stock": 40,
+    "cargo": 0,
+    "otherTarget": 6293,
+    "relationSame": true,
+    "path": 0
+  },
+  "cases": {
+    "empty": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 0,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "stump": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 40,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "foreign": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 40,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "blocked": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 40,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "fire": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 40,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "claimed": {
+      "quarrel": 1,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 40,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    },
+    "war": {
+      "quarrel": 0,
+      "task": "gather",
+      "target": 6292,
+      "reason": null,
+      "stock": 40,
+      "cargo": 0,
+      "otherTarget": 6293,
+      "relationSame": true,
+      "path": 0
+    }
+  },
+  "final": {
+    "quarrel": 1,
+    "task": "gather",
+    "target": 6292,
+    "reason": null,
+    "stock": 40,
+    "cargo": 0,
+    "otherTarget": 6293,
+    "relationSame": true,
+    "path": 0
+  },
+  "walked": null,
+  "version": 13,
+  "cards": 2176,
+  "roundtrip": true,
+  "mapPixels": 4352,
+  "chip": "宽厚"
+}
