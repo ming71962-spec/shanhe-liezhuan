@@ -1,0 +1,77 @@
+{
+  "ok": true,
+  "newImpl": true,
+  "natural": "78483:2247622240",
+  "awakeProof": {
+    "id": 238,
+    "tier": 1,
+    "skills": [
+      "霸王之勇"
+    ],
+    "rareAwakened": true
+  },
+  "results": {
+    "meleeNo": {
+      "weapon": "sword",
+      "maxDamage": 20.24204,
+      "arenaProfile": 30.211999999999996,
+      "initialHp": 160,
+      "armor": 0.10400000000000001,
+      "hpLoss": 18,
+      "hp": 142,
+      "raw": "81024:2423136876",
+      "restored": "81024:2423136876",
+      "same": true
+    },
+    "meleeYes": {
+      "weapon": "sword",
+      "maxDamage": 24.290447999999998,
+      "arenaProfile": 30.211999999999996,
+      "initialHp": 160,
+      "armor": 0.10400000000000001,
+      "hpLoss": 21,
+      "hp": 139,
+      "raw": "81030:3545619373",
+      "restored": "81030:3545619373",
+      "same": true
+    },
+    "bowNo": {
+      "weapon": "bow",
+      "maxDamage": 10.816145,
+      "arenaProfile": 16.1435,
+      "initialHp": 160,
+      "armor": 0.10400000000000001,
+      "hpLoss": 9,
+      "hp": 151,
+      "raw": "81146:61008091",
+      "restored": "81146:61008091",
+      "same": true
+    },
+    "bowYes": {
+      "weapon": "bow",
+      "maxDamage": 10.816145,
+      "arenaProfile": 16.1435,
+      "initialHp": 160,
+      "armor": 0.10400000000000001,
+      "hpLoss": 9,
+      "hp": 151,
+      "raw": "81152:1970578334",
+      "restored": "81152:1970578334",
+      "same": true
+    },
+    "legacyNo": {
+      "hpLoss": 8.800000000000011,
+      "hit": "hit",
+      "hp": 151.2
+    },
+    "legacyYes": {
+      "hpLoss": 10.560000000000002,
+      "hit": "hit",
+      "hp": 149.44
+    }
+  },
+  "mapPixels": 3851,
+  "cards": 2176,
+  "tick": 14,
+  "version": 13
+}

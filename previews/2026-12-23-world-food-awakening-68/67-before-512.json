@@ -1,0 +1,405 @@
+{
+  "ok": true,
+  "newImpl": false,
+  "natural": "78483:2247622240",
+  "results": {
+    "normalRich": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 29,
+      "mood": 29,
+      "hungry": 0,
+      "hp": 92,
+      "maxHp": 94,
+      "thought": "吃饱了",
+      "emote": "happy",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "frugalRich": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 29,
+      "mood": 29,
+      "hungry": 0,
+      "hp": 92,
+      "maxHp": 94,
+      "thought": "吃饱了",
+      "emote": "happy",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "normalSparse": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 19.25,
+      "mood": 29,
+      "hungry": 0,
+      "hp": 92,
+      "maxHp": 94,
+      "thought": "吃饱了",
+      "emote": "happy",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "frugalSparse": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 19.25,
+      "mood": 29,
+      "hungry": 0,
+      "hp": 92,
+      "maxHp": 94,
+      "thought": "吃饱了",
+      "emote": "happy",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "normalBread": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 19,
+      "mood": 29,
+      "hungry": 0,
+      "hp": 92,
+      "maxHp": 94,
+      "thought": "吃饱了",
+      "emote": "happy",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "frugalBread": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 19,
+      "mood": 29,
+      "hungry": 0,
+      "hp": 92,
+      "maxHp": 94,
+      "thought": "吃饱了",
+      "emote": "happy",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "normalBerryOnly": {
+      "consumed": {
+        "berries": 1,
+        "wheat": 0,
+        "bread": 0,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 9,
+      "mood": 28,
+      "hungry": 0,
+      "hp": 92,
+      "maxHp": 94,
+      "thought": "吃饱了",
+      "emote": "happy",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "frugalBerryOnly": {
+      "consumed": {
+        "berries": 1,
+        "wheat": 0,
+        "bread": 0,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 9,
+      "mood": 28,
+      "hungry": 0,
+      "hp": 92,
+      "maxHp": 94,
+      "thought": "吃饱了",
+      "emote": "happy",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "frugalWheatReserve": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 29,
+      "mood": 29,
+      "hungry": 0,
+      "hp": 92,
+      "maxHp": 94,
+      "thought": "吃饱了",
+      "emote": "happy",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "normalShort": {
+      "consumed": {
+        "berries": 0.25,
+        "wheat": 0,
+        "bread": 0,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 0.25,
+      "food": 0,
+      "mood": 10,
+      "hungry": 2,
+      "hp": 89,
+      "maxHp": 94,
+      "thought": "肚子饿了",
+      "emote": "sad",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 0.25,
+        "extra": 0
+      }
+    },
+    "frugalShort": {
+      "consumed": {
+        "berries": 0.25,
+        "wheat": 0,
+        "bread": 0,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 0.25,
+      "food": 0,
+      "mood": 10,
+      "hungry": 2,
+      "hp": 89,
+      "maxHp": 94,
+      "thought": "肚子饿了",
+      "emote": "sad",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 0.25,
+        "extra": 0
+      }
+    },
+    "frugalRoutine": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 29,
+      "mood": 21,
+      "hungry": 0,
+      "hp": 89,
+      "maxHp": 94,
+      "thought": "休息",
+      "emote": null,
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "frugalGrief": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 29,
+      "mood": 21,
+      "hungry": 0,
+      "hp": 89,
+      "maxHp": 94,
+      "thought": "失去了伴侣",
+      "emote": "sad",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "frugalWork": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 29,
+      "mood": 21,
+      "hungry": 0,
+      "hp": 89,
+      "maxHp": 94,
+      "thought": "采伐木材",
+      "emote": null,
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "frugalGuard": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 0,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 0,
+      "food": 30,
+      "mood": 20,
+      "hungry": 0,
+      "hp": 89,
+      "maxHp": 94,
+      "thought": "成亲了",
+      "emote": null,
+      "guardFood": 1,
+      "daily": {
+        "gain": 0,
+        "usual": 1,
+        "extra": 0
+      }
+    },
+    "setter": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 29,
+      "mood": 20,
+      "hungry": 1,
+      "hp": 89,
+      "maxHp": 94,
+      "thought": "成亲了",
+      "emote": null,
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 6,
+        "extra": 0
+      }
+    },
+    "actual": {
+      "consumed": {
+        "berries": 0,
+        "wheat": 0,
+        "bread": 1,
+        "meat": 0,
+        "fish": 0
+      },
+      "total": 1,
+      "food": 29,
+      "mood": 29,
+      "hungry": 0,
+      "hp": 92,
+      "maxHp": 94,
+      "thought": "吃饱了",
+      "emote": "happy",
+      "guardFood": null,
+      "daily": {
+        "gain": 0,
+        "usual": 6,
+        "extra": 0
+      }
+    }
+  },
+  "roundtrip": true,
+  "raw": "78514:3647870564",
+  "restored": "78514:3647870564",
+  "mapPixels": 3851,
+  "cards": 2176,
+  "tick": 13,
+  "version": 13
+}
