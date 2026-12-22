@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "result": {
+    "hero": "唐长乐",
+    "target": "汉谟拉比",
+    "engineer": "卢青岚",
+    "readout": false,
+    "peace": "霸王横扫",
+    "blueprint": "减速结界塔",
+    "actor": {
+      "stamina": 110.044,
+      "stun": 0,
+      "motion": 0,
+      "actionCooldown": 0,
+      "ready": {
+        "sweep": 10.5
+      },
+      "warClock": 2.599999999999999,
+      "hp": 136,
+      "targetHp": 111
+    },
+    "combat": "霸王横扫",
+    "cooldownLater": "霸王横扫",
+    "visible": true,
+    "overflow": false,
+    "mapPixels": 3851
+  },
+  "natural": "78483:2247622240",
+  "raw": "88445:2383248532",
+  "normalized": "88445:1484721444",
+  "same": true,
+  "cards": 2176,
+  "tick": 15,
+  "version": 13
+}
