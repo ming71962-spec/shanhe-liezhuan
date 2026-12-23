@@ -1,0 +1,403 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "66444:81339688",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": false,
+  "ids": [
+    2,
+    8
+  ],
+  "results": {
+    "fight": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        291.264,
+        291.264
+      ],
+      "initial": null,
+      "after": [
+        291.264,
+        291.264
+      ],
+      "recipient": null,
+      "keeper": 2,
+      "warehouse": 2,
+      "raid": true,
+      "guards": [
+        false,
+        false
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    },
+    "far": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "initial": null,
+      "after": [
+        300,
+        300
+      ],
+      "recipient": null,
+      "keeper": 2,
+      "warehouse": 2,
+      "raid": true,
+      "guards": [
+        false,
+        false
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    },
+    "water": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "initial": null,
+      "after": [
+        300,
+        300
+      ],
+      "recipient": null,
+      "keeper": 2,
+      "warehouse": 2,
+      "raid": true,
+      "guards": [
+        false,
+        false
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    },
+    "returning": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        295.97,
+        300
+      ],
+      "initial": null,
+      "after": [
+        295.97,
+        300
+      ],
+      "recipient": null,
+      "keeper": 2,
+      "warehouse": 2,
+      "raid": true,
+      "guards": [
+        false,
+        true
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    },
+    "low": {
+      "before": [
+        300,
+        120
+      ],
+      "afterDecision": [
+        291.264,
+        111.264
+      ],
+      "initial": 1,
+      "after": [
+        291.264,
+        111.264
+      ],
+      "recipient": 1,
+      "keeper": 1,
+      "warehouse": null,
+      "raid": false,
+      "guards": [
+        true,
+        true
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    },
+    "unrelated": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        295.97,
+        300
+      ],
+      "initial": null,
+      "after": [
+        295.97,
+        300
+      ],
+      "recipient": null,
+      "keeper": 2,
+      "warehouse": 2,
+      "raid": true,
+      "guards": [
+        false,
+        false
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    },
+    "peace": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "initial": null,
+      "after": [
+        300,
+        300
+      ],
+      "recipient": null,
+      "keeper": 2,
+      "warehouse": 2,
+      "raid": true,
+      "guards": [
+        false,
+        false
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    },
+    "expired": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "initial": null,
+      "after": [
+        300,
+        300
+      ],
+      "recipient": null,
+      "keeper": 2,
+      "warehouse": 2,
+      "raid": false,
+      "guards": [
+        true,
+        true
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    },
+    "awarded": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "initial": 2,
+      "after": [
+        300,
+        300
+      ],
+      "recipient": 2,
+      "keeper": 2,
+      "warehouse": 2,
+      "raid": true,
+      "guards": [
+        false,
+        false
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    },
+    "prestart": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "initial": null,
+      "after": [
+        300,
+        300
+      ],
+      "recipient": null,
+      "keeper": 2,
+      "warehouse": 2,
+      "raid": true,
+      "guards": [
+        false,
+        false
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    },
+    "noGuard": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        291.264,
+        291.264
+      ],
+      "initial": null,
+      "after": [
+        291.264,
+        291.264
+      ],
+      "recipient": null,
+      "keeper": 2,
+      "warehouse": 2,
+      "raid": true,
+      "guards": [
+        false,
+        false
+      ],
+      "sites": [],
+      "actors": [],
+      "maxActor": 0,
+      "events": [],
+      "hits": 0,
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "restoredActors": [],
+      "relations": [],
+      "p": 8050
+    }
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
