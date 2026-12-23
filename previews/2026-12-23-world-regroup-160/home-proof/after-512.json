@@ -1,0 +1,150 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "initial": "70050:1864464452",
+  "dead": true,
+  "ticks": 1,
+  "logs": [
+    {
+      "now": 2.5833333333333326,
+      "at": {
+        "x": 49.4533835412656,
+        "y": 50.5
+      },
+      "roster": [],
+      "all": [
+        {
+          "id": 3,
+          "p": 7889,
+          "hp": 10,
+          "task": "withdraw",
+          "alive": true
+        },
+        {
+          "id": 4,
+          "p": 7884,
+          "hp": 10,
+          "task": "withdraw",
+          "alive": true
+        },
+        {
+          "id": 5,
+          "p": 8048,
+          "hp": 10,
+          "task": "withdraw",
+          "alive": true
+        }
+      ],
+      "successor": null,
+      "killer": 8
+    }
+  ],
+  "camp": 1,
+  "ids": {
+    "captain": 2,
+    "wounded": 3,
+    "healthy": 4,
+    "other": 5
+  },
+  "successor": null,
+  "tactic": "standard",
+  "final": "72292:3043834242",
+  "catalogue": "994264:2088810448",
+  "stage": "muster",
+  "regroupUntil": 29,
+  "beforeRecruit": {
+    "captain": null,
+    "stage": "muster",
+    "command": null,
+    "soldiers": [
+      3,
+      4,
+      5
+    ],
+    "reserve": {
+      "id": 6,
+      "p": 6442,
+      "militia": false
+    },
+    "events": [],
+    "hash": "72292:2309130866"
+  },
+  "remoteRecruit": {
+    "captain": null,
+    "stage": "muster",
+    "command": null,
+    "soldiers": [
+      3,
+      4,
+      5
+    ],
+    "reserve": {
+      "id": 6,
+      "p": 6442,
+      "militia": false
+    },
+    "events": [],
+    "hash": "72292:3847366235"
+  },
+  "homeRecruit": {
+    "captain": 6,
+    "stage": "muster",
+    "command": null,
+    "soldiers": [
+      6,
+      3,
+      4,
+      5
+    ],
+    "reserve": {
+      "id": 6,
+      "p": 8027,
+      "militia": true
+    },
+    "events": [
+      {
+        "tick": 13,
+        "type": "接旗",
+        "message": "公孙明川在卡林原营地接旗，整顿失去主将的军团。",
+        "at": 8027,
+        "unit": 6,
+        "kingdom": true,
+        "favorite": false,
+        "sequence": 37,
+        "warRecordId": "old:1:2:1"
+      }
+    ],
+    "hash": "72537:279661890"
+  },
+  "next": {
+    "captain": 6,
+    "stage": "muster",
+    "command": "regroup",
+    "soldiers": [
+      6,
+      3,
+      4,
+      5
+    ],
+    "reserve": {
+      "id": 6,
+      "p": 7867,
+      "militia": true
+    },
+    "events": [
+      {
+        "tick": 13,
+        "type": "接旗",
+        "message": "公孙明川在卡林原营地接旗，整顿失去主将的军团。",
+        "at": 8027,
+        "unit": 6,
+        "kingdom": true,
+        "favorite": false,
+        "sequence": 37,
+        "warRecordId": "old:1:2:1"
+      }
+    ],
+    "hash": "72819:3538552501"
+  },
+  "browserErrors": []
+}

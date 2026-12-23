@@ -1,0 +1,317 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "initial": "69912:738811674",
+  "naturalCombat": "72500:800297609",
+  "beforeInjury": {
+    "captain": 2,
+    "captainHp": 273,
+    "healthyHp": 300,
+    "command": "advance"
+  },
+  "atWithdrawal": {
+    "captain": 2,
+    "hp": 90,
+    "task": "withdraw",
+    "retreat": true,
+    "command": "advance"
+  },
+  "beforeHandover": "72729:3153238668",
+  "next": {
+    "captain": null,
+    "stage": "muster",
+    "tactic": "standard",
+    "command": null,
+    "oldTask": "withdraw",
+    "oldHp": 64,
+    "healthyHp": 300,
+    "history": [
+      {
+        "tick": 19,
+        "type": "军旗失落",
+        "message": "周叶初伤退，附近无人能接旗，卡林原军团暂归营整军。",
+        "at": 7889,
+        "unit": null,
+        "kingdom": true,
+        "favorite": false,
+        "sequence": 35,
+        "warRecordId": "old:1:2:1"
+      }
+    ],
+    "final": "73088:228849340",
+    "orders": {
+      "t": 19,
+      "stage": "march",
+      "captain": 2,
+      "task": "withdraw",
+      "retreat": true,
+      "fleet": [],
+      "hostiles": [
+        2
+      ],
+      "members": [
+        {
+          "id": 2,
+          "p": 7889,
+          "hp": 90,
+          "task": "withdraw",
+          "model": {
+            "x": 49.647387466484076,
+            "y": 49.138042425869486,
+            "wasEngaged": true
+          }
+        },
+        {
+          "id": 3,
+          "p": 7889,
+          "hp": 10,
+          "task": "withdraw"
+        },
+        {
+          "id": 4,
+          "p": 6908,
+          "hp": 300,
+          "model": {
+            "x": 28.382621482718843,
+            "y": 43.34692126224103
+          }
+        },
+        {
+          "id": 5,
+          "p": 8048,
+          "hp": 10,
+          "task": "withdraw"
+        }
+      ],
+      "after": null,
+      "missions": [
+        {
+          "id": 2,
+          "p": 7889,
+          "task": "withdraw",
+          "mission": {
+            "goal": 8025,
+            "assault": false,
+            "anchor": null,
+            "battleCommand": null
+          }
+        },
+        {
+          "id": 3,
+          "p": 7889,
+          "task": "withdraw",
+          "mission": {
+            "goal": 8025,
+            "assault": false,
+            "anchor": null,
+            "battleCommand": null
+          }
+        },
+        {
+          "id": 4,
+          "p": 6908,
+          "mission": {
+            "goal": 8025,
+            "assault": false,
+            "anchor": null,
+            "battleCommand": null
+          }
+        },
+        {
+          "id": 5,
+          "p": 8048,
+          "task": "withdraw",
+          "mission": {
+            "goal": 8025,
+            "assault": false,
+            "anchor": null,
+            "battleCommand": null
+          }
+        }
+      ]
+    }
+  },
+  "follow": {
+    "captain": null,
+    "stage": "muster",
+    "command": null,
+    "orders": {
+      "t": 20,
+      "stage": "muster",
+      "captain": null,
+      "fleet": [],
+      "hostiles": [
+        2
+      ],
+      "members": [
+        {
+          "id": 2,
+          "p": 7728,
+          "hp": 64,
+          "task": "withdraw",
+          "model": {
+            "x": 48.83107730365538,
+            "y": 48.02291630621568,
+            "wasEngaged": true
+          }
+        },
+        {
+          "id": 3,
+          "p": 7889,
+          "hp": 10,
+          "task": "withdraw"
+        },
+        {
+          "id": 4,
+          "p": 7068,
+          "hp": 300,
+          "model": {
+            "x": 28.496692184688794,
+            "y": 44.53554255603911
+          }
+        },
+        {
+          "id": 5,
+          "p": 8048,
+          "hp": 10,
+          "task": "withdraw"
+        }
+      ],
+      "after": null,
+      "missions": [
+        {
+          "id": 2,
+          "p": 7728,
+          "task": "withdraw",
+          "mission": {
+            "goal": 8025,
+            "assault": false,
+            "anchor": null,
+            "battleCommand": null
+          }
+        },
+        {
+          "id": 3,
+          "p": 7889,
+          "task": "withdraw",
+          "mission": {
+            "goal": 8025,
+            "assault": false,
+            "anchor": null,
+            "battleCommand": null
+          }
+        },
+        {
+          "id": 4,
+          "p": 7068,
+          "mission": {
+            "goal": 8025,
+            "assault": false,
+            "anchor": null,
+            "battleCommand": null
+          }
+        },
+        {
+          "id": 5,
+          "p": 8048,
+          "task": "withdraw",
+          "mission": {
+            "goal": 8025,
+            "assault": false,
+            "anchor": null,
+            "battleCommand": null
+          }
+        }
+      ]
+    },
+    "history": [
+      {
+        "tick": 19,
+        "type": "军旗失落",
+        "message": "周叶初伤退，附近无人能接旗，卡林原军团暂归营整军。",
+        "at": 7889,
+        "unit": null,
+        "kingdom": true,
+        "favorite": false,
+        "sequence": 35,
+        "warRecordId": "old:1:2:1"
+      }
+    ],
+    "final": "73133:2259791153"
+  },
+  "state": "73133:2259791153",
+  "flags": {
+    "initialFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 306,
+        "y": 350
+      }
+    ],
+    "activeFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 306,
+        "y": 350
+      }
+    ],
+    "pausedFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 306,
+        "y": 350
+      }
+    ],
+    "later": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 306,
+        "y": 350
+      }
+    ],
+    "expiredFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 306,
+        "y": 350
+      }
+    ],
+    "finishedFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 306,
+        "y": 350
+      }
+    ],
+    "restoredFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 306,
+        "y": 350
+      }
+    ]
+  },
+  "ids": {
+    "captain": 2,
+    "wounded": 3,
+    "healthy": 4,
+    "other": 5
+  },
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
