@@ -1,0 +1,521 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "spots": {
+    "open": {
+      "p": 869,
+      "enemy": 549,
+      "blocked": 0,
+      "crossed": 0,
+      "reachable": 31,
+      "legal": 8
+    },
+    "cliff": {
+      "p": 2788,
+      "enemy": 2308,
+      "blocked": 4,
+      "crossed": 0,
+      "reachable": 21,
+      "legal": 4
+    },
+    "corner": {
+      "p": 869,
+      "enemy": 868,
+      "controlled": "two-rock corner"
+    },
+    "tight": {
+      "p": 869,
+      "enemy": 868,
+      "controlled": "two-cell pocket"
+    }
+  },
+  "newer": false,
+  "cases": {
+    "open": {
+      "site": {
+        "p": 869,
+        "enemy": 549,
+        "blocked": 0,
+        "crossed": 0,
+        "reachable": 31,
+        "legal": 8
+      },
+      "metrics": {
+        "count": 8,
+        "uniqueTiles": 8,
+        "uniquePositions": 8,
+        "atCaster": 0,
+        "crossed": 0,
+        "wet": 0,
+        "minPair": 1.0715136106222514,
+        "cooldown": 20.4,
+        "cast": true
+      },
+      "actual": [
+        {
+          "key": "e:12:p:13:0",
+          "x": 70.9,
+          "y": 5.5,
+          "p": 870,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000057,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:1",
+          "x": 70.48994949366117,
+          "y": 6.489949493661166,
+          "p": 1030,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000037,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:2",
+          "x": 69.5,
+          "y": 6.9,
+          "p": 1029,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000004,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:3",
+          "x": 68.51005050633883,
+          "y": 6.489949493661166,
+          "p": 1028,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000037,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:4",
+          "x": 68.1,
+          "y": 5.5,
+          "p": 868,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000057,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:5",
+          "x": 68.51005050633883,
+          "y": 4.510050506338834,
+          "p": 708,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000037,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:6",
+          "x": 69.5,
+          "y": 4.1,
+          "p": 709,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000004,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:7",
+          "x": 70.48994949366117,
+          "y": 4.510050506338834,
+          "p": 710,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000037,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        }
+      ],
+      "planned": null,
+      "after": 8,
+      "state": "84761:1402612665"
+    },
+    "cliff": {
+      "site": {
+        "p": 2788,
+        "enemy": 2308,
+        "blocked": 4,
+        "crossed": 0,
+        "reachable": 21,
+        "legal": 4
+      },
+      "metrics": {
+        "count": 8,
+        "uniqueTiles": 5,
+        "uniquePositions": 5,
+        "atCaster": 4,
+        "crossed": 0,
+        "wet": 0,
+        "minPair": 0,
+        "cooldown": 20.4,
+        "cast": true
+      },
+      "actual": [
+        {
+          "key": "e:12:p:13:0",
+          "x": 69.9,
+          "y": 17.5,
+          "p": 2789,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000057,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:1",
+          "x": 68.5,
+          "y": 17.5,
+          "p": 2788,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:2",
+          "x": 68.5,
+          "y": 17.5,
+          "p": 2788,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:3",
+          "x": 68.5,
+          "y": 17.5,
+          "p": 2788,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:4",
+          "x": 68.5,
+          "y": 17.5,
+          "p": 2788,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:5",
+          "x": 67.51005050633883,
+          "y": 16.510050506338835,
+          "p": 2627,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000024,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:6",
+          "x": 68.5,
+          "y": 16.1,
+          "p": 2628,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.3999999999999986,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:7",
+          "x": 69.48994949366117,
+          "y": 16.510050506338832,
+          "p": 2629,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000048,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        }
+      ],
+      "planned": null,
+      "after": 8,
+      "state": "84785:252210821"
+    },
+    "corner": {
+      "site": {
+        "p": 869,
+        "enemy": 868,
+        "controlled": "two-rock corner"
+      },
+      "metrics": {
+        "count": 8,
+        "uniqueTiles": 7,
+        "uniquePositions": 7,
+        "atCaster": 2,
+        "crossed": 1,
+        "wet": 0,
+        "minPair": 0,
+        "cooldown": 20.4,
+        "cast": true
+      },
+      "actual": [
+        {
+          "key": "e:12:p:13:0",
+          "x": 69.5,
+          "y": 5.5,
+          "p": 869,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:1",
+          "x": 70.48994949366117,
+          "y": 6.489949493661166,
+          "p": 1030,
+          "sameLand": false,
+          "dry": true,
+          "dist": 1.4000000000000037,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:2",
+          "x": 69.5,
+          "y": 5.5,
+          "p": 869,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:3",
+          "x": 68.51005050633883,
+          "y": 6.489949493661166,
+          "p": 1028,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000037,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:4",
+          "x": 68.1,
+          "y": 5.5,
+          "p": 868,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000057,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:5",
+          "x": 68.51005050633883,
+          "y": 4.510050506338834,
+          "p": 708,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000037,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:6",
+          "x": 69.5,
+          "y": 4.1,
+          "p": 709,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000004,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:7",
+          "x": 70.48994949366117,
+          "y": 4.510050506338834,
+          "p": 710,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000037,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        }
+      ],
+      "planned": null,
+      "after": 8,
+      "state": "84238:2222530665"
+    },
+    "tight": {
+      "site": {
+        "p": 869,
+        "enemy": 868,
+        "controlled": "two-cell pocket"
+      },
+      "metrics": {
+        "count": 8,
+        "uniqueTiles": 2,
+        "uniquePositions": 2,
+        "atCaster": 7,
+        "crossed": 0,
+        "wet": 0,
+        "minPair": 0,
+        "cooldown": 20.4,
+        "cast": true
+      },
+      "actual": [
+        {
+          "key": "e:12:p:13:0",
+          "x": 69.5,
+          "y": 5.5,
+          "p": 869,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:1",
+          "x": 69.5,
+          "y": 5.5,
+          "p": 869,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:2",
+          "x": 69.5,
+          "y": 5.5,
+          "p": 869,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:3",
+          "x": 69.5,
+          "y": 5.5,
+          "p": 869,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:4",
+          "x": 68.1,
+          "y": 5.5,
+          "p": 868,
+          "sameLand": true,
+          "dry": true,
+          "dist": 1.4000000000000057,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:5",
+          "x": 69.5,
+          "y": 5.5,
+          "p": 869,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:6",
+          "x": 69.5,
+          "y": 5.5,
+          "p": 869,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        },
+        {
+          "key": "e:12:p:13:7",
+          "x": 69.5,
+          "y": 5.5,
+          "p": 869,
+          "sameLand": true,
+          "dry": true,
+          "dist": 0,
+          "owner": "p:13",
+          "hp": 70,
+          "expires": 33.4
+        }
+      ],
+      "planned": null,
+      "after": 8,
+      "state": "83905:2914816908"
+    }
+  },
+  "version": 13,
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
