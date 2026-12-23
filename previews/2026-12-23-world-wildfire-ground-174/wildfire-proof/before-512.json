@@ -1,0 +1,128 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "state": "78627:1120932804",
+  "after": "78627:1120932804",
+  "fires": [
+    {
+      "p": 10286,
+      "fuel": 18
+    },
+    {
+      "p": 10287,
+      "fuel": 18
+    },
+    {
+      "p": 10446,
+      "fuel": 18
+    },
+    {
+      "p": 10447,
+      "fuel": 4
+    }
+  ],
+  "samples": [
+    {
+      "shape": 0,
+      "lift": 0,
+      "mirror": false,
+      "solid": 151,
+      "bright": 64,
+      "hash": 3186130194
+    },
+    {
+      "shape": 0,
+      "lift": 0,
+      "mirror": true,
+      "solid": 151,
+      "bright": 64,
+      "hash": 327542258
+    },
+    {
+      "shape": 0,
+      "lift": 2,
+      "mirror": false,
+      "solid": 135,
+      "bright": 61,
+      "hash": 1374863795
+    },
+    {
+      "shape": 0,
+      "lift": 2,
+      "mirror": true,
+      "solid": 135,
+      "bright": 61,
+      "hash": 672890099
+    },
+    {
+      "shape": 1,
+      "lift": 0,
+      "mirror": false,
+      "solid": 163,
+      "bright": 68,
+      "hash": 1838662631
+    },
+    {
+      "shape": 1,
+      "lift": 0,
+      "mirror": true,
+      "solid": 163,
+      "bright": 68,
+      "hash": 2440294699
+    },
+    {
+      "shape": 1,
+      "lift": 2,
+      "mirror": false,
+      "solid": 149,
+      "bright": 68,
+      "hash": 2096132519
+    },
+    {
+      "shape": 1,
+      "lift": 2,
+      "mirror": true,
+      "solid": 149,
+      "bright": 68,
+      "hash": 1112599147
+    },
+    {
+      "shape": 2,
+      "lift": 0,
+      "mirror": false,
+      "solid": 155,
+      "bright": 65,
+      "hash": 1183092294
+    },
+    {
+      "shape": 2,
+      "lift": 0,
+      "mirror": true,
+      "solid": 155,
+      "bright": 65,
+      "hash": 3152045966
+    },
+    {
+      "shape": 2,
+      "lift": 2,
+      "mirror": false,
+      "solid": 137,
+      "bright": 62,
+      "hash": 2556703055
+    },
+    {
+      "shape": 2,
+      "lift": 2,
+      "mirror": true,
+      "solid": 137,
+      "bright": 62,
+      "hash": 1497123095
+    }
+  ],
+  "atlas": 12,
+  "version": 13,
+  "finite": true,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}

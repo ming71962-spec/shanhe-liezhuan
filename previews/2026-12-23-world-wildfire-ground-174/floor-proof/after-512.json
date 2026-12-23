@@ -1,0 +1,139 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "state": "78627:1120932804",
+  "after": "78627:1120932804",
+  "fires": [
+    {
+      "p": 10286,
+      "fuel": 18
+    },
+    {
+      "p": 10287,
+      "fuel": 18
+    },
+    {
+      "p": 10446,
+      "fuel": 18
+    },
+    {
+      "p": 10447,
+      "fuel": 4
+    }
+  ],
+  "samples": [
+    {
+      "shape": 0,
+      "lift": 0,
+      "mirror": false,
+      "solid": 155,
+      "bright": 36,
+      "hash": 2724413044
+    },
+    {
+      "shape": 0,
+      "lift": 0,
+      "mirror": true,
+      "solid": 155,
+      "bright": 36,
+      "hash": 2945707924
+    },
+    {
+      "shape": 0,
+      "lift": 2,
+      "mirror": false,
+      "solid": 114,
+      "bright": 26,
+      "hash": 1898306658
+    },
+    {
+      "shape": 0,
+      "lift": 2,
+      "mirror": true,
+      "solid": 114,
+      "bright": 26,
+      "hash": 2732414250
+    },
+    {
+      "shape": 1,
+      "lift": 0,
+      "mirror": false,
+      "solid": 167,
+      "bright": 36,
+      "hash": 794111716
+    },
+    {
+      "shape": 1,
+      "lift": 0,
+      "mirror": true,
+      "solid": 167,
+      "bright": 36,
+      "hash": 2117161316
+    },
+    {
+      "shape": 1,
+      "lift": 2,
+      "mirror": false,
+      "solid": 126,
+      "bright": 27,
+      "hash": 3269534975
+    },
+    {
+      "shape": 1,
+      "lift": 2,
+      "mirror": true,
+      "solid": 126,
+      "bright": 27,
+      "hash": 271580247
+    },
+    {
+      "shape": 2,
+      "lift": 0,
+      "mirror": false,
+      "solid": 159,
+      "bright": 36,
+      "hash": 3876577528
+    },
+    {
+      "shape": 2,
+      "lift": 0,
+      "mirror": true,
+      "solid": 159,
+      "bright": 36,
+      "hash": 63996984
+    },
+    {
+      "shape": 2,
+      "lift": 2,
+      "mirror": false,
+      "solid": 117,
+      "bright": 26,
+      "hash": 698651739
+    },
+    {
+      "shape": 2,
+      "lift": 2,
+      "mirror": true,
+      "solid": 117,
+      "bright": 26,
+      "hash": 2473754335
+    }
+  ],
+  "floor": {
+    "overlap": 0,
+    "seam": 28,
+    "pairs": 4,
+    "painted": 210
+  },
+  "expiration": {
+    "p": 10447,
+    "painted": 147,
+    "overlap": 0
+  },
+  "atlas": 12,
+  "version": 13,
+  "finite": true,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
