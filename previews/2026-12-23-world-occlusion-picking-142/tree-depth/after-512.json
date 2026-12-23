@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "after": true,
+  "results": {
+    "unit": {
+      "winner": "unit",
+      "clicked": "unit",
+      "clickedId": 2,
+      "p": 4819,
+      "uOrder": 37,
+      "tOrder": 35,
+      "point": [
+        2.75,
+        1.75
+      ],
+      "state": "68133:2949493127"
+    },
+    "resource": {
+      "winner": "resource",
+      "clicked": "resource",
+      "clickedId": 3699,
+      "p": 3699,
+      "uOrder": 16,
+      "tOrder": 18,
+      "point": [
+        3.25,
+        1.75
+      ],
+      "state": "68133:2680254787"
+    }
+  },
+  "follow": {
+    "selected": "unit",
+    "id": 2,
+    "tree": null
+  },
+  "natural": "78440:186337209",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}

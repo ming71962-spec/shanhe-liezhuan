@@ -1,0 +1,38 @@
+{
+  "ok": true,
+  "after": false,
+  "found": {
+    "p": 4810,
+    "building": 4970,
+    "wx": 83.25,
+    "wy": 241.75,
+    "normal": {
+      "kind": "building",
+      "id": 4970
+    },
+    "aperture": {
+      "kind": "building",
+      "id": 4970
+    },
+    "focus": {
+      "x": 82.5,
+      "y": 240
+    }
+  },
+  "solid": {
+    "wx": 88.5,
+    "wy": 243.5,
+    "hit": {
+      "kind": "building",
+      "id": 4970
+    }
+  },
+  "natural": "78440:186337209",
+  "raw": "68133:355857795",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}
