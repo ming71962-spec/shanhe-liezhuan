@@ -1,0 +1,244 @@
+{
+  "ok": true,
+  "natural": "66635:2322364885",
+  "raw": "66934:3488569033",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "docks": [
+    {
+      "p": 5506,
+      "sea": 5505
+    },
+    {
+      "p": 5022,
+      "sea": 5021
+    }
+  ],
+  "fleet": [
+    {
+      "id": 4,
+      "kind": "transport",
+      "dock": 5506,
+      "stage": "idle",
+      "p": 5505
+    },
+    {
+      "id": 5,
+      "kind": "fishing",
+      "dock": 5506,
+      "stage": "idle",
+      "p": 5505
+    },
+    {
+      "id": 6,
+      "kind": "trade",
+      "dock": 5506,
+      "stage": "idle",
+      "p": 5505
+    },
+    {
+      "id": 7,
+      "kind": "transport",
+      "dock": 5022,
+      "stage": "idle",
+      "p": 5021
+    },
+    {
+      "id": 8,
+      "kind": "fishing",
+      "dock": 5022,
+      "stage": "idle",
+      "p": 5021
+    },
+    {
+      "id": 9,
+      "kind": "trade",
+      "dock": 5022,
+      "stage": "idle",
+      "p": 5021
+    }
+  ],
+  "sailed": {
+    "id": 8,
+    "from": 5021,
+    "p": 5020,
+    "stage": "sailing",
+    "catch": 0
+  },
+  "caught": {
+    "id": 8,
+    "p": 4061,
+    "catch": 4,
+    "stage": "fishing"
+  },
+  "merchant": {
+    "id": 9,
+    "from": 5021,
+    "p": 5181,
+    "cargo": {
+      "key": "iron",
+      "amount": 4
+    },
+    "stage": "sailing"
+  },
+  "stats": [
+    {
+      "i": 1,
+      "landings": 0,
+      "trades": 0
+    },
+    {
+      "i": 2,
+      "landings": 0,
+      "trades": 0
+    },
+    {
+      "i": 3,
+      "landings": 0,
+      "trades": 0
+    },
+    {
+      "i": 4,
+      "landings": 0,
+      "trades": 0
+    },
+    {
+      "i": 5,
+      "landings": 0,
+      "trades": 0
+    },
+    {
+      "i": 6,
+      "landings": 0,
+      "trades": 0
+    },
+    {
+      "i": 7,
+      "landings": 0,
+      "trades": 0
+    },
+    {
+      "i": 8,
+      "landings": 0,
+      "trades": 0
+    },
+    {
+      "i": 9,
+      "landings": 0,
+      "trades": 0
+    },
+    {
+      "i": 10,
+      "landings": 0,
+      "trades": 1
+    },
+    {
+      "i": 11,
+      "landings": 0,
+      "trades": 1
+    },
+    {
+      "i": 12,
+      "landings": 0,
+      "trades": 1
+    },
+    {
+      "i": 13,
+      "landings": 0,
+      "trades": 2
+    },
+    {
+      "i": 14,
+      "landings": 0,
+      "trades": 2
+    },
+    {
+      "i": 15,
+      "landings": 0,
+      "trades": 2
+    },
+    {
+      "i": 16,
+      "landings": 0,
+      "trades": 2
+    },
+    {
+      "i": 17,
+      "landings": 0,
+      "trades": 2
+    },
+    {
+      "i": 18,
+      "landings": 0,
+      "trades": 2
+    },
+    {
+      "i": 19,
+      "landings": 0,
+      "trades": 2
+    },
+    {
+      "i": 20,
+      "landings": 0,
+      "trades": 2
+    },
+    {
+      "i": 21,
+      "landings": 0,
+      "trades": 2
+    },
+    {
+      "i": 22,
+      "landings": 0,
+      "trades": 2
+    },
+    {
+      "i": 23,
+      "landings": 1,
+      "trades": 2
+    }
+  ],
+  "final": "67597:871958935",
+  "visual": {
+    "sail": {
+      "id": 8,
+      "stage": "sailing",
+      "rowing": true,
+      "bob": 0,
+      "catch": 0
+    },
+    "pauseA": {
+      "id": 8,
+      "stage": "sailing",
+      "rowing": false,
+      "bob": 0,
+      "catch": 0
+    },
+    "pauseB": {
+      "id": 8,
+      "stage": "sailing",
+      "rowing": false,
+      "bob": 0,
+      "catch": 0
+    },
+    "fA": {
+      "id": 8,
+      "stage": "fishing",
+      "rod": true,
+      "age": 0.35,
+      "catch": 4
+    },
+    "fB": {
+      "id": 8,
+      "stage": "fishing",
+      "rod": true,
+      "age": 0.35,
+      "catch": 4
+    }
+  },
+  "cap": true,
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
