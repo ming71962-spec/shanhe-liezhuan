@@ -1,0 +1,227 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "raw": "70034:1215954158",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": true,
+  "deposit": {
+    "amount": 9.94,
+    "target": 8047,
+    "publicGain": 7.039999999999992,
+    "stored": 2.9,
+    "storedBefore": 0,
+    "steps": 5,
+    "walk": 1,
+    "events": [
+      {
+        "sequence": 1,
+        "at": 18,
+        "camp": 1,
+        "p": 8047,
+        "kind": "deposit",
+        "amount": 2.9,
+        "before": 0,
+        "after": 2.9,
+        "actor": 2
+      }
+    ]
+  },
+  "release": {
+    "pre": 2.9,
+    "post": 0,
+    "events": [
+      {
+        "sequence": 1,
+        "at": 18,
+        "camp": 1,
+        "p": 8047,
+        "kind": "release",
+        "amount": 2.9,
+        "before": 2.9,
+        "after": 0,
+        "actor": null
+      }
+    ],
+    "food": 0,
+    "used": 2.900000000000007
+  },
+  "checks": {
+    "fire": {
+      "amount": 9.94,
+      "target": 7401,
+      "publicGain": 9.939999999999998,
+      "stored": 0,
+      "storedBefore": 0,
+      "steps": 5,
+      "walk": 2,
+      "events": []
+    },
+    "low": {
+      "amount": 9.94,
+      "target": 7401,
+      "publicGain": 9.94,
+      "stored": 0,
+      "storedBefore": 0,
+      "steps": 5,
+      "walk": 2,
+      "events": []
+    },
+    "broken": {
+      "amount": 9.94,
+      "target": 7401,
+      "publicGain": 9.939999999999998,
+      "stored": 0,
+      "storedBefore": 0,
+      "steps": 5,
+      "walk": 2,
+      "events": []
+    },
+    "full": {
+      "amount": 9.94,
+      "target": 7401,
+      "publicGain": 9.939999999999998,
+      "stored": 32,
+      "storedBefore": 32,
+      "steps": 5,
+      "walk": 2,
+      "events": []
+    },
+    "barrier": {
+      "amount": 9.94,
+      "target": 7401,
+      "publicGain": 9.939999999999998,
+      "stored": 0,
+      "storedBefore": 0,
+      "steps": 5,
+      "walk": 2,
+      "events": []
+    }
+  },
+  "others": {
+    "abundant": {
+      "pre": 2.9,
+      "post": 2.9,
+      "events": [],
+      "food": 121.03999999999999,
+      "used": 6
+    },
+    "fire": {
+      "pre": 2.9,
+      "post": 2.9,
+      "events": [],
+      "food": 7.105427357601002e-15,
+      "used": 4.263256414560601e-14
+    },
+    "destroyed": {
+      "pre": 0,
+      "post": 0,
+      "events": [],
+      "food": 7.105427357601002e-15,
+      "used": 4.263256414560601e-14
+    },
+    "lawoff": {
+      "pre": 2.9,
+      "post": 2.9,
+      "events": [],
+      "food": 7.105427357601002e-15,
+      "used": 4.263256414560601e-14
+    }
+  },
+  "visual": {
+    "initial": {
+      "p": 8047,
+      "kind": "deposit",
+      "phase": 0.13333333333333333,
+      "amount": 2.9
+    },
+    "paused": {
+      "p": 8047,
+      "kind": "deposit",
+      "phase": 0.13333333333333333,
+      "amount": 2.9
+    },
+    "fast": {
+      "p": 8047,
+      "kind": "deposit",
+      "phase": 0.5777777777777777,
+      "amount": 2.9
+    },
+    "expired": true,
+    "fireSuppressed": true,
+    "releaseLabel": true
+  },
+  "uiCap": true,
+  "ui": {
+    "deposit": {
+      "stock": 2.9,
+      "flows": [
+        {
+          "kind": "deposit",
+          "amount": 2.9,
+          "before": 0,
+          "after": 2.9,
+          "actor": 2
+        }
+      ]
+    },
+    "release": {
+      "stock": 0,
+      "flows": [
+        {
+          "kind": "release",
+          "amount": 2.9,
+          "before": 2.9,
+          "after": 0,
+          "actor": null
+        }
+      ]
+    },
+    "idle": {
+      "stock": 2.9,
+      "flows": []
+    },
+    "combined": {
+      "stock": 0,
+      "flows": [
+        {
+          "kind": "release",
+          "amount": 2.9,
+          "before": 2.9,
+          "after": 0,
+          "actor": null
+        },
+        {
+          "kind": "deposit",
+          "amount": 2.9,
+          "before": 0,
+          "after": 2.9,
+          "actor": 2
+        }
+      ]
+    }
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "depositPanel": {
+    "amount": "2.9",
+    "text": "第 1 年 3 月 · 实际入储 +2.9 份小麦\n\n储备 0 → 2.9 份\n\n送粮人 · 周叶初",
+    "person": "2"
+  },
+  "actorClick": {
+    "kind": "unit",
+    "id": 2
+  },
+  "releasePanel": {
+    "amount": "2.9",
+    "text": "第 1 年 3 月 · 实际开仓 −2.9 份小麦\n\n储备 2.9 → 0 份",
+    "person": null
+  },
+  "idlePanel": {
+    "text": "义仓\n看所属城镇 · 卡林原\n等级\n1 级\n状态\n已建成\n关联农田\n0 块\n义仓独立储粮\n\n可用 · 2.9 / 32 份小麦\n\n只有真正运至义仓的小麦，在公共粮充足时留存约三成；公共粮不足1.5日时实际拨出。本仓与本城公共粮分开；毁坏储粮失落。\n\n看设计者 · 安娜·阿赫玛托娃\n近期实际流转\n\n近期观察暂无流转记录；现存储粮如实显示，读档不会重播历史。",
+    "count": 0
+  },
+  "ordinaryPanel": "粮仓\n看所属城镇 · 卡林原\n等级\n1 级\n状态\n已建成\n关联农田\n0 块\n普通粮仓\n\n普通粮仓的粮食计入本城公共库存，不另设独立储备。这里是当前公共入库点。\n\n本城公共仓\n\n以下是全城库存，不是独立建筑存量。\n\n粮食\n127\n木材\n60\n石料\n20\n铁矿\n10",
+  "browserErrors": []
+}

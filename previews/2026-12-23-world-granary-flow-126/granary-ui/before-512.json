@@ -1,0 +1,158 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "raw": "70034:1215954158",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": true,
+  "deposit": {
+    "amount": 9.94,
+    "target": 8047,
+    "publicGain": 7.039999999999992,
+    "stored": 2.9,
+    "storedBefore": 0,
+    "steps": 5,
+    "walk": 1,
+    "events": [
+      {
+        "sequence": 1,
+        "at": 18,
+        "camp": 1,
+        "p": 8047,
+        "kind": "deposit",
+        "amount": 2.9,
+        "before": 0,
+        "after": 2.9
+      }
+    ]
+  },
+  "release": {
+    "pre": 2.9,
+    "post": 0,
+    "events": [
+      {
+        "sequence": 1,
+        "at": 18,
+        "camp": 1,
+        "p": 8047,
+        "kind": "release",
+        "amount": 2.9,
+        "before": 2.9,
+        "after": 0
+      }
+    ],
+    "food": 0,
+    "used": 2.900000000000007
+  },
+  "checks": {
+    "fire": {
+      "amount": 9.94,
+      "target": 7401,
+      "publicGain": 9.939999999999998,
+      "stored": 0,
+      "storedBefore": 0,
+      "steps": 5,
+      "walk": 2,
+      "events": []
+    },
+    "low": {
+      "amount": 9.94,
+      "target": 7401,
+      "publicGain": 9.94,
+      "stored": 0,
+      "storedBefore": 0,
+      "steps": 5,
+      "walk": 2,
+      "events": []
+    },
+    "broken": {
+      "amount": 9.94,
+      "target": 7401,
+      "publicGain": 9.939999999999998,
+      "stored": 0,
+      "storedBefore": 0,
+      "steps": 5,
+      "walk": 2,
+      "events": []
+    },
+    "full": {
+      "amount": 9.94,
+      "target": 7401,
+      "publicGain": 9.939999999999998,
+      "stored": 32,
+      "storedBefore": 32,
+      "steps": 5,
+      "walk": 2,
+      "events": []
+    },
+    "barrier": {
+      "amount": 9.94,
+      "target": 7401,
+      "publicGain": 9.939999999999998,
+      "stored": 0,
+      "storedBefore": 0,
+      "steps": 5,
+      "walk": 2,
+      "events": []
+    }
+  },
+  "others": {
+    "abundant": {
+      "pre": 2.9,
+      "post": 2.9,
+      "events": [],
+      "food": 121.03999999999999,
+      "used": 6
+    },
+    "fire": {
+      "pre": 2.9,
+      "post": 2.9,
+      "events": [],
+      "food": 7.105427357601002e-15,
+      "used": 4.263256414560601e-14
+    },
+    "destroyed": {
+      "pre": 0,
+      "post": 0,
+      "events": [],
+      "food": 7.105427357601002e-15,
+      "used": 4.263256414560601e-14
+    },
+    "lawoff": {
+      "pre": 2.9,
+      "post": 2.9,
+      "events": [],
+      "food": 7.105427357601002e-15,
+      "used": 4.263256414560601e-14
+    }
+  },
+  "visual": {
+    "initial": {
+      "p": 8047,
+      "kind": "deposit",
+      "phase": 0.13333333333333333,
+      "amount": 2.9
+    },
+    "paused": {
+      "p": 8047,
+      "kind": "deposit",
+      "phase": 0.13333333333333333,
+      "amount": 2.9
+    },
+    "fast": {
+      "p": 8047,
+      "kind": "deposit",
+      "phase": 0.5777777777777777,
+      "amount": 2.9
+    },
+    "expired": true,
+    "fireSuppressed": true,
+    "releaseLabel": true
+  },
+  "uiCap": false,
+  "ui": null,
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
