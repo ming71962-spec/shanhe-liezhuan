@@ -1,0 +1,1077 @@
+{
+  "ok": true,
+  "enabled": true,
+  "natural": "78600:3330212700",
+  "start": 9650,
+  "cases": {
+    "ordinary": {
+      "raw": "78666:3194509163",
+      "before": 26,
+      "remaining": 0,
+      "secondBefore": 0,
+      "secondRemaining": 0,
+      "events": [
+        {
+          "unitId": 2,
+          "from": 9650,
+          "target": 9651,
+          "at": 13,
+          "before": 26,
+          "secondary": false
+        }
+      ],
+      "current": {
+        "trace": [
+          {
+            "unitId": 2,
+            "from": 9650,
+            "target": 9651,
+            "at": 13,
+            "before": 26,
+            "secondary": false,
+            "age": 0
+          }
+        ],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": true,
+            "tool": "bucket"
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "later": {
+        "trace": [
+          {
+            "unitId": 2,
+            "from": 9650,
+            "target": 9651,
+            "at": 13,
+            "before": 26,
+            "secondary": false,
+            "age": 220
+          }
+        ],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "pause": {
+        "trace": [
+          {
+            "unitId": 2,
+            "from": 9650,
+            "target": 9651,
+            "at": 13,
+            "before": 26,
+            "secondary": false,
+            "age": 220
+          }
+        ],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "paused": {
+        "trace": [
+          {
+            "unitId": 2,
+            "from": 9650,
+            "target": 9651,
+            "at": 13,
+            "before": 26,
+            "secondary": false,
+            "age": 220
+          }
+        ],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "resume": {
+        "trace": [
+          {
+            "unitId": 2,
+            "from": 9650,
+            "target": 9651,
+            "at": 13,
+            "before": 26,
+            "secondary": false,
+            "age": 220
+          }
+        ],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "expired": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "noReplay": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "restored": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      }
+    },
+    "special": {
+      "raw": "80059:3124644269",
+      "before": 26,
+      "remaining": 0,
+      "secondBefore": 26,
+      "secondRemaining": 0,
+      "events": [
+        {
+          "unitId": 13,
+          "from": 9650,
+          "target": 9652,
+          "at": 13,
+          "before": 26,
+          "secondary": false
+        },
+        {
+          "unitId": 13,
+          "from": 9650,
+          "target": 9648,
+          "at": 13,
+          "before": 26,
+          "secondary": true
+        }
+      ],
+      "current": {
+        "trace": [
+          {
+            "unitId": 13,
+            "from": 9650,
+            "target": 9652,
+            "at": 13,
+            "before": 26,
+            "secondary": false,
+            "age": 0
+          }
+        ],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 13,
+            "throwing": true,
+            "tool": "bucket"
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "later": {
+        "trace": [
+          {
+            "unitId": 13,
+            "from": 9650,
+            "target": 9652,
+            "at": 13,
+            "before": 26,
+            "secondary": false,
+            "age": 220
+          },
+          {
+            "unitId": 13,
+            "from": 9650,
+            "target": 9648,
+            "at": 13,
+            "before": 26,
+            "secondary": true,
+            "age": 150
+          }
+        ],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 13,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "pause": {
+        "trace": [
+          {
+            "unitId": 13,
+            "from": 9650,
+            "target": 9652,
+            "at": 13,
+            "before": 26,
+            "secondary": false,
+            "age": 220
+          },
+          {
+            "unitId": 13,
+            "from": 9650,
+            "target": 9648,
+            "at": 13,
+            "before": 26,
+            "secondary": true,
+            "age": 150
+          }
+        ],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 13,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "paused": {
+        "trace": [
+          {
+            "unitId": 13,
+            "from": 9650,
+            "target": 9652,
+            "at": 13,
+            "before": 26,
+            "secondary": false,
+            "age": 220
+          },
+          {
+            "unitId": 13,
+            "from": 9650,
+            "target": 9648,
+            "at": 13,
+            "before": 26,
+            "secondary": true,
+            "age": 150
+          }
+        ],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 13,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "resume": {
+        "trace": [
+          {
+            "unitId": 13,
+            "from": 9650,
+            "target": 9652,
+            "at": 13,
+            "before": 26,
+            "secondary": false,
+            "age": 220
+          },
+          {
+            "unitId": 13,
+            "from": 9650,
+            "target": 9648,
+            "at": 13,
+            "before": 26,
+            "secondary": true,
+            "age": 150
+          }
+        ],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 13,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "expired": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 13,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "noReplay": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 13,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "restored": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 13,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      }
+    },
+    "invalid": {
+      "raw": "78545:2229174072",
+      "before": 26,
+      "remaining": 26,
+      "secondBefore": 0,
+      "secondRemaining": 0,
+      "events": [],
+      "current": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "later": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "pause": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "paused": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "resume": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "expired": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "noReplay": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      },
+      "restored": {
+        "trace": [],
+        "bodies": [
+          {
+            "id": 1,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 3,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 6,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 2,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 4,
+            "throwing": false,
+            "tool": null
+          },
+          {
+            "id": 5,
+            "throwing": false,
+            "tool": null
+          }
+        ]
+      }
+    }
+  },
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}

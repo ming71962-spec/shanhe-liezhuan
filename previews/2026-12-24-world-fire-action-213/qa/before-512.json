@@ -1,0 +1,150 @@
+{
+  "ok": true,
+  "enabled": false,
+  "natural": "78600:3330212700",
+  "start": 9650,
+  "cases": {
+    "ordinary": {
+      "raw": "78666:3194509163",
+      "before": 26,
+      "remaining": 0,
+      "secondBefore": 0,
+      "secondRemaining": 0,
+      "events": [],
+      "current": {
+        "trace": [
+          {
+            "target": 9651
+          }
+        ],
+        "bodies": []
+      },
+      "later": {
+        "trace": [],
+        "bodies": []
+      },
+      "pause": {
+        "trace": [],
+        "bodies": []
+      },
+      "paused": {
+        "trace": [],
+        "bodies": []
+      },
+      "resume": {
+        "trace": [],
+        "bodies": []
+      },
+      "expired": {
+        "trace": [],
+        "bodies": []
+      },
+      "noReplay": {
+        "trace": [],
+        "bodies": []
+      },
+      "restored": {
+        "trace": [
+          {
+            "target": 9651
+          }
+        ],
+        "bodies": []
+      }
+    },
+    "special": {
+      "raw": "80059:3124644269",
+      "before": 26,
+      "remaining": 0,
+      "secondBefore": 26,
+      "secondRemaining": 0,
+      "events": [],
+      "current": {
+        "trace": [
+          {
+            "target": 9652
+          },
+          {
+            "target": 9648
+          }
+        ],
+        "bodies": []
+      },
+      "later": {
+        "trace": [],
+        "bodies": []
+      },
+      "pause": {
+        "trace": [],
+        "bodies": []
+      },
+      "paused": {
+        "trace": [],
+        "bodies": []
+      },
+      "resume": {
+        "trace": [],
+        "bodies": []
+      },
+      "expired": {
+        "trace": [],
+        "bodies": []
+      },
+      "noReplay": {
+        "trace": [],
+        "bodies": []
+      },
+      "restored": {
+        "trace": [
+          {
+            "target": 9652
+          }
+        ],
+        "bodies": []
+      }
+    },
+    "invalid": {
+      "raw": "78545:2229174072",
+      "before": 26,
+      "remaining": 26,
+      "secondBefore": 0,
+      "secondRemaining": 0,
+      "events": [],
+      "current": {
+        "trace": [],
+        "bodies": []
+      },
+      "later": {
+        "trace": [],
+        "bodies": []
+      },
+      "pause": {
+        "trace": [],
+        "bodies": []
+      },
+      "paused": {
+        "trace": [],
+        "bodies": []
+      },
+      "resume": {
+        "trace": [],
+        "bodies": []
+      },
+      "expired": {
+        "trace": [],
+        "bodies": []
+      },
+      "noReplay": {
+        "trace": [],
+        "bodies": []
+      },
+      "restored": {
+        "trace": [],
+        "bodies": []
+      }
+    }
+  },
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
