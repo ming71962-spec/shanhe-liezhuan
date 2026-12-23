@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "edited": 835,
+  "oldCount": 19,
+  "incrementCount": 18,
+  "fullCount": 18,
+  "stale": false,
+  "incrementEqual": true,
+  "brush": "78607:2386135016",
+  "island": {
+    "eligible": 18,
+    "chosen": 18,
+    "eligibleBounds": {
+      "min": 11,
+      "max": 98,
+      "zones": 4
+    },
+    "selectedBounds": {
+      "min": 11,
+      "max": 98,
+      "zones": 4
+    },
+    "expectedBounds": {
+      "min": 11,
+      "max": 98,
+      "zones": 4
+    },
+    "first": 1858,
+    "last": 15787
+  },
+  "version": 13,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
