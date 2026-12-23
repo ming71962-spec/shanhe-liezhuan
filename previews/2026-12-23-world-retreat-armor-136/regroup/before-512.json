@@ -1,0 +1,496 @@
+{
+  "ok": true,
+  "after": false,
+  "natural": "78440:2554573833",
+  "raw": "66520:22870133",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "captain": 2,
+  "healthy": 5,
+  "result": {
+    "first": {
+      "command": "regroup",
+      "stage": "muster",
+      "until": 29,
+      "actual": {
+        "x": 49.073174702265916,
+        "y": 47.63136832182294,
+        "retreat": false,
+        "goal": 7547
+      },
+      "friend": {
+        "x": 47.14906259634456,
+        "y": 47.60734418644294,
+        "retreat": false
+      },
+      "readout": {
+        "weapon": "sword",
+        "range": 1.4,
+        "maxStamina": 67.76,
+        "dodge": 0.318,
+        "active": true,
+        "stamina": 67.76,
+        "stun": 0,
+        "motion": 0,
+        "actionCooldown": 0,
+        "retreat": false,
+        "contact": false,
+        "lineBraced": false,
+        "lineFilling": false,
+        "directive": "regroup",
+        "moraleShock": null,
+        "panic": null,
+        "resolve": null,
+        "post": {
+          "p": 7547,
+          "label": "军团集结",
+          "leash": 3,
+          "distance": 21.573574677611145
+        },
+        "abilities": {},
+        "spirit": null,
+        "banner": null,
+        "bannerSupport": null
+      },
+      "canContest": false
+    },
+    "command": "regroup",
+    "stage": "muster",
+    "until": 29,
+    "trace": [
+      {
+        "time": 2.4166666666666665,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 49.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.4166666666666665,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 47.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.433333333333333,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 49.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.433333333333333,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 47.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.4499999999999997,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 49.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.4499999999999997,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 47.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.4666666666666663,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 49.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.4666666666666663,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 47.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.483333333333333,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 49.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.483333333333333,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 47.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.4999999999999996,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 49.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.4999999999999996,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 47.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.516666666666666,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 49.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.516666666666666,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 47.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.5333333333333328,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 48.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.5333333333333328,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 46.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.5499999999999994,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 48.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.5499999999999994,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 46.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.566666666666666,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 48.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.566666666666666,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 46.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.5833333333333326,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 48.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.5833333333333326,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 46.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.599999999999999,
+        "id": 2,
+        "command": "regroup",
+        "goal": {
+          "x": 48.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      },
+      {
+        "time": 2.599999999999999,
+        "id": 5,
+        "command": "regroup",
+        "goal": {
+          "x": 46.5,
+          "y": 47.5
+        },
+        "target": null,
+        "contact": null,
+        "retreat": false
+      }
+    ],
+    "captain": {
+      "hp": 300,
+      "p": 7569
+    },
+    "healthy": {
+      "hp": 300,
+      "p": 7567
+    },
+    "events": [
+      "dash"
+    ],
+    "logs": [
+      {
+        "type": "整军撤退",
+        "message": "周叶初见部队 2/4 人已撤或离散，下令有序撤回卡林原整军。",
+        "war": "old:1:2:1"
+      }
+    ],
+    "canContest": false
+  },
+  "records": [
+    {
+      "id": 5,
+      "retreat": false,
+      "command": "regroup",
+      "moving": true,
+      "fleeing": false,
+      "withdrawing": false,
+      "lowered": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": null
+    },
+    {
+      "id": 2,
+      "retreat": false,
+      "command": "regroup",
+      "moving": true,
+      "fleeing": false,
+      "withdrawing": false,
+      "lowered": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": null
+    },
+    {
+      "id": 5,
+      "retreat": false,
+      "command": "regroup",
+      "moving": true,
+      "fleeing": false,
+      "withdrawing": false,
+      "lowered": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": null
+    },
+    {
+      "id": 2,
+      "retreat": false,
+      "command": "regroup",
+      "moving": true,
+      "fleeing": false,
+      "withdrawing": false,
+      "lowered": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": null
+    },
+    {
+      "id": 5,
+      "retreat": false,
+      "command": "regroup",
+      "moving": true,
+      "fleeing": false,
+      "withdrawing": false,
+      "lowered": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": null
+    },
+    {
+      "id": 2,
+      "retreat": false,
+      "command": "regroup",
+      "moving": true,
+      "fleeing": false,
+      "withdrawing": false,
+      "lowered": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": null
+    },
+    {
+      "id": 5,
+      "retreat": false,
+      "command": "regroup",
+      "moving": true,
+      "fleeing": false,
+      "withdrawing": false,
+      "lowered": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": null
+    },
+    {
+      "id": 2,
+      "retreat": false,
+      "command": "regroup",
+      "moving": true,
+      "fleeing": false,
+      "withdrawing": false,
+      "lowered": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": null
+    },
+    {
+      "id": 5,
+      "retreat": false,
+      "command": "regroup",
+      "moving": true,
+      "fleeing": false,
+      "withdrawing": false,
+      "lowered": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": null
+    },
+    {
+      "id": 2,
+      "retreat": false,
+      "command": "regroup",
+      "moving": true,
+      "fleeing": false,
+      "withdrawing": false,
+      "lowered": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": null
+    }
+  ],
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}

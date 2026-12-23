@@ -1,0 +1,777 @@
+{
+  "ok": true,
+  "after": true,
+  "natural": "78440:2554573833",
+  "raw": "66520:22870133",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "loyal": 3,
+  "ordinary": 4,
+  "results": {
+    "capital": {
+      "firstCommand": "lastStand",
+      "first": {
+        "hp": 20,
+        "alive": true,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": true,
+          "lineFilling": false,
+          "directive": "lastStand",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "lastStand",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 24,
+          "commands": [
+            "lastStand"
+          ]
+        },
+        "3": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 24,
+          "commands": [
+            "lastStand"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0.26,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "retreat": true
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "retreat": true
+            }
+          ],
+          "retreat": 19,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "lastStand"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 20,
+        "alive": true
+      },
+      "plain": {
+        "hp": 1,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "windup",
+        "shot",
+        "backstep",
+        "hit",
+        "arrowEnd",
+        "slash",
+        "dodge"
+      ],
+      "loyalSlash": 1,
+      "hitLoyal": 0
+    },
+    "field": {
+      "firstCommand": "advance",
+      "first": {
+        "hp": 90,
+        "alive": true,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": true,
+          "lineFilling": false,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "advance",
+              "threshold": 0.19999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 300,
+              "command": "advance",
+              "threshold": 0.19999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 300,
+              "command": "advance",
+              "threshold": 0.19999999999999996,
+              "retreat": false,
+              "stand": false
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 0,
+          "commands": [
+            "advance"
+          ]
+        },
+        "3": {
+          "samples": [
+            {
+              "hp": 90,
+              "command": "advance",
+              "threshold": 0.20999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "threshold": 0.20999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "threshold": 0.20999999999999996,
+              "retreat": false,
+              "stand": false
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 0,
+          "commands": [
+            "advance"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 90,
+              "command": "advance",
+              "threshold": 0.31,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "retreat": true
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "retreat": true
+            }
+          ],
+          "retreat": 24,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "advance"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 74,
+        "alive": true
+      },
+      "plain": {
+        "hp": 90,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "windup",
+        "shot",
+        "slash",
+        "hit",
+        "dodge"
+      ],
+      "loyalSlash": 1,
+      "hitLoyal": 1
+    }
+  },
+  "panic": {
+    "witness": {
+      "mode": "witness",
+      "victimDead": true,
+      "ended": 4,
+      "moves": {
+        "p": 8025,
+        "target": 8015,
+        "cursor": 0,
+        "len": 10,
+        "hp": 300,
+        "reason": "regimentPanic",
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": false,
+          "stamina": null,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": null,
+          "lineBraced": null,
+          "lineFilling": null,
+          "directive": null,
+          "moraleShock": null,
+          "panic": "fleeing",
+          "resolve": null,
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        }
+      },
+      "logs": [
+        {
+          "unit": 4,
+          "type": "临阵脱逃",
+          "war": "old:1:2:1",
+          "message": "赵承露目睹邵野阵亡后临阵脱逃。"
+        }
+      ],
+      "persisted": {
+        "flag": true,
+        "contest": false,
+        "savedActor": false,
+        "beforeP": 8025,
+        "p": 8020,
+        "cursor": 5,
+        "stillPanic": true,
+        "contestAfter": false,
+        "actorAfter": false,
+        "logs": 1
+      },
+      "events": [
+        "dash",
+        "windup",
+        "shot",
+        "slash",
+        "hit",
+        "death",
+        "backstep"
+      ],
+      "before": [
+        7703,
+        8665
+      ]
+    }
+  },
+  "panicAge": 5,
+  "panicSave": "71888:1402271096",
+  "proofs": {
+    "capital": [
+      {
+        "id": 3,
+        "actorRetreat": false,
+        "lastStand": true,
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0.7291666666666641,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": false,
+        "lastStand": false,
+        "task": "withdraw",
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 3,
+        "actorRetreat": false,
+        "lastStand": true,
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0.8124999999999966,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": false,
+        "lastStand": false,
+        "task": "withdraw",
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 3,
+        "actorRetreat": false,
+        "lastStand": true,
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0.895833333333329,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": false,
+        "lastStand": false,
+        "task": "withdraw",
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 3,
+        "actorRetreat": false,
+        "lastStand": true,
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0.9791666666666643,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": false,
+        "lastStand": false,
+        "task": "withdraw",
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 3,
+        "actorRetreat": false,
+        "lastStand": true,
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0,
+        "swing": 0.9861111111111108,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": false,
+        "lastStand": false,
+        "task": "withdraw",
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      }
+    ],
+    "field": [
+      {
+        "id": 3,
+        "actorRetreat": false,
+        "lastStand": false,
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0.7291666666666641,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": true,
+        "lastStand": false,
+        "task": "withdraw",
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": true,
+        "lowered": true,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": -1,
+        "planted": false
+      },
+      {
+        "id": 3,
+        "actorRetreat": false,
+        "lastStand": false,
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0.8124999999999966,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": true,
+        "lastStand": false,
+        "task": "withdraw",
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": true,
+        "lowered": true,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": -1,
+        "planted": false
+      },
+      {
+        "id": 3,
+        "actorRetreat": false,
+        "lastStand": false,
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0.895833333333329,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": true,
+        "lastStand": false,
+        "task": "withdraw",
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": true,
+        "lowered": true,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": -1,
+        "planted": false
+      },
+      {
+        "id": 3,
+        "actorRetreat": false,
+        "lastStand": false,
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0.9791666666666643,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": true,
+        "lastStand": false,
+        "task": "withdraw",
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": true,
+        "lowered": true,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": -1,
+        "planted": false
+      },
+      {
+        "id": 3,
+        "actorRetreat": false,
+        "lastStand": false,
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0,
+        "swing": 0.9861111111111108,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": true,
+        "lastStand": false,
+        "task": "withdraw",
+        "moving": true,
+        "fleeing": false,
+        "withdrawing": true,
+        "lowered": true,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": -1,
+        "planted": false
+      }
+    ],
+    "panic": [
+      {
+        "id": 4,
+        "actorRetreat": false,
+        "lastStand": false,
+        "task": "flee",
+        "reason": "regimentPanic",
+        "moving": false,
+        "fleeing": true,
+        "withdrawing": false,
+        "lowered": false,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": false,
+        "lastStand": false,
+        "task": "flee",
+        "reason": "regimentPanic",
+        "moving": true,
+        "fleeing": true,
+        "withdrawing": false,
+        "lowered": true,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": 1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": false,
+        "lastStand": false,
+        "task": "flee",
+        "reason": "regimentPanic",
+        "moving": true,
+        "fleeing": true,
+        "withdrawing": false,
+        "lowered": true,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": -1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": false,
+        "lastStand": false,
+        "task": "flee",
+        "reason": "regimentPanic",
+        "moving": true,
+        "fleeing": true,
+        "withdrawing": false,
+        "lowered": true,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": -1,
+        "planted": false
+      },
+      {
+        "id": 4,
+        "actorRetreat": false,
+        "lastStand": false,
+        "task": "flee",
+        "reason": "regimentPanic",
+        "moving": true,
+        "fleeing": true,
+        "withdrawing": false,
+        "lowered": true,
+        "windup": 0,
+        "swing": 0,
+        "flash": false,
+        "defense": null,
+        "facing": -1,
+        "planted": false
+      }
+    ]
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}

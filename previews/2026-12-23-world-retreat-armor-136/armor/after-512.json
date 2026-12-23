@@ -1,0 +1,115 @@
+{
+  "ok": true,
+  "after": true,
+  "results": {
+    "wood": {
+      "item": {
+        "id": 1,
+        "slot": "armor",
+        "kind": "铠甲",
+        "material": "wood",
+        "quality": "凡",
+        "power": 1,
+        "name": "木铠甲",
+        "relic": false,
+        "origin": null,
+        "kills": 0,
+        "owners": []
+      },
+      "used": {
+        "wood": 1.5,
+        "stone": 0,
+        "iron": 0
+      },
+      "state": "78720:2202483722",
+      "id": 2,
+      "p": 4018
+    },
+    "copper": {
+      "item": {
+        "id": 1,
+        "slot": "armor",
+        "kind": "铠甲",
+        "material": "copper",
+        "quality": "良",
+        "power": 6,
+        "name": "铜铠甲",
+        "relic": false,
+        "origin": null,
+        "kills": 0,
+        "owners": []
+      },
+      "used": {
+        "wood": 1,
+        "stone": 0,
+        "iron": 0.6500000000000004
+      },
+      "state": "78720:76791482",
+      "id": 2,
+      "p": 4018
+    },
+    "iron": {
+      "item": {
+        "id": 1,
+        "slot": "armor",
+        "kind": "铠甲",
+        "material": "iron",
+        "quality": "珍",
+        "power": 9,
+        "name": "铁铠甲",
+        "relic": false,
+        "origin": null,
+        "kills": 0,
+        "owners": []
+      },
+      "used": {
+        "wood": 1,
+        "stone": 0,
+        "iron": 0.6500000000000004
+      },
+      "state": "78718:950822023",
+      "id": 2,
+      "p": 4018
+    }
+  },
+  "traces": {
+    "none": [],
+    "wood": [
+      {
+        "id": 2,
+        "material": "wood",
+        "visible": 3,
+        "edge": "#4d3b2d",
+        "plate": "#a27b54",
+        "light": "#d2ac73"
+      }
+    ],
+    "copper": [
+      {
+        "id": 2,
+        "material": "copper",
+        "visible": 3,
+        "edge": "#6a4430",
+        "plate": "#b68148",
+        "light": "#e6be79"
+      }
+    ],
+    "iron": [
+      {
+        "id": 2,
+        "material": "iron",
+        "visible": 3,
+        "edge": "#3e4f56",
+        "plate": "#889fa8",
+        "light": "#c6d8da"
+      }
+    ]
+  },
+  "natural": "78440:186337209",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}
