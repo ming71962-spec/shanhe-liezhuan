@@ -1,0 +1,242 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "74935:1558928534",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "cap": true,
+  "cases": {
+    "normal": {
+      "born": 2,
+      "oldElite": 0,
+      "chant": 2.4166666666666665,
+      "cast": 2.7666666666666653,
+      "ready": 20.766666666666666,
+      "stamina": 74.68576799999994,
+      "spent": 24,
+      "contact": "p:7",
+      "positions": [
+        {
+          "x": 52.5,
+          "y": 50.5,
+          "p": 8052
+        },
+        {
+          "x": 51.5,
+          "y": 49.5,
+          "p": 7891
+        }
+      ],
+      "roster": [
+        {
+          "key": "spirit:12:p:1:0",
+          "hp": 44,
+          "expires": 10.766666666666666,
+          "bornAt": 2.7666666666666653,
+          "owner": "p:1"
+        },
+        {
+          "key": "spirit:12:p:1:1",
+          "hp": 44,
+          "expires": 10.766666666666666,
+          "bornAt": 2.7666666666666653,
+          "owner": "p:1"
+        }
+      ]
+    },
+    "unbound": {
+      "born": 0,
+      "oldElite": 0,
+      "chant": null,
+      "cast": null,
+      "ready": 0,
+      "stamina": 96.136,
+      "spent": null,
+      "contact": "p:7",
+      "positions": [],
+      "roster": []
+    },
+    "far": {
+      "born": 0,
+      "oldElite": 0,
+      "chant": null,
+      "cast": null,
+      "ready": 0,
+      "stamina": 96.136,
+      "spent": null,
+      "contact": "p:7",
+      "positions": [],
+      "roster": []
+    },
+    "water": {
+      "born": 0,
+      "oldElite": 0,
+      "chant": null,
+      "cast": null,
+      "ready": 0,
+      "stamina": 96.136,
+      "spent": null,
+      "contact": null,
+      "positions": [],
+      "roster": []
+    },
+    "rock": {
+      "born": 0,
+      "oldElite": 0,
+      "chant": null,
+      "cast": null,
+      "ready": 0,
+      "stamina": 96.136,
+      "spent": null,
+      "contact": null,
+      "positions": [],
+      "roster": []
+    },
+    "trapped": {
+      "born": 0,
+      "oldElite": 0,
+      "chant": null,
+      "cast": null,
+      "ready": 0,
+      "stamina": 96.136,
+      "spent": null,
+      "contact": "p:7",
+      "positions": [],
+      "roster": []
+    },
+    "lowHP": {
+      "born": 0,
+      "oldElite": 0,
+      "chant": null,
+      "cast": null,
+      "ready": 0,
+      "stamina": 96.136,
+      "spent": null,
+      "contact": "p:7",
+      "positions": [],
+      "roster": []
+    },
+    "dead": {
+      "born": 0,
+      "oldElite": 0,
+      "chant": null,
+      "cast": null,
+      "ready": 0,
+      "stamina": 96.136,
+      "spent": null,
+      "contact": null,
+      "positions": [],
+      "roster": []
+    },
+    "stamina": {
+      "born": 0,
+      "oldElite": 0,
+      "chant": null,
+      "cast": null,
+      "ready": 0,
+      "stamina": 0.196136,
+      "spent": null,
+      "contact": "p:7",
+      "positions": [],
+      "roster": []
+    },
+    "stun": {
+      "born": 0,
+      "oldElite": 0,
+      "chant": null,
+      "cast": null,
+      "ready": 0,
+      "stamina": 96.136,
+      "spent": null,
+      "contact": "p:7",
+      "positions": [],
+      "roster": []
+    },
+    "interrupt": {
+      "born": 0,
+      "oldElite": 0,
+      "chant": 2.4166666666666665,
+      "cast": null,
+      "ready": 0,
+      "stamina": 96.136,
+      "spent": null,
+      "contact": "p:7",
+      "positions": [],
+      "roster": []
+    },
+    "shared": {
+      "born": 0,
+      "oldElite": 8,
+      "chant": null,
+      "cast": null,
+      "ready": 0,
+      "stamina": 96.136,
+      "spent": null,
+      "contact": "p:7",
+      "positions": [],
+      "roster": []
+    }
+  },
+  "integrated": {
+    "read": {
+      "remaining": 17.983333333333334,
+      "chanting": false,
+      "recruits": [
+        {
+          "key": "spirit:16:p:1:0",
+          "p": 8047,
+          "hp": 44,
+          "maxHp": 44,
+          "remaining": 7.9833333333333325
+        },
+        {
+          "key": "spirit:16:p:1:1",
+          "p": 7888,
+          "hp": 44,
+          "maxHp": 44,
+          "remaining": 7.9833333333333325
+        }
+      ]
+    },
+    "staticNoGhost": true,
+    "events": [
+      "spiritChant",
+      "windup",
+      "windup",
+      "sweep",
+      "hit",
+      "spiritFizzle",
+      "slash",
+      "hit",
+      "spiritChant",
+      "windup",
+      "slash",
+      "hit",
+      "spiritCast",
+      "spiritBirth",
+      "spiritBirth"
+    ],
+    "returnCount": 2,
+    "expiry": true,
+    "peace": true,
+    "transfer": true,
+    "population": 12
+  },
+  "direct": {
+    "actualHit": {
+      "hp": 44,
+      "afterHit": 23,
+      "dead": true,
+      "enemyBefore": 190,
+      "enemyAfter": 181
+    },
+    "dismiss": [
+      "spiritDismiss"
+    ]
+  },
+  "pulses": 395,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
