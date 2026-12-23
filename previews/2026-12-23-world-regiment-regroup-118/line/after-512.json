@@ -1,0 +1,1287 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "66520:22870133",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": true,
+  "sides": [
+    [
+      2,
+      3,
+      4,
+      5
+    ],
+    [
+      8,
+      9,
+      10,
+      11
+    ]
+  ],
+  "reserve": 4,
+  "e1": 8,
+  "e2": 9,
+  "results": {
+    "gap": {
+      "first": {
+        "target": 9,
+        "one": 8,
+        "two": 8,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0.06666666666666671,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "lineFilling": true,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "positions": [
+          48.31948613470919,
+          49.0601272904837
+        ],
+        "army": "march"
+      },
+      "trace": [
+        {
+          "t": 2.4166666666666665,
+          "old": null,
+          "target": 9,
+          "gap": 3.8209946349085646,
+          "fill": "p:9"
+        },
+        {
+          "t": 2.483333333333333,
+          "old": 9,
+          "target": 9,
+          "gap": 3.3250011320300614,
+          "fill": "p:9"
+        },
+        {
+          "t": 2.599999999999999,
+          "old": 9,
+          "target": 9,
+          "gap": 2.1058784396182446,
+          "fill": "p:9"
+        },
+        {
+          "t": 2.616666666666666,
+          "old": 9,
+          "target": 9,
+          "gap": 2.0118035452076293,
+          "fill": null
+        },
+        {
+          "t": 2.6833333333333322,
+          "old": 9,
+          "target": 9,
+          "gap": 1.638137262976533,
+          "fill": null
+        },
+        {
+          "t": 2.7999999999999985,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3046454721754408,
+          "fill": null
+        },
+        {
+          "t": 2.816666666666665,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3010701374427727,
+          "fill": null
+        },
+        {
+          "t": 2.8833333333333315,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3022553180473564,
+          "fill": null
+        },
+        {
+          "t": 2.999999999999998,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3755553032556977,
+          "fill": null
+        },
+        {
+          "t": 3.0166666666666644,
+          "old": 9,
+          "target": 9,
+          "gap": 1.4190338661910942,
+          "fill": null
+        },
+        {
+          "t": 3.083333333333331,
+          "old": 9,
+          "target": 9,
+          "gap": 1.4096553358179162,
+          "fill": null
+        },
+        {
+          "t": 3.199999999999997,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3798118335655523,
+          "fill": null
+        },
+        {
+          "t": 3.2166666666666637,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3879871808939988,
+          "fill": null
+        },
+        {
+          "t": 3.28333333333333,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3445281144831873,
+          "fill": null
+        },
+        {
+          "t": 3.3999999999999964,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3640476516503888,
+          "fill": null
+        },
+        {
+          "t": 3.416666666666663,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3655848759611346,
+          "fill": null
+        },
+        {
+          "t": 3.4833333333333294,
+          "old": 9,
+          "target": 9,
+          "gap": 1.369978725146256,
+          "fill": null
+        },
+        {
+          "t": 3.5999999999999956,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3736490165555988,
+          "fill": null
+        },
+        {
+          "t": 3.6166666666666623,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3739380634286669,
+          "fill": null
+        },
+        {
+          "t": 3.6833333333333287,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3811052141634723,
+          "fill": null
+        },
+        {
+          "t": 3.799999999999995,
+          "old": 9,
+          "target": 9,
+          "gap": 1.432993158098447,
+          "fill": null
+        },
+        {
+          "t": 3.8166666666666615,
+          "old": 9,
+          "target": 9,
+          "gap": 1.437460382269238,
+          "fill": null
+        },
+        {
+          "t": 3.883333333333328,
+          "old": 9,
+          "target": 9,
+          "gap": 1.6349750779399648,
+          "fill": null
+        },
+        {
+          "t": 3.9999999999999942,
+          "old": 9,
+          "target": 9,
+          "gap": 2.080834265733225,
+          "fill": null
+        },
+        {
+          "t": 4.016666666666661,
+          "old": 9,
+          "target": 9,
+          "gap": 2.1349145235400613,
+          "fill": null
+        }
+      ],
+      "firstHitE2": {
+        "tick": 3,
+        "t": 2.8833333333333315,
+        "target": 9,
+        "damage": 14
+      },
+      "hitTimes": [
+        {
+          "tick": 3,
+          "t": 2.8833333333333315,
+          "target": 9,
+          "damage": 14
+        }
+      ],
+      "switches": 2,
+      "events": [
+        "dash",
+        "windup",
+        "slash",
+        "hit",
+        "dodge"
+      ],
+      "victimDead": false,
+      "casualtyTick": null,
+      "foeHp": [
+        224,
+        235
+      ]
+    },
+    "casualty": {
+      "first": {
+        "target": 9,
+        "one": 8,
+        "two": 8,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0.06666666666666671,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "lineFilling": true,
+          "directive": "advance",
+          "moraleShock": {
+            "captain": false,
+            "cause": 5
+          },
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "positions": [
+          48.20700964039587,
+          49.26623414864263
+        ],
+        "army": "march"
+      },
+      "trace": [
+        {
+          "t": 2.4166666666666665,
+          "old": null,
+          "target": 9,
+          "gap": 3.8209946349085646,
+          "fill": null
+        },
+        {
+          "t": 2.483333333333333,
+          "old": 9,
+          "target": 9,
+          "gap": 3.5715582386738456,
+          "fill": null
+        },
+        {
+          "t": 2.599999999999999,
+          "old": 9,
+          "target": 9,
+          "gap": 2.8204902543010846,
+          "fill": "p:9"
+        },
+        {
+          "t": 2.616666666666666,
+          "old": 9,
+          "target": 9,
+          "gap": 2.6154037709622067,
+          "fill": null
+        },
+        {
+          "t": 2.6833333333333322,
+          "old": 9,
+          "target": 9,
+          "gap": 1.9709585355742198,
+          "fill": null
+        },
+        {
+          "t": 2.7999999999999985,
+          "old": 9,
+          "target": 9,
+          "gap": 1.429525747523705,
+          "fill": null
+        },
+        {
+          "t": 2.816666666666665,
+          "old": 9,
+          "target": 9,
+          "gap": 1.403448711203579,
+          "fill": null
+        },
+        {
+          "t": 2.8833333333333315,
+          "old": 9,
+          "target": 9,
+          "gap": 1.463209710863952,
+          "fill": null
+        },
+        {
+          "t": 2.999999999999998,
+          "old": 9,
+          "target": 9,
+          "gap": 1.417651270446484,
+          "fill": null
+        },
+        {
+          "t": 3.0166666666666644,
+          "old": 9,
+          "target": 9,
+          "gap": 1.4802272263123655,
+          "fill": null
+        },
+        {
+          "t": 3.083333333333331,
+          "old": 9,
+          "target": 9,
+          "gap": 1.4545639925178684,
+          "fill": null
+        },
+        {
+          "t": 3.199999999999997,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3684109063586478,
+          "fill": null
+        },
+        {
+          "t": 3.2166666666666637,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3655971957904969,
+          "fill": null
+        },
+        {
+          "t": 3.28333333333333,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3740800414154677,
+          "fill": null
+        },
+        {
+          "t": 3.3999999999999964,
+          "old": 9,
+          "target": 9,
+          "gap": 1.4015921104451665,
+          "fill": null
+        },
+        {
+          "t": 3.416666666666663,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3733171553687078,
+          "fill": null
+        },
+        {
+          "t": 3.4833333333333294,
+          "old": 9,
+          "target": 9,
+          "gap": 1.3660680904497207,
+          "fill": null
+        },
+        {
+          "t": 3.5999999999999956,
+          "old": 9,
+          "target": 9,
+          "gap": 1.4176013439369717,
+          "fill": null
+        },
+        {
+          "t": 3.6166666666666623,
+          "old": 9,
+          "target": 9,
+          "gap": 1.338153837480184,
+          "fill": null
+        },
+        {
+          "t": 3.6833333333333287,
+          "old": 9,
+          "target": 9,
+          "gap": 1.414965610709985,
+          "fill": "p:9"
+        },
+        {
+          "t": 3.799999999999995,
+          "old": 9,
+          "target": 9,
+          "gap": 1.408525795597506,
+          "fill": null
+        },
+        {
+          "t": 3.8166666666666615,
+          "old": 9,
+          "target": 9,
+          "gap": 1.364662630144699,
+          "fill": null
+        },
+        {
+          "t": 3.883333333333328,
+          "old": 9,
+          "target": 9,
+          "gap": 1.39402817198455,
+          "fill": null
+        },
+        {
+          "t": 3.9999999999999942,
+          "old": 9,
+          "target": 9,
+          "gap": 1.408691634415819,
+          "fill": "p:9"
+        },
+        {
+          "t": 4.016666666666661,
+          "old": 9,
+          "target": 9,
+          "gap": 1.4293416087996265,
+          "fill": "p:9"
+        }
+      ],
+      "firstHitE2": {
+        "tick": 3,
+        "t": 2.983333333333331,
+        "target": 9,
+        "damage": 14
+      },
+      "hitTimes": [
+        {
+          "tick": 3,
+          "t": 2.983333333333331,
+          "target": 9,
+          "damage": 14
+        }
+      ],
+      "switches": 3,
+      "events": [
+        "dash",
+        "windup",
+        "slash",
+        "hit",
+        "dodge",
+        "death"
+      ],
+      "victimDead": true,
+      "casualtyTick": 1,
+      "foeHp": [
+        244,
+        272
+      ]
+    },
+    "narrow": {
+      "first": {
+        "target": 8,
+        "one": 8,
+        "two": 8,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "lineFilling": false,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "positions": [
+          48.43840167476895,
+          48.50223981818219
+        ],
+        "army": "march"
+      },
+      "trace": [
+        {
+          "t": 2.4166666666666665,
+          "old": null,
+          "target": 8,
+          "gap": 2.8000000000000043,
+          "fill": null
+        },
+        {
+          "t": 2.483333333333333,
+          "old": 8,
+          "target": 8,
+          "gap": 2.5470594628266667,
+          "fill": null
+        },
+        {
+          "t": 2.599999999999999,
+          "old": 8,
+          "target": 8,
+          "gap": 1.8109088940392766,
+          "fill": null
+        },
+        {
+          "t": 2.616666666666666,
+          "old": null,
+          "target": 9,
+          "gap": 2.410198135185478,
+          "fill": null
+        },
+        {
+          "t": 2.6833333333333322,
+          "old": 9,
+          "target": 9,
+          "gap": 1.799620832648552,
+          "fill": null
+        },
+        {
+          "t": 2.7999999999999985,
+          "old": 9,
+          "target": 8,
+          "gap": 1.8710669291454625,
+          "fill": null
+        }
+      ],
+      "firstHitE2": null,
+      "hitTimes": [],
+      "switches": 0,
+      "events": [
+        "windup",
+        "slash",
+        "hit"
+      ],
+      "victimDead": false,
+      "casualtyTick": null,
+      "foeHp": [
+        273,
+        300
+      ]
+    },
+    "wall": {
+      "first": {
+        "target": 8,
+        "one": 8,
+        "two": 8,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "lineFilling": false,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "positions": [
+          48.45252176092387,
+          48.593239197252586
+        ],
+        "army": "march"
+      },
+      "trace": [
+        {
+          "t": 2.4166666666666665,
+          "old": null,
+          "target": 8,
+          "gap": 2.8000000000000043,
+          "fill": null
+        },
+        {
+          "t": 2.483333333333333,
+          "old": 8,
+          "target": 8,
+          "gap": 2.5470868527290507,
+          "fill": null
+        },
+        {
+          "t": 2.599999999999999,
+          "old": 8,
+          "target": 8,
+          "gap": 1.8369140072181895,
+          "fill": null
+        },
+        {
+          "t": 2.616666666666666,
+          "old": 8,
+          "target": 8,
+          "gap": 1.8826757885411471,
+          "fill": null
+        },
+        {
+          "t": 2.6833333333333322,
+          "old": 8,
+          "target": 8,
+          "gap": 2.0463703886848483,
+          "fill": null
+        },
+        {
+          "t": 2.7999999999999985,
+          "old": 8,
+          "target": 8,
+          "gap": 1.955812962591832,
+          "fill": null
+        }
+      ],
+      "firstHitE2": null,
+      "hitTimes": [],
+      "switches": 0,
+      "events": [
+        "windup",
+        "slash",
+        "dodge",
+        "hit",
+        "dash"
+      ],
+      "victimDead": false,
+      "casualtyTick": null,
+      "foeHp": [
+        285,
+        300
+      ]
+    },
+    "water": {
+      "first": {
+        "target": 8,
+        "one": 8,
+        "two": 8,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "lineFilling": false,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "positions": [
+          48.45252176092387,
+          48.593239197252586
+        ],
+        "army": "march"
+      },
+      "trace": [
+        {
+          "t": 2.4166666666666665,
+          "old": null,
+          "target": 8,
+          "gap": 2.8000000000000043,
+          "fill": null
+        },
+        {
+          "t": 2.483333333333333,
+          "old": 8,
+          "target": 8,
+          "gap": 2.5470868527290507,
+          "fill": null
+        },
+        {
+          "t": 2.599999999999999,
+          "old": 8,
+          "target": 8,
+          "gap": 1.8369140072181895,
+          "fill": null
+        },
+        {
+          "t": 2.616666666666666,
+          "old": 8,
+          "target": 8,
+          "gap": 1.8826757885411471,
+          "fill": null
+        },
+        {
+          "t": 2.6833333333333322,
+          "old": 8,
+          "target": 8,
+          "gap": 2.0463703886848483,
+          "fill": null
+        },
+        {
+          "t": 2.7999999999999985,
+          "old": 8,
+          "target": 8,
+          "gap": 1.955812962591832,
+          "fill": null
+        }
+      ],
+      "firstHitE2": null,
+      "hitTimes": [],
+      "switches": 0,
+      "events": [
+        "windup",
+        "slash",
+        "dodge",
+        "hit",
+        "dash"
+      ],
+      "victimDead": false,
+      "casualtyTick": null,
+      "foeHp": [
+        285,
+        300
+      ]
+    },
+    "one": {
+      "first": {
+        "target": 8,
+        "one": 8,
+        "two": 8,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "lineFilling": false,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "positions": [
+          48.45252176092387,
+          48.593239197252586
+        ],
+        "army": "march"
+      },
+      "trace": [
+        {
+          "t": 2.4166666666666665,
+          "old": null,
+          "target": 8,
+          "gap": 2.8000000000000043,
+          "fill": null
+        },
+        {
+          "t": 2.483333333333333,
+          "old": 8,
+          "target": 8,
+          "gap": 2.5470868527290507,
+          "fill": null
+        },
+        {
+          "t": 2.599999999999999,
+          "old": 8,
+          "target": 8,
+          "gap": 1.8369140072181895,
+          "fill": null
+        },
+        {
+          "t": 2.616666666666666,
+          "old": 8,
+          "target": 8,
+          "gap": 1.9164270084456931,
+          "fill": null
+        },
+        {
+          "t": 2.6833333333333322,
+          "old": 8,
+          "target": 8,
+          "gap": 2.1515753849079156,
+          "fill": null
+        },
+        {
+          "t": 2.7999999999999985,
+          "old": 8,
+          "target": 8,
+          "gap": 2.0236645603484065,
+          "fill": null
+        }
+      ],
+      "firstHitE2": null,
+      "hitTimes": [],
+      "switches": 0,
+      "events": [
+        "dash",
+        "windup",
+        "slash",
+        "hit",
+        "dodge"
+      ],
+      "victimDead": false,
+      "casualtyTick": null,
+      "foeHp": [
+        285,
+        300
+      ]
+    },
+    "retreater": {
+      "first": {
+        "target": 8,
+        "one": 8,
+        "two": 8,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "lineFilling": false,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "positions": [
+          48.45252176092387,
+          48.593239197252586
+        ],
+        "army": "march"
+      },
+      "trace": [
+        {
+          "t": 2.4166666666666665,
+          "old": null,
+          "target": 8,
+          "gap": 2.8000000000000043,
+          "fill": null
+        },
+        {
+          "t": 2.483333333333333,
+          "old": 8,
+          "target": 8,
+          "gap": 2.5470868527290507,
+          "fill": null
+        },
+        {
+          "t": 2.599999999999999,
+          "old": 8,
+          "target": 8,
+          "gap": 1.8369140072181895,
+          "fill": null
+        },
+        {
+          "t": 2.616666666666666,
+          "old": 8,
+          "target": 8,
+          "gap": 1.9164270084456931,
+          "fill": null
+        },
+        {
+          "t": 2.6833333333333322,
+          "old": 8,
+          "target": 8,
+          "gap": 2.1515753849079156,
+          "fill": null
+        },
+        {
+          "t": 2.7999999999999985,
+          "old": 8,
+          "target": 8,
+          "gap": 2.0236645603484065,
+          "fill": null
+        }
+      ],
+      "firstHitE2": null,
+      "hitTimes": [],
+      "switches": 0,
+      "events": [
+        "dash",
+        "windup",
+        "slash",
+        "hit",
+        "dodge"
+      ],
+      "victimDead": false,
+      "casualtyTick": null,
+      "foeHp": [
+        285,
+        30
+      ]
+    },
+    "manual": {
+      "first": {
+        "target": 8,
+        "one": 8,
+        "two": 8,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "lineFilling": false,
+          "directive": null,
+          "moraleShock": null,
+          "panic": null,
+          "resolve": null,
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "positions": [
+          48.47154871205461,
+          48.29365229406398
+        ],
+        "army": "march"
+      },
+      "trace": [
+        {
+          "t": 2.4166666666666665,
+          "old": null,
+          "target": 8,
+          "gap": 2.8000000000000043,
+          "fill": null
+        },
+        {
+          "t": 2.483333333333333,
+          "old": 8,
+          "target": 8,
+          "gap": 2.465376515728418,
+          "fill": null
+        },
+        {
+          "t": 2.599999999999999,
+          "old": 8,
+          "target": 8,
+          "gap": 1.616320810563753,
+          "fill": null
+        },
+        {
+          "t": 2.616666666666666,
+          "old": null,
+          "target": 8,
+          "gap": 1.740708116324307,
+          "fill": null
+        },
+        {
+          "t": 2.6833333333333322,
+          "old": 8,
+          "target": 8,
+          "gap": 2.083221674584175,
+          "fill": null
+        },
+        {
+          "t": 2.7999999999999985,
+          "old": 8,
+          "target": 8,
+          "gap": 2.1198926305111963,
+          "fill": null
+        }
+      ],
+      "firstHitE2": null,
+      "hitTimes": [],
+      "switches": 0,
+      "events": [
+        "dash",
+        "windup",
+        "slash",
+        "hit",
+        "dodge"
+      ],
+      "victimDead": false,
+      "casualtyTick": null,
+      "foeHp": [
+        285,
+        300
+      ]
+    },
+    "bow": {
+      "first": {
+        "target": 8,
+        "one": 8,
+        "two": 8,
+        "readout": {
+          "weapon": "bow",
+          "range": 9,
+          "maxStamina": 70.92800000000001,
+          "dodge": 0.328,
+          "active": true,
+          "stamina": 70.92800000000001,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "lineFilling": false,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "positions": [
+          47.36333517733915,
+          48.500367727743004
+        ],
+        "army": "march"
+      },
+      "trace": [
+        {
+          "t": 2.4166666666666665,
+          "old": null,
+          "target": 8,
+          "gap": 2.8000000000000043,
+          "fill": null
+        },
+        {
+          "t": 2.483333333333333,
+          "old": 8,
+          "target": 8,
+          "gap": 2.8000000000000043,
+          "fill": null
+        },
+        {
+          "t": 2.599999999999999,
+          "old": 8,
+          "target": 8,
+          "gap": 2.8000000000000043,
+          "fill": null
+        },
+        {
+          "t": 2.616666666666666,
+          "old": null,
+          "target": 8,
+          "gap": 3.0174920988209446,
+          "fill": null
+        },
+        {
+          "t": 2.6833333333333322,
+          "old": 8,
+          "target": 8,
+          "gap": 3.47245253267446,
+          "fill": null
+        },
+        {
+          "t": 2.7999999999999985,
+          "old": 8,
+          "target": 8,
+          "gap": 4.003545912988927,
+          "fill": null
+        }
+      ],
+      "firstHitE2": null,
+      "hitTimes": [],
+      "switches": 0,
+      "events": [
+        "dash",
+        "windup",
+        "slash",
+        "shot",
+        "hit",
+        "dodge",
+        "arrowEnd"
+      ],
+      "victimDead": false,
+      "casualtyTick": null,
+      "foeHp": [
+        272,
+        300
+      ]
+    },
+    "committed": {
+      "first": {
+        "target": 8,
+        "one": 8,
+        "two": 9,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": true,
+          "lineFilling": false,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "positions": [
+          49.536339401647204,
+          48.74378170106443
+        ],
+        "army": "march"
+      },
+      "trace": [
+        {
+          "t": 2.4166666666666665,
+          "old": 8,
+          "target": 8,
+          "gap": 0.9486832980505182,
+          "fill": null
+        },
+        {
+          "t": 2.483333333333333,
+          "old": 8,
+          "target": 8,
+          "gap": 0.8875616472657201,
+          "fill": null
+        },
+        {
+          "t": 2.599999999999999,
+          "old": 8,
+          "target": 8,
+          "gap": 0.8327657439285515,
+          "fill": null
+        },
+        {
+          "t": 2.616666666666666,
+          "old": 8,
+          "target": 8,
+          "gap": 0.9444095073421807,
+          "fill": null
+        },
+        {
+          "t": 2.6833333333333322,
+          "old": 8,
+          "target": 8,
+          "gap": 1.4449272150985837,
+          "fill": null
+        },
+        {
+          "t": 2.7999999999999985,
+          "old": 8,
+          "target": 8,
+          "gap": 1.4359425132600594,
+          "fill": null
+        }
+      ],
+      "firstHitE2": null,
+      "hitTimes": [],
+      "switches": 0,
+      "events": [
+        "dash",
+        "windup",
+        "slash",
+        "hit",
+        "dodge"
+      ],
+      "victimDead": false,
+      "casualtyTick": null,
+      "foeHp": [
+        285,
+        287
+      ]
+    }
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "state": "补位接敌",
+  "fillText": "正在补向实际未被同袍覆盖的近敌，仍需走到攻击范围。",
+  "browserErrors": []
+}
