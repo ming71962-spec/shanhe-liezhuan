@@ -1,0 +1,103 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "final": "78600:3330212700",
+  "controlled": "78598:3228427246",
+  "ford": 3741,
+  "rows": [
+    {
+      "label": "NATURAL SWIM",
+      "id": 4,
+      "swimming": true,
+      "wading": false,
+      "cargo": 1,
+      "foodKind": "fish",
+      "facing": 1,
+      "components": [
+        {
+          "n": 32,
+          "bounds": [
+            11,
+            9,
+            19,
+            12
+          ]
+        },
+        {
+          "n": 26,
+          "bounds": [
+            14,
+            14,
+            19,
+            18
+          ]
+        },
+        {
+          "n": 3,
+          "bounds": [
+            10,
+            18,
+            12,
+            18
+          ]
+        }
+      ],
+      "rgbaHash": "8644:300705635"
+    },
+    {
+      "label": "REAL FORD / CONTROLLED",
+      "id": 4,
+      "swimming": false,
+      "wading": true,
+      "cargo": 1,
+      "foodKind": "fish",
+      "facing": 1,
+      "components": [
+        {
+          "n": 32,
+          "bounds": [
+            11,
+            7,
+            19,
+            10
+          ]
+        },
+        {
+          "n": 56,
+          "bounds": [
+            13,
+            12,
+            18,
+            21
+          ]
+        }
+      ],
+      "rgbaHash": "8824:3176210952"
+    },
+    {
+      "label": "NATURAL LAND CONTROL",
+      "id": 6,
+      "swimming": false,
+      "wading": false,
+      "cargo": 1,
+      "foodKind": "wheat",
+      "facing": 1,
+      "components": [
+        {
+          "n": 107,
+          "bounds": [
+            7,
+            10,
+            20,
+            22
+          ]
+        }
+      ],
+      "rgbaHash": "8910:355136820"
+    }
+  ],
+  "version": 13,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
