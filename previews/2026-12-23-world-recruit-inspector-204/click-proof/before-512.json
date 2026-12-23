@@ -1,0 +1,114 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "p": 6627,
+  "enabled": false,
+  "cases": {
+    "elite": {
+      "ticks": 1,
+      "who": 13,
+      "ownerName": "巴加特·辛格",
+      "count": 8,
+      "roster": [
+        {
+          "key": "e:13:p:13:0",
+          "hp": 70,
+          "owner": "p:13",
+          "expires": 33.5
+        },
+        {
+          "key": "e:13:p:13:1",
+          "hp": 70,
+          "owner": "p:13",
+          "expires": 33.5
+        },
+        {
+          "key": "e:13:p:13:2",
+          "hp": 70,
+          "owner": "p:13",
+          "expires": 33.5
+        },
+        {
+          "key": "e:13:p:13:3",
+          "hp": 70,
+          "owner": "p:13",
+          "expires": 33.5
+        },
+        {
+          "key": "e:13:p:13:4",
+          "hp": 70,
+          "owner": "p:13",
+          "expires": 33.5
+        },
+        {
+          "key": "e:13:p:13:5",
+          "hp": 70,
+          "owner": "p:13",
+          "expires": 33.5
+        },
+        {
+          "key": "e:13:p:13:6",
+          "hp": 70,
+          "owner": "p:13",
+          "expires": 33.5
+        },
+        {
+          "key": "e:13:p:13:7",
+          "hp": 70,
+          "owner": "p:13",
+          "expires": 33.5
+        }
+      ],
+      "clock": 2.599999999999999,
+      "startClock": 2.4,
+      "raw": "84629:712719111",
+      "clicked": {
+        "key": "e:13:p:13:6",
+        "local": {
+          "x": 225.30092074177387,
+          "y": 380.7579663644117
+        },
+        "selected": null
+      },
+      "ui": null,
+      "checks": {}
+    },
+    "spirit": {
+      "ticks": 5,
+      "who": 13,
+      "ownerName": "灵卫测试名将",
+      "count": 2,
+      "roster": [
+        {
+          "key": "spirit:17:p:13:0",
+          "hp": 44,
+          "owner": "p:13",
+          "expires": 11.299999999999997
+        },
+        {
+          "key": "spirit:17:p:13:1",
+          "hp": 44,
+          "owner": "p:13",
+          "expires": 11.299999999999997
+        }
+      ],
+      "clock": 3.3999999999999964,
+      "startClock": 2.4,
+      "raw": "81152:2705433114",
+      "clicked": {
+        "key": "spirit:17:p:13:1",
+        "local": {
+          "x": 370.60466624590464,
+          "y": 407.4804092190716
+        },
+        "selected": null
+      },
+      "ui": null,
+      "checks": {}
+    }
+  },
+  "version": 13,
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
