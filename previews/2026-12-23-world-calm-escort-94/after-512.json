@@ -1,0 +1,367 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "71234:395619121",
+  "cards": 2176,
+  "version": 13,
+  "bounded": true,
+  "calm": true,
+  "pulses": 31,
+  "results": {
+    "outside": {
+      "mode": "outside",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": null,
+      "target": 8,
+      "retreat": true,
+      "dx": -0.023110114314931707,
+      "dy": -0.0013808879251442363,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 24.5
+    },
+    "activeOutside": {
+      "mode": "activeOutside",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": null,
+      "target": 8,
+      "retreat": false,
+      "dx": -0.023110114314931707,
+      "dy": -0.0013808879251442363,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 98
+    },
+    "inside": {
+      "mode": "inside",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": 8,
+      "target": 8,
+      "retreat": false,
+      "dx": 0.02315133333333108,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 98
+    },
+    "calm": {
+      "mode": "calm",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": null,
+      "target": 8,
+      "retreat": true,
+      "dx": -0.023110114314931707,
+      "dy": -0.0013808879251442363,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 24.5
+    },
+    "ordinary": {
+      "mode": "ordinary",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": 8,
+      "target": 8,
+      "retreat": true,
+      "dx": 0.02315133333333108,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 24.5
+    },
+    "calmActive": {
+      "mode": "calmActive",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": 8,
+      "target": 8,
+      "retreat": false,
+      "dx": 0.02315133333333108,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 98
+    },
+    "immediate": {
+      "mode": "immediate",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": 8,
+      "target": 8,
+      "retreat": true,
+      "dx": -0.007379999999997722,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 24.5
+    },
+    "manual": {
+      "mode": "manual",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": 8,
+      "target": 8,
+      "retreat": true,
+      "dx": 0.02315133333333108,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 24.5
+    },
+    "open": {
+      "mode": "open",
+      "stage": "march",
+      "weapon": "sword",
+      "order": {
+        "goal": 8070,
+        "hold": false,
+        "leash": 9,
+        "anchor": null
+      },
+      "contact": 8,
+      "target": 8,
+      "retreat": true,
+      "dx": 0.02315133333333108,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 24.5
+    },
+    "follower": {
+      "mode": "follower",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": 2
+      },
+      "contact": null,
+      "target": 8,
+      "retreat": false,
+      "dx": 0.028233333333332666,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 0
+    },
+    "cross": {
+      "mode": "cross",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": 8,
+      "target": 8,
+      "retreat": false,
+      "dx": 0.02315133333333108,
+      "dy": 0,
+      "crossed": {
+        "chase": false,
+        "goal": {
+          "x": 54.5,
+          "y": 50.5
+        }
+      },
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 98
+    },
+    "bow": {
+      "mode": "bow",
+      "stage": "escort",
+      "weapon": "bow",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": 8,
+      "target": 8,
+      "retreat": false,
+      "dx": 0,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 98
+    },
+    "bowFar": {
+      "mode": "bowFar",
+      "stage": "escort",
+      "weapon": "bow",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": null,
+      "target": 8,
+      "retreat": false,
+      "dx": -0.03686158729571787,
+      "dy": -0.0022025733020853977,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 98
+    },
+    "muster": {
+      "mode": "muster",
+      "stage": "muster",
+      "weapon": "sword",
+      "order": {
+        "goal": 8048,
+        "hold": false,
+        "leash": 3,
+        "anchor": null
+      },
+      "contact": null,
+      "target": 8,
+      "retreat": false,
+      "dx": -0.028233333333332666,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [],
+      "targetHp": 98
+    },
+    "ownWithdraw": {
+      "mode": "ownWithdraw",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": null,
+      "target": 8,
+      "retreat": false,
+      "dx": -0.01967863333333497,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": true,
+      "events": [],
+      "targetHp": 98
+    },
+    "strike": {
+      "mode": "strike",
+      "stage": "escort",
+      "weapon": "sword",
+      "order": {
+        "goal": 8054,
+        "hold": true,
+        "leash": 4,
+        "anchor": null
+      },
+      "contact": 8,
+      "target": 8,
+      "retreat": false,
+      "dx": -0.07024617735807936,
+      "dy": 0,
+      "crossed": null,
+      "ownRetreat": false,
+      "events": [
+        "windup",
+        "slash",
+        "hit"
+      ],
+      "targetHp": 84
+    }
+  },
+  "broad": {
+    "inner": false,
+    "stage": "escort",
+    "actor": true,
+    "army": true,
+    "intercept": false,
+    "hold": true,
+    "goal": 8054,
+    "construction": 8054,
+    "contact": null
+  },
+  "inner": {
+    "inner": true,
+    "stage": "defend",
+    "actor": true,
+    "army": false,
+    "intercept": true,
+    "hold": false,
+    "goal": 8055,
+    "construction": 8054,
+    "contact": 8
+  },
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
