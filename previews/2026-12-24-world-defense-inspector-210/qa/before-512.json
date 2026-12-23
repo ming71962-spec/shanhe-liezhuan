@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "enabled": false,
+  "natural": "78600:3330212700",
+  "p": 6787,
+  "initial": "77215:778568517",
+  "final": "78880:695172236",
+  "ticks": 1,
+  "towerHp": 262,
+  "hitCount": 2,
+  "expected": [
+    "p:2",
+    "p:3",
+    "p:4"
+  ],
+  "info": null,
+  "contact": {
+    "p": 6787,
+    "label": "洛兰国 · 贝尔岭 · 哨塔",
+    "escort": null,
+    "retreating": false,
+    "hp": 262,
+    "maxHp": 290,
+    "personId": null,
+    "key": "b:2:6787:watchtower",
+    "x": 66.5,
+    "y": 42.5
+  },
+  "checks": {
+    "panel": "哨塔\n看所属城镇 · 贝尔岭\n等级\n1 级\n状态\n已建成\n建筑生命\n262 / 290"
+  },
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "negative": null,
+  "browserErrors": []
+}
