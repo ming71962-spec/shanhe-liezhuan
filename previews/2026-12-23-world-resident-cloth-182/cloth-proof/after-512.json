@@ -1,0 +1,227 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "after": "78600:3330212700",
+  "rows": [
+    {
+      "id": 1,
+      "task": "wander",
+      "child": false,
+      "weapon": null,
+      "cargo": null,
+      "tool": null,
+      "nap": false,
+      "coat": "#ffd16b",
+      "solid": 2736,
+      "bounds": [
+        72,
+        66,
+        125,
+        137
+      ],
+      "colors": 11
+    },
+    {
+      "id": 2,
+      "task": "scout",
+      "child": false,
+      "weapon": null,
+      "cargo": null,
+      "tool": null,
+      "nap": false,
+      "coat": "#ffd16b",
+      "solid": 2736,
+      "bounds": [
+        72,
+        66,
+        125,
+        137
+      ],
+      "colors": 11
+    },
+    {
+      "id": 3,
+      "task": "patrol",
+      "child": false,
+      "weapon": "sword",
+      "cargo": null,
+      "tool": null,
+      "nap": false,
+      "coat": "#ffd16b",
+      "solid": 3326,
+      "bounds": [
+        72,
+        47,
+        129,
+        137
+      ],
+      "colors": 174
+    },
+    {
+      "id": 4,
+      "task": "haul",
+      "child": false,
+      "weapon": null,
+      "cargo": 1,
+      "tool": null,
+      "nap": false,
+      "coat": "#ffd16b",
+      "solid": 2484,
+      "bounds": [
+        60,
+        54,
+        119,
+        119
+      ],
+      "colors": 11
+    },
+    {
+      "id": 5,
+      "task": "patrol",
+      "child": false,
+      "weapon": "sword",
+      "cargo": null,
+      "tool": null,
+      "nap": false,
+      "coat": "#ffd16b",
+      "solid": 3326,
+      "bounds": [
+        72,
+        47,
+        129,
+        137
+      ],
+      "colors": 174
+    },
+    {
+      "id": 6,
+      "task": "haul",
+      "child": false,
+      "weapon": null,
+      "cargo": 1,
+      "tool": null,
+      "nap": false,
+      "coat": "#ffd16b",
+      "solid": 3888,
+      "bounds": [
+        42,
+        60,
+        125,
+        137
+      ],
+      "colors": 21
+    },
+    {
+      "id": 7,
+      "task": "govern",
+      "child": false,
+      "weapon": null,
+      "cargo": null,
+      "tool": null,
+      "nap": false,
+      "coat": "#58e1eb",
+      "solid": 2736,
+      "bounds": [
+        72,
+        66,
+        125,
+        137
+      ],
+      "colors": 11
+    },
+    {
+      "id": 8,
+      "task": "patrol",
+      "child": false,
+      "weapon": "sword",
+      "cargo": null,
+      "tool": null,
+      "nap": false,
+      "coat": "#58e1eb",
+      "solid": 3325,
+      "bounds": [
+        62,
+        47,
+        119,
+        137
+      ],
+      "colors": 176
+    },
+    {
+      "id": 9,
+      "task": "patrol",
+      "child": false,
+      "weapon": "sword",
+      "cargo": null,
+      "tool": null,
+      "nap": false,
+      "coat": "#58e1eb",
+      "solid": 3326,
+      "bounds": [
+        72,
+        47,
+        129,
+        137
+      ],
+      "colors": 174
+    },
+    {
+      "id": 10,
+      "task": "assistBuild",
+      "child": false,
+      "weapon": null,
+      "cargo": null,
+      "tool": "hoe",
+      "nap": false,
+      "coat": "#58e1eb",
+      "solid": 3240,
+      "bounds": [
+        30,
+        60,
+        119,
+        137
+      ],
+      "colors": 16
+    },
+    {
+      "id": 11,
+      "task": "build",
+      "child": false,
+      "weapon": null,
+      "cargo": null,
+      "tool": "hoe",
+      "nap": false,
+      "coat": "#58e1eb",
+      "solid": 3240,
+      "bounds": [
+        30,
+        60,
+        119,
+        137
+      ],
+      "colors": 16
+    },
+    {
+      "id": 12,
+      "task": "treeNap",
+      "child": false,
+      "weapon": null,
+      "cargo": null,
+      "tool": null,
+      "nap": true,
+      "coat": "#58e1eb",
+      "solid": 1440,
+      "bounds": [
+        78,
+        96,
+        113,
+        137
+      ],
+      "colors": 7
+    }
+  ],
+  "version": 13,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
