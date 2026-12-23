@@ -1,0 +1,73 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "after": "78600:3330212700",
+  "terrainHash": "35841:2292330727",
+  "rocks": 175,
+  "valley": 8,
+  "counts": [
+    {
+      "bounds": [
+        29,
+        47,
+        31,
+        49
+      ],
+      "cells": 8,
+      "pixels": 360,
+      "dark": 167,
+      "light": 86,
+      "outer": 91,
+      "edgeStone": 3,
+      "shades": 13
+    },
+    {
+      "bounds": [
+        33,
+        46,
+        36,
+        49
+      ],
+      "cells": 16,
+      "pixels": 834,
+      "dark": 454,
+      "light": 227,
+      "outer": 124,
+      "edgeStone": 6,
+      "shades": 18
+    },
+    {
+      "bounds": [
+        38,
+        46,
+        39,
+        49
+      ],
+      "cells": 7,
+      "pixels": 313,
+      "dark": 119,
+      "light": 98,
+      "outer": 91,
+      "edgeStone": 4,
+      "shades": 9
+    }
+  ],
+  "minRock": 31,
+  "totalRockPixels": 8569,
+  "non": 3333245746,
+  "unrelated": 2616675019,
+  "rockHash": 2507175708,
+  "pass": 938834851,
+  "passStone": 0,
+  "editProof": {
+    "p": 7393,
+    "incremental": 2031801096,
+    "complete": 2031801096,
+    "terrain": 7
+  },
+  "version": 13,
+  "finite": true,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
