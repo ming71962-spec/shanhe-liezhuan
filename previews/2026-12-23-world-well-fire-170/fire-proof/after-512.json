@@ -1,0 +1,150 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "state": "78648:2770267961",
+  "flaming": "78690:4179699449",
+  "camp": 1,
+  "p": 10608,
+  "unit": 2,
+  "fire": 10286,
+  "stand": 9966,
+  "beforeFire": 18,
+  "without": 18,
+  "afterFire": 0,
+  "ui": {
+    "text": "水井 · 城镇救火\n火点范围\n6 格\n居民扑救距离\n1 → 2 格\n覆盖内实际火点\n1\n实际救火任务\n1 人\n\n本城范围内距井不超过 6 格的合格火点，居民可在实际可达、无岩石阻挡的位置从更远处扑救。水井不自动灭火。\n\n看火点 · 46, 64\n实际救火者\n周叶初",
+    "fireButton": "看火点 · 46, 64",
+    "well": {
+      "radius": 6,
+      "normalReach": 1,
+      "reach": 2,
+      "fires": [
+        10286
+      ],
+      "responders": [
+        {
+          "id": 2,
+          "card": {
+            "id": 2,
+            "name": "周叶初",
+            "tier": 1,
+            "sex": "女",
+            "base": [
+              7,
+              3,
+              3,
+              5,
+              8,
+              3
+            ],
+            "caps": [
+              13,
+              10,
+              10,
+              10,
+              13,
+              10
+            ],
+            "skills": [],
+            "temper": [
+              "好奇",
+              "宽厚"
+            ],
+            "portrait": 430,
+            "key": "prototype-47",
+            "no": "SH-0047",
+            "wish": "在山河间寻一处安身之地。"
+          },
+          "p": 9966,
+          "previous": 9966,
+          "priorTile": 9809,
+          "moveBudget": 0,
+          "moveVia": null,
+          "facing": 1,
+          "camp": 1,
+          "home": 10128,
+          "insideBuilding": null,
+          "joinDay": 0,
+          "startAge": 18,
+          "level": 1,
+          "xp": 0,
+          "gear": {
+            "weapon": null,
+            "armor": null
+          },
+          "clan": null,
+          "parents": null,
+          "generation": 0,
+          "favorite": false,
+          "kills": 0,
+          "titles": [],
+          "spouse": 5,
+          "task": {
+            "type": "build",
+            "target": 9169,
+            "path": [
+              9807,
+              9648,
+              9489,
+              9329,
+              9169
+            ],
+            "cursor": 0,
+            "progress": 0
+          },
+          "cargo": 0,
+          "cargoKind": 0,
+          "hp": 94,
+          "maxHp": 94,
+          "renown": 1,
+          "ageLimit": 83,
+          "attrs": [
+            7,
+            3,
+            3,
+            5,
+            8,
+            3
+          ],
+          "skilledWork": 0,
+          "alive": true,
+          "hungry": 0,
+          "mood": 45,
+          "thought": "成亲了",
+          "bestFriend": null,
+          "job": "farmer",
+          "brainCooldowns": {
+            "homeRest": 17
+          },
+          "outsideTicks": 0,
+          "joinedDay": 0,
+          "trip": null,
+          "jobUntil": 18,
+          "thoughtUntil": 16,
+          "lifeEmote": {
+            "kind": "fire",
+            "at": 12,
+            "target": 10286
+          },
+          "withoutShelter": false,
+          "marching": false,
+          "inCombat": false,
+          "guard": null,
+          "expeditionBoat": null,
+          "quarrel": null,
+          "attackTarget": null
+        }
+      ]
+    },
+    "clicked": {
+      "x": 46.5,
+      "y": 64.5
+    }
+  },
+  "after": "78797:1400902942",
+  "version": 13,
+  "finite": true,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}

@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "state": "78648:2770267961",
+  "flaming": "78690:4179699449",
+  "camp": 1,
+  "p": 10608,
+  "unit": 2,
+  "fire": 10286,
+  "stand": 9966,
+  "beforeFire": 18,
+  "without": 18,
+  "afterFire": 0,
+  "ui": {
+    "text": null,
+    "fireButton": null,
+    "well": null,
+    "clicked": null
+  },
+  "after": "78797:1400902942",
+  "version": 13,
+  "finite": true,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}

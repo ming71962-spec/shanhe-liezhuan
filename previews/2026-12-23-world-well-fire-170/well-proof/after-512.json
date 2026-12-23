@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "state": "78648:2770267961",
+  "after": "78648:2770267961",
+  "camp": 1,
+  "p": 10608,
+  "clicked": 10608,
+  "heading": "水井",
+  "visual": {
+    "w": 12.5,
+    "h": 13,
+    "solid": 7312,
+    "colors": 34
+  },
+  "highPick": 10608,
+  "version": 13,
+  "finite": true,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
