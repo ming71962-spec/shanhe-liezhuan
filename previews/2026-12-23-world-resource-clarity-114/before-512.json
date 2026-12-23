@@ -1,0 +1,178 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "76192:1087305256",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "naturalArea": {
+    "p": 2632,
+    "counts": [
+      12,
+      4,
+      4,
+      10
+    ]
+  },
+  "places": [
+    {
+      "p": 7242,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7882,
+      "kind": 3,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8522,
+      "kind": 3,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 7246,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7886,
+      "kind": 4,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8526,
+      "kind": 4,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 7250,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7890,
+      "kind": 5,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8530,
+      "kind": 5,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 7254,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7894,
+      "kind": 1,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8534,
+      "kind": 1,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 8996,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 9000,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9002,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9003,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9005,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9009,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 9010,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9011,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 9014,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9017,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9018,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9019,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    }
+  ],
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
