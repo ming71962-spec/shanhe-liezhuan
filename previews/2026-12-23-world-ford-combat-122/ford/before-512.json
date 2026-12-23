@@ -1,0 +1,480 @@
+{
+  "ok": true,
+  "natural": "78369:3567181245",
+  "raw": "77700:81206604",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": false,
+  "ids": [
+    2,
+    8
+  ],
+  "results": {
+    "fight": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        291.264,
+        291.264
+      ],
+      "after": [
+        291.264,
+        291.264
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "far": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "water": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "returning": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        true
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "wrong": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "lawoff": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "market": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "market",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        true,
+        true
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "truce": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "truce",
+        "owner": 2,
+        "until": 21,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        true,
+        true
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "friends": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        291.264,
+        291.264
+      ],
+      "after": [
+        291.264,
+        291.264
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "heldfriends": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [
+        "两岸已有人手和口粮，开始争夺原先由瓦洛林驻守的渡口。"
+      ],
+      "trips": 0
+    },
+    "expiry": {
+      "before": [
+        300,
+        190
+      ],
+      "afterDecision": [
+        300,
+        190
+      ],
+      "after": [
+        300,
+        190
+      ],
+      "initial": {
+        "stage": "truce",
+        "owner": 1,
+        "until": 21,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        true,
+        true
+      ],
+      "logs": [
+        "罗斯取得渡口管辖，两岸停战并封渡二十日。"
+      ],
+      "trips": 0
+    },
+    "expirysole": {
+      "before": [
+        300,
+        190
+      ],
+      "afterDecision": [
+        300,
+        190
+      ],
+      "after": [
+        300,
+        190
+      ],
+      "initial": {
+        "stage": "truce",
+        "owner": 1,
+        "until": 21,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        true,
+        true
+      ],
+      "logs": [
+        "罗斯取得渡口管辖，两岸停战并封渡二十日。"
+      ],
+      "trips": 0
+    },
+    "wrongTarget": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        291.264,
+        291.264
+      ],
+      "after": [
+        291.264,
+        291.264
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    }
+  },
+  "follow": null,
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}

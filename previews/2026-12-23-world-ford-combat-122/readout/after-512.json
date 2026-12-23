@@ -1,0 +1,1027 @@
+{
+  "ok": true,
+  "natural": "78369:336956581",
+  "raw": "77700:81206604",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": true,
+  "ids": [
+    2,
+    8
+  ],
+  "results": {
+    "fight": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        284,
+        264
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": [
+          1,
+          2
+        ]
+      },
+      "roster": [
+        [
+          2,
+          true
+        ],
+        [
+          8,
+          true
+        ]
+      ],
+      "maxActor": 2,
+      "events": [
+        "windup",
+        "slash",
+        "hit",
+        "dodge"
+      ],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [
+        2,
+        8
+      ],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "far": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": [
+          1,
+          2
+        ]
+      },
+      "roster": [
+        [
+          8,
+          true
+        ]
+      ],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "water": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": [
+          1,
+          2
+        ]
+      },
+      "roster": [
+        [
+          8,
+          true
+        ]
+      ],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "returning": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": [
+          1,
+          2
+        ]
+      },
+      "roster": [
+        [
+          2,
+          true
+        ]
+      ],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        true
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "wrong": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": [
+          1,
+          2
+        ]
+      },
+      "roster": [
+        [
+          2,
+          true
+        ]
+      ],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "lawoff": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "market": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "market",
+        "owner": 2,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        true,
+        true
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "truce": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "truce",
+        "owner": 2,
+        "until": 21,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        true,
+        true
+      ],
+      "logs": [],
+      "trips": 0
+    },
+    "friends": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "neutral",
+        "owner": null,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        true,
+        true
+      ],
+      "logs": [
+        "两岸已结盟，取消渡口争夺并恢复商路。"
+      ],
+      "trips": 1
+    },
+    "heldfriends": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "neutral",
+        "owner": null,
+        "until": 11,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        true,
+        true
+      ],
+      "logs": [
+        "两岸已结盟，取消渡口争夺并恢复商路。"
+      ],
+      "trips": 1
+    },
+    "expiry": {
+      "before": [
+        300,
+        190
+      ],
+      "afterDecision": [
+        300,
+        190
+      ],
+      "after": [
+        300,
+        190
+      ],
+      "initial": {
+        "stage": "truce",
+        "owner": 2,
+        "until": 21,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        true,
+        true
+      ],
+      "logs": [
+        "双方仍相持，未决出新的渡口管辖，两岸停战并封渡二十日。"
+      ],
+      "trips": 0
+    },
+    "expirysole": {
+      "before": [
+        300,
+        190
+      ],
+      "afterDecision": [
+        300,
+        190
+      ],
+      "after": [
+        300,
+        190
+      ],
+      "initial": {
+        "stage": "truce",
+        "owner": 1,
+        "until": 21,
+        "sides": null
+      },
+      "roster": [],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        true,
+        true
+      ],
+      "logs": [
+        "罗斯取得渡口管辖，两岸停战并封渡二十日。"
+      ],
+      "trips": 0
+    },
+    "wrongTarget": {
+      "before": [
+        300,
+        300
+      ],
+      "afterDecision": [
+        300,
+        300
+      ],
+      "after": [
+        300,
+        300
+      ],
+      "initial": {
+        "stage": "dispute",
+        "owner": 2,
+        "until": 11,
+        "sides": [
+          1,
+          2
+        ]
+      },
+      "roster": [
+        [
+          2,
+          true
+        ]
+      ],
+      "maxActor": 0,
+      "events": [],
+      "outsiderHP": [
+        139,
+        139
+      ],
+      "staticActors": [],
+      "relations": [],
+      "guards": [
+        false,
+        false
+      ],
+      "logs": [],
+      "trips": 0
+    }
+  },
+  "follow": {
+    "history": [
+      {
+        "i": 1,
+        "hp": [
+          300,
+          170
+        ],
+        "returning": false
+      },
+      {
+        "i": 2,
+        "hp": [
+          284,
+          134
+        ],
+        "returning": true
+      }
+    ],
+    "owner": 1,
+    "stage": "truce",
+    "until": 21
+  },
+  "uiCap": true,
+  "ui": {
+    "reports": {
+      "fight": {
+        "p": 6940,
+        "stage": "dispute",
+        "phase": "fighting",
+        "label": "实时交战",
+        "status": "两岸争夺渡口 · 跨岸易货暂停",
+        "owner": "诺维尔",
+        "trades": 0,
+        "fighting": 2,
+        "sides": [
+          {
+            "id": 1,
+            "name": "罗斯",
+            "near": 1,
+            "arrived": 1
+          },
+          {
+            "id": 2,
+            "name": "诺维尔",
+            "near": 1,
+            "arrived": 1
+          }
+        ],
+        "people": [
+          {
+            "id": 2,
+            "name": "周叶初",
+            "arrived": true,
+            "fighting": true
+          },
+          {
+            "id": 8,
+            "name": "林青岚",
+            "arrived": true,
+            "fighting": true
+          }
+        ],
+        "days": 9
+      },
+      "far": {
+        "p": 6940,
+        "stage": "dispute",
+        "phase": "sole",
+        "label": "单方到场",
+        "status": "两岸争夺渡口 · 跨岸易货暂停",
+        "owner": "诺维尔",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [
+          {
+            "id": 1,
+            "name": "罗斯",
+            "near": 0,
+            "arrived": 0
+          },
+          {
+            "id": 2,
+            "name": "诺维尔",
+            "near": 1,
+            "arrived": 1
+          }
+        ],
+        "people": [
+          {
+            "id": 8,
+            "name": "林青岚",
+            "arrived": true,
+            "fighting": false
+          }
+        ],
+        "days": 10
+      },
+      "water": {
+        "p": 6940,
+        "stage": "dispute",
+        "phase": "sole",
+        "label": "单方到场",
+        "status": "两岸争夺渡口 · 跨岸易货暂停",
+        "owner": "诺维尔",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [
+          {
+            "id": 1,
+            "name": "罗斯",
+            "near": 0,
+            "arrived": 0
+          },
+          {
+            "id": 2,
+            "name": "诺维尔",
+            "near": 1,
+            "arrived": 1
+          }
+        ],
+        "people": [
+          {
+            "id": 8,
+            "name": "林青岚",
+            "arrived": true,
+            "fighting": false
+          }
+        ],
+        "days": 10
+      },
+      "returning": {
+        "p": 6940,
+        "stage": "dispute",
+        "phase": "sole",
+        "label": "单方到场",
+        "status": "两岸争夺渡口 · 跨岸易货暂停",
+        "owner": "诺维尔",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [
+          {
+            "id": 1,
+            "name": "罗斯",
+            "near": 1,
+            "arrived": 1
+          },
+          {
+            "id": 2,
+            "name": "诺维尔",
+            "near": 0,
+            "arrived": 0
+          }
+        ],
+        "people": [
+          {
+            "id": 2,
+            "name": "周叶初",
+            "arrived": true,
+            "fighting": false
+          }
+        ],
+        "days": 10
+      },
+      "wrong": {
+        "p": 6940,
+        "stage": "dispute",
+        "phase": "sole",
+        "label": "单方到场",
+        "status": "两岸争夺渡口 · 跨岸易货暂停",
+        "owner": "诺维尔",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [
+          {
+            "id": 1,
+            "name": "罗斯",
+            "near": 1,
+            "arrived": 1
+          },
+          {
+            "id": 2,
+            "name": "诺维尔",
+            "near": 0,
+            "arrived": 0
+          }
+        ],
+        "people": [
+          {
+            "id": 2,
+            "name": "周叶初",
+            "arrived": true,
+            "fighting": false
+          }
+        ],
+        "days": 10
+      },
+      "lawoff": {
+        "p": 6940,
+        "stage": "dispute",
+        "phase": "paused",
+        "label": "法则暂停",
+        "status": "两岸争夺渡口 · 跨岸易货暂停",
+        "owner": "诺维尔",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [
+          {
+            "id": 1,
+            "name": "罗斯",
+            "near": 0,
+            "arrived": 0
+          },
+          {
+            "id": 2,
+            "name": "诺维尔",
+            "near": 0,
+            "arrived": 0
+          }
+        ],
+        "people": [],
+        "days": 10
+      },
+      "market": {
+        "p": 6940,
+        "stage": "market",
+        "phase": "market",
+        "label": "商路开放",
+        "status": "商路开放 · 粮食换木材",
+        "owner": "诺维尔",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [],
+        "people": [],
+        "days": null
+      },
+      "truce": {
+        "p": 6940,
+        "stage": "truce",
+        "phase": "truce",
+        "label": "停战封渡",
+        "status": "停战封渡 · 跨岸易货暂停",
+        "owner": "诺维尔",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [],
+        "people": [],
+        "days": 20
+      },
+      "friends": {
+        "p": 6940,
+        "stage": "neutral",
+        "phase": "neutral",
+        "label": "待开市",
+        "status": "两岸尚未开市",
+        "owner": "",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [],
+        "people": [],
+        "days": null
+      },
+      "heldfriends": {
+        "p": 6940,
+        "stage": "neutral",
+        "phase": "neutral",
+        "label": "待开市",
+        "status": "两岸尚未开市",
+        "owner": "",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [],
+        "people": [],
+        "days": null
+      },
+      "expiry": {
+        "p": 6940,
+        "stage": "truce",
+        "phase": "truce",
+        "label": "停战封渡",
+        "status": "停战封渡 · 跨岸易货暂停",
+        "owner": "诺维尔",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [],
+        "people": [],
+        "days": 20
+      },
+      "expirysole": {
+        "p": 6940,
+        "stage": "truce",
+        "phase": "truce",
+        "label": "停战封渡",
+        "status": "停战封渡 · 跨岸易货暂停",
+        "owner": "罗斯",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [],
+        "people": [],
+        "days": 20
+      },
+      "wrongTarget": {
+        "p": 6940,
+        "stage": "dispute",
+        "phase": "sole",
+        "label": "单方到场",
+        "status": "两岸争夺渡口 · 跨岸易货暂停",
+        "owner": "诺维尔",
+        "trades": 0,
+        "fighting": 0,
+        "sides": [
+          {
+            "id": 1,
+            "name": "罗斯",
+            "near": 1,
+            "arrived": 1
+          },
+          {
+            "id": 2,
+            "name": "诺维尔",
+            "near": 0,
+            "arrived": 0
+          }
+        ],
+        "people": [
+          {
+            "id": 2,
+            "name": "周叶初",
+            "arrived": true,
+            "fighting": false
+          }
+        ],
+        "days": 10
+      }
+    },
+    "standoff": {
+      "p": 6940,
+      "stage": "dispute",
+      "phase": "standoff",
+      "label": "双方对峙",
+      "status": "两岸争夺渡口 · 跨岸易货暂停",
+      "owner": "诺维尔",
+      "trades": 0,
+      "fighting": 0,
+      "sides": [
+        {
+          "id": 1,
+          "name": "罗斯",
+          "near": 1,
+          "arrived": 1
+        },
+        {
+          "id": 2,
+          "name": "诺维尔",
+          "near": 1,
+          "arrived": 1
+        }
+      ],
+      "people": [
+        {
+          "id": 2,
+          "name": "周叶初",
+          "arrived": true,
+          "fighting": false
+        },
+        {
+          "id": 8,
+          "name": "林青岚",
+          "arrived": true,
+          "fighting": false
+        }
+      ],
+      "days": 10
+    },
+    "mapTexts": [
+      "渡口 · 交战 2人"
+    ],
+    "wadingWeapons": [
+      "sword"
+    ]
+  },
+  "mixed": {
+    "roster": [
+      [
+        3,
+        "fruit:93"
+      ],
+      [
+        9,
+        "fruit:93"
+      ],
+      [
+        2,
+        "ford:main"
+      ],
+      [
+        8,
+        "ford:main"
+      ]
+    ],
+    "contacts": [
+      [
+        2,
+        8
+      ],
+      [
+        3,
+        9
+      ],
+      [
+        8,
+        2
+      ],
+      [
+        9,
+        3
+      ],
+      [
+        2,
+        8
+      ],
+      [
+        3,
+        9
+      ],
+      [
+        8,
+        2
+      ],
+      [
+        9,
+        3
+      ],
+      [
+        2,
+        8
+      ],
+      [
+        3,
+        9
+      ],
+      [
+        8,
+        2
+      ],
+      [
+        9,
+        3
+      ],
+      [
+        2,
+        8
+      ],
+      [
+        3,
+        9
+      ],
+      [
+        8,
+        2
+      ],
+      [
+        9,
+        3
+      ]
+    ]
+  },
+  "trade": {
+    "first": 6926,
+    "after": 6929,
+    "trades": 0,
+    "target": 6954
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "panel": {
+    "phase": "fighting",
+    "text": "河心渡口状态实时交战管辖诺维尔实际完成贸易0 次剩余期限9 日渡口用途两岸争夺渡口 · 跨岸易货暂停真实商队从两岸往返。守卫争夺只发生在渡口现场；友好通商与停战不是交战。现场守卫实际交锋 2 人罗斯1 人到渡 / 1 人近域诺维尔1 人到渡 / 1 人近域周叶初 · 交锋 林青岚 · 交锋期限届满时双方仍相持，不会按血量直接判胜。",
+    "buttons": 2
+  },
+  "click": {
+    "kind": "ford",
+    "id": 6940
+  },
+  "guardClick": {
+    "kind": "unit",
+    "id": 2
+  },
+  "browserErrors": []
+}
