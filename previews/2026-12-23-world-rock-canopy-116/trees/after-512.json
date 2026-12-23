@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "75652:2206842332",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": true,
+  "trees": [
+    7883,
+    7568,
+    7728,
+    7733,
+    8213
+  ],
+  "result": {
+    "canopy": {
+      "p": 7883,
+      "x": 342,
+      "y": 385,
+      "actualTile": 7722
+    },
+    "trunk": {
+      "x": 347,
+      "y": 398
+    },
+    "shadow": true,
+    "empty": true,
+    "overlap": {
+      "front": 7728,
+      "rear": 7568,
+      "x": 389,
+      "y": 370.5
+    },
+    "reads": 4,
+    "stale": true,
+    "falling": true,
+    "shake": 0.7961284703880551,
+    "aperture": {
+      "x": 343.5,
+      "y": 386
+    }
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "clicks": [
+    {
+      "k": "single",
+      "p": 7883,
+      "type": "wood",
+      "text": "林木状态 · 成树可伐剩余30容量40位置43 , 49林木经过砍伐、树桩和萌发生长。"
+    },
+    {
+      "k": "front",
+      "p": 7728,
+      "type": "wood",
+      "text": "林木状态 · 成树可伐剩余30容量40位置48 , 48林木经过砍伐、树桩和萌发生长。"
+    },
+    {
+      "k": "stump",
+      "p": 7733,
+      "type": "wood",
+      "text": "林木状态 · 树桩再生中剩余0容量40位置53 , 48林木经过砍伐、树桩和萌发生长。"
+    },
+    {
+      "k": "seedling",
+      "p": 8213,
+      "type": "wood",
+      "text": "林木状态 · 嫩苗生长中剩余0容量40位置53 , 51林木经过砍伐、树桩和萌发生长。"
+    },
+    {
+      "k": "stone",
+      "p": 8366,
+      "type": "stone",
+      "text": "石矿状态 · 可开采剩余28容量30位置46 , 52岩石聚集处，居民可采集石料。"
+    },
+    {
+      "k": "food",
+      "p": 8375,
+      "type": "food",
+      "text": "浆果灌木状态 · 暂无可采浆果剩余0容量30位置55 , 52浆果随真实资源存量变化，采空后保留灌木。"
+    }
+  ],
+  "personPriority": true,
+  "buildingPriority": true,
+  "browserErrors": []
+}

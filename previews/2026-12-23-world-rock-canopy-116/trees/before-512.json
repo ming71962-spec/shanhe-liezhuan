@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "75652:2206842332",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": false,
+  "trees": [
+    7883,
+    7568,
+    7728,
+    7733,
+    8213
+  ],
+  "result": {
+    "oldCanopy": null
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
