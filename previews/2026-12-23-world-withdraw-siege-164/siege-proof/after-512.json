@@ -1,0 +1,95 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "initial": "69912:738811674",
+  "naturalCombat": "72500:800297609",
+  "beforeHandover": "72729:3153238668",
+  "state": "73133:2259791153",
+  "fallback": {
+    "mode": "fallback",
+    "prior": "73137:1446464641",
+    "captain": null,
+    "stage": "muster",
+    "unit": {
+      "id": 4,
+      "p": 8235,
+      "hp": 300,
+      "attackTarget": null
+    },
+    "siege": false,
+    "attackers": [],
+    "besieged": false,
+    "king": {
+      "id": 7,
+      "inCombat": false
+    },
+    "final": "72977:2192384392"
+  },
+  "manual": {
+    "mode": "manual",
+    "prior": "73254:2741778659",
+    "captain": null,
+    "stage": "muster",
+    "unit": {
+      "id": 4,
+      "p": 7915,
+      "hp": 226,
+      "attackTarget": 7
+    },
+    "siege": true,
+    "attackers": [
+      1
+    ],
+    "besieged": true,
+    "king": {
+      "id": 7,
+      "inCombat": true
+    },
+    "final": "73813:3963205133"
+  },
+  "ordered": {
+    "mode": "ordered",
+    "prior": "73160:3556749340",
+    "captain": 4,
+    "stage": "muster",
+    "unit": {
+      "id": 4,
+      "p": 8235,
+      "hp": 300,
+      "attackTarget": null
+    },
+    "siege": false,
+    "attackers": [],
+    "besieged": false,
+    "king": {
+      "id": 7,
+      "inCombat": false
+    },
+    "final": "73000:2633510525"
+  },
+  "advancing": {
+    "mode": "active",
+    "prior": "73141:3601597656",
+    "captain": 4,
+    "stage": "besiege",
+    "unit": {
+      "id": 4,
+      "p": 7915,
+      "hp": 226,
+      "attackTarget": null
+    },
+    "siege": true,
+    "attackers": [
+      1
+    ],
+    "besieged": true,
+    "king": {
+      "id": 7,
+      "inCombat": true
+    },
+    "final": "73696:32088403"
+  },
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}

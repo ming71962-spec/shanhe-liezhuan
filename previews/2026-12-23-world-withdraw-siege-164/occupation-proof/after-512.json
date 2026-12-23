@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "initial": "69912:738811674",
+  "naturalCombat": "72500:800297609",
+  "beforeHandover": "72729:3153238668",
+  "state": "73133:2259791153",
+  "initialFallback": {
+    "captain": null,
+    "stage": "muster",
+    "until": 35
+  },
+  "beforeCapture": {
+    "p": 8075,
+    "progress": 5,
+    "by": 1,
+    "contesting": false,
+    "manual": null
+  },
+  "afterCapture": {
+    "p": 8075,
+    "progress": 4,
+    "by": 1,
+    "contesting": false,
+    "manual": null
+  },
+  "manualBefore": {
+    "p": 8075,
+    "progress": 5,
+    "by": 1,
+    "contesting": true,
+    "manual": 8
+  },
+  "manualAfter": {
+    "p": 8075,
+    "progress": 5.24,
+    "by": 1,
+    "contesting": true,
+    "manual": 8
+  },
+  "ordinaryBefore": {
+    "p": 8075,
+    "progress": 5,
+    "by": 1,
+    "contesting": true,
+    "manual": null
+  },
+  "ordinaryAfter": {
+    "p": 8075,
+    "progress": 5.72,
+    "by": 1,
+    "contesting": true,
+    "manual": null
+  },
+  "final": "73276:3290029186",
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
