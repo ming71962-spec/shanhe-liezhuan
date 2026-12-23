@@ -1,0 +1,70 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "initial": "69758:3832675519",
+  "dead": true,
+  "ticks": 1,
+  "logs": [
+    {
+      "now": 2.5833333333333326,
+      "at": {
+        "x": 49.615788657132015,
+        "y": 50.53890234970869
+      },
+      "roster": [
+        {
+          "id": 4,
+          "hp": 300,
+          "retreat": false,
+          "d": 4.368252975142968,
+          "p": 7884,
+          "personHP": 300
+        },
+        {
+          "id": 5,
+          "hp": 300,
+          "retreat": false,
+          "d": 0.6317856402353862,
+          "p": 8048,
+          "personHP": 300
+        }
+      ],
+      "all": [
+        {
+          "id": 3,
+          "p": 7889,
+          "hp": 10,
+          "task": "withdraw",
+          "alive": true
+        },
+        {
+          "id": 4,
+          "p": 7884,
+          "hp": 300,
+          "alive": true
+        },
+        {
+          "id": 5,
+          "p": 8048,
+          "hp": 300,
+          "alive": true
+        }
+      ],
+      "successor": 3,
+      "killer": 8
+    }
+  ],
+  "camp": 1,
+  "ids": {
+    "captain": 2,
+    "wounded": 3,
+    "healthy": 4,
+    "other": 5
+  },
+  "successor": 3,
+  "command": "advance",
+  "tactic": "standard",
+  "final": "73158:1432970270",
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}

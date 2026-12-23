@@ -1,0 +1,166 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "initial": "69761:2022522150",
+  "naturalCombat": "72840:748017144",
+  "beforeInjury": {
+    "captain": 2,
+    "captainHp": 254,
+    "healthyHp": 300,
+    "command": "advance"
+  },
+  "atWithdrawal": {
+    "captain": 2,
+    "hp": 90,
+    "task": "withdraw",
+    "retreat": true,
+    "command": "advance"
+  },
+  "beforeHandover": "73158:1425115374",
+  "next": {
+    "captain": 4,
+    "tactic": "fortify",
+    "command": "regroup",
+    "oldTask": "withdraw",
+    "oldHp": 75,
+    "healthyHp": 300,
+    "history": [
+      {
+        "tick": 19,
+        "type": "接旗",
+        "message": "周叶初撤离前线，赵承露接过卡林原军旗。",
+        "at": 8208,
+        "unit": 4,
+        "kingdom": true,
+        "favorite": false,
+        "sequence": 35,
+        "warRecordId": "old:1:2:1"
+      }
+    ],
+    "final": "73862:3842366677"
+  },
+  "state": "73862:3842366677",
+  "flags": {
+    "initialFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 337,
+        "y": 382
+      },
+      {
+        "text": "接旗",
+        "handover": true,
+        "engaged": false,
+        "x": 179,
+        "y": 438
+      }
+    ],
+    "activeFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 337,
+        "y": 382
+      },
+      {
+        "text": "接旗",
+        "handover": true,
+        "engaged": false,
+        "x": 179,
+        "y": 438
+      }
+    ],
+    "pausedFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 337,
+        "y": 382
+      },
+      {
+        "text": "接旗",
+        "handover": true,
+        "engaged": false,
+        "x": 179,
+        "y": 438
+      }
+    ],
+    "later": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 337,
+        "y": 382
+      },
+      {
+        "text": "接旗",
+        "handover": true,
+        "engaged": false,
+        "x": 179,
+        "y": 438
+      }
+    ],
+    "expiredFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 337,
+        "y": 382
+      },
+      {
+        "text": "接旗",
+        "handover": true,
+        "engaged": false,
+        "x": 179,
+        "y": 438
+      }
+    ],
+    "finishedFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 337,
+        "y": 382
+      },
+      {
+        "text": "撤",
+        "handover": false,
+        "engaged": false,
+        "x": 184,
+        "y": 438
+      }
+    ],
+    "restoredFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 337,
+        "y": 382
+      },
+      {
+        "text": "撤",
+        "handover": false,
+        "engaged": false,
+        "x": 184,
+        "y": 438
+      }
+    ]
+  },
+  "ids": {
+    "captain": 2,
+    "wounded": 3,
+    "healthy": 4,
+    "other": 5
+  },
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}

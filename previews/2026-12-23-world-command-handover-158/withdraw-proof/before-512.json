@@ -1,0 +1,105 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "initial": "69761:2022522150",
+  "naturalCombat": "72840:748017144",
+  "beforeInjury": {
+    "captain": 2,
+    "captainHp": 254,
+    "healthyHp": 300,
+    "command": "advance"
+  },
+  "atWithdrawal": {
+    "captain": 2,
+    "hp": 90,
+    "task": "withdraw",
+    "retreat": true,
+    "command": "advance"
+  },
+  "beforeHandover": "73158:1425115374",
+  "next": {
+    "captain": 2,
+    "tactic": "standard",
+    "command": "advance",
+    "oldTask": "withdraw",
+    "oldHp": 75,
+    "healthyHp": 300,
+    "history": [],
+    "final": "73205:3613422514"
+  },
+  "state": "73205:3613422514",
+  "flags": {
+    "initialFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 358,
+        "y": 416
+      }
+    ],
+    "activeFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 358,
+        "y": 416
+      }
+    ],
+    "pausedFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 358,
+        "y": 416
+      }
+    ],
+    "later": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 358,
+        "y": 416
+      }
+    ],
+    "expiredFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 358,
+        "y": 416
+      }
+    ],
+    "finishedFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 358,
+        "y": 416
+      }
+    ],
+    "restoredFlag": [
+      {
+        "text": "战4",
+        "handover": false,
+        "engaged": true,
+        "x": 358,
+        "y": 416
+      }
+    ]
+  },
+  "ids": {
+    "captain": 2,
+    "wounded": 3,
+    "healthy": 4,
+    "other": 5
+  },
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}

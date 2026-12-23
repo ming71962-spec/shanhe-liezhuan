@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "stand": {
+    "captain": 2,
+    "hp": 60,
+    "alive": true,
+    "command": "lastStand",
+    "resolve": "lastStand",
+    "retreat": false,
+    "history": [],
+    "final": "73656:790035348"
+  },
+  "cardCount": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
