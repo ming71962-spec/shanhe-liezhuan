@@ -1,0 +1,209 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "raw": "62306:3948148056",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "counts": {
+    "deer": 17,
+    "wolf": 6,
+    "sheep": 17,
+    "rabbit": 15
+  },
+  "picks": [
+    {
+      "kind": "deer",
+      "id": 1,
+      "p": 7722,
+      "hp": 32,
+      "maxHp": 32,
+      "hits": 206,
+      "top": -6,
+      "tip": [
+        6,
+        -12
+      ],
+      "point": {
+        "x": 66.25,
+        "y": 408.5
+      }
+    },
+    {
+      "kind": "wolf",
+      "id": 50,
+      "p": 7728,
+      "hp": 67,
+      "maxHp": 67,
+      "hits": 207,
+      "top": -5,
+      "tip": [
+        6,
+        -10
+      ],
+      "point": {
+        "x": 198.25,
+        "y": 411.25
+      }
+    },
+    {
+      "kind": "sheep",
+      "id": 18,
+      "p": 7734,
+      "hp": 26,
+      "maxHp": 26,
+      "hits": 179,
+      "top": -3.5,
+      "tip": [
+        0,
+        -7
+      ],
+      "point": {
+        "x": 322,
+        "y": 415.375
+      }
+    },
+    {
+      "kind": "rabbit",
+      "id": 35,
+      "p": 7740,
+      "hp": 14,
+      "maxHp": 14,
+      "hits": 94,
+      "top": -3.5,
+      "tip": [
+        1,
+        -7
+      ],
+      "point": {
+        "x": 455.375,
+        "y": 415.375
+      }
+    }
+  ],
+  "traces": [
+    [
+      {
+        "kind": "deer",
+        "p": 7724,
+        "previous": 7725,
+        "state": "flee",
+        "hp": 32
+      },
+      {
+        "kind": "wolf",
+        "p": 7726,
+        "previous": 7728,
+        "state": "hunt",
+        "hp": 67
+      },
+      {
+        "kind": "sheep",
+        "p": 7734,
+        "previous": 7734,
+        "state": "graze",
+        "hp": 26
+      },
+      {
+        "kind": "rabbit",
+        "p": 7739,
+        "previous": 7740,
+        "state": "roam",
+        "hp": 14
+      }
+    ],
+    [
+      {
+        "kind": "deer",
+        "p": 7723,
+        "previous": 7724,
+        "state": "flee",
+        "hp": 32
+      },
+      {
+        "kind": "wolf",
+        "p": 7725,
+        "previous": 7726,
+        "state": "hunt",
+        "hp": 67
+      },
+      {
+        "kind": "sheep",
+        "p": 7733,
+        "previous": 7734,
+        "state": "roam",
+        "hp": 26
+      },
+      {
+        "kind": "rabbit",
+        "p": 7739,
+        "previous": 7739,
+        "state": "graze",
+        "hp": 14
+      }
+    ],
+    [
+      {
+        "kind": "deer",
+        "p": 7722,
+        "previous": 7723,
+        "state": "flee",
+        "hp": 32
+      },
+      {
+        "kind": "wolf",
+        "p": 7724,
+        "previous": 7725,
+        "state": "hunt",
+        "hp": 67
+      },
+      {
+        "kind": "sheep",
+        "p": 7733,
+        "previous": 7733,
+        "state": "graze",
+        "hp": 26
+      },
+      {
+        "kind": "rabbit",
+        "p": 7740,
+        "previous": 7739,
+        "state": "roam",
+        "hp": 14
+      }
+    ],
+    [
+      {
+        "kind": "deer",
+        "p": 7721,
+        "previous": 7722,
+        "state": "flee",
+        "hp": 23
+      },
+      {
+        "kind": "wolf",
+        "p": 7722,
+        "previous": 7724,
+        "state": "hunt",
+        "hp": 67
+      },
+      {
+        "kind": "sheep",
+        "p": 7733,
+        "previous": 7733,
+        "state": "graze",
+        "hp": 26
+      },
+      {
+        "kind": "rabbit",
+        "p": 7740,
+        "previous": 7740,
+        "state": "graze",
+        "hp": 14
+      }
+    ]
+  ],
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
