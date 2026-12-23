@@ -1,0 +1,266 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "66520:22870133",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": true,
+  "visualAfter": false,
+  "braced": 3,
+  "sides": [
+    [
+      2,
+      3,
+      4,
+      5
+    ],
+    [
+      8,
+      9,
+      10,
+      11
+    ]
+  ],
+  "first": {
+    "close": 595,
+    "drive": 0,
+    "stationary": 595,
+    "brace": 595,
+    "knock": 135,
+    "windup": 141,
+    "windupDrive": 0,
+    "distance": 42.894716428009154,
+    "pose": {
+      "braced": 50,
+      "bracedWalk": 38,
+      "activeWalking": 36,
+      "knockedOnly": 21,
+      "knockedWalk": 21
+    },
+    "hp": [
+      265,
+      280,
+      292,
+      300,
+      242,
+      270,
+      252,
+      300
+    ],
+    "initial": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "events": [
+      "windup",
+      "shot",
+      "slash",
+      "hit",
+      "dodge",
+      "arrowEnd"
+    ],
+    "switches": 18,
+    "actors": 8,
+    "contactKeys": 6,
+    "line": 4
+  },
+  "water": {
+    "close": 0,
+    "drive": 0,
+    "stationary": 0,
+    "brace": 0,
+    "knock": 0,
+    "windup": 0,
+    "windupDrive": 0,
+    "distance": 40.01825644764818,
+    "pose": {
+      "braced": 0,
+      "bracedWalk": 0,
+      "activeWalking": 33,
+      "knockedOnly": 4,
+      "knockedWalk": 4
+    },
+    "hp": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      292,
+      300
+    ],
+    "initial": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "events": [
+      "windup",
+      "shot",
+      "hit",
+      "arrowEnd"
+    ],
+    "switches": 1,
+    "actors": 8,
+    "contactKeys": 0,
+    "line": 0
+  },
+  "peace": {
+    "close": 0,
+    "drive": 0,
+    "stationary": 0,
+    "brace": 0,
+    "knock": 0,
+    "windup": 0,
+    "windupDrive": 0,
+    "distance": 22.993001356060113,
+    "pose": {
+      "braced": 0,
+      "bracedWalk": 0,
+      "activeWalking": 24,
+      "knockedOnly": 0,
+      "knockedWalk": 0
+    },
+    "hp": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "initial": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "events": [],
+    "switches": 0,
+    "actors": 8,
+    "contactKeys": 0,
+    "line": 0
+  },
+  "withdraw": {
+    "close": 220,
+    "drive": 0,
+    "stationary": 220,
+    "brace": 220,
+    "knock": 32,
+    "windup": 50,
+    "windupDrive": 0,
+    "distance": 20.383066569977384,
+    "pose": {
+      "braced": 21,
+      "bracedWalk": 11,
+      "activeWalking": 15,
+      "knockedOnly": 9,
+      "knockedWalk": 9
+    },
+    "hp": [
+      266,
+      25,
+      300,
+      300,
+      285,
+      300,
+      266,
+      300
+    ],
+    "initial": [
+      300,
+      25,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "events": [
+      "windup",
+      "shot",
+      "slash",
+      "hit",
+      "dodge",
+      "arrowEnd"
+    ],
+    "switches": 4,
+    "actors": 8,
+    "contactKeys": 5,
+    "retreat": "withdraw",
+    "line": 5
+  },
+  "pursuit": {
+    "close": 261,
+    "drive": 0,
+    "stationary": 261,
+    "brace": 261,
+    "knock": 26,
+    "windup": 82,
+    "windupDrive": 0,
+    "distance": 31.39473714270936,
+    "pose": {
+      "braced": 24,
+      "bracedWalk": 14,
+      "activeWalking": 25,
+      "knockedOnly": 12,
+      "knockedWalk": 12
+    },
+    "hp": [
+      265,
+      300,
+      266,
+      300,
+      300,
+      259,
+      300,
+      300
+    ],
+    "initial": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "events": [
+      "windup",
+      "shot",
+      "slash",
+      "hit",
+      "dodge",
+      "arrowEnd",
+      "dash"
+    ],
+    "switches": 5,
+    "actors": 8,
+    "contactKeys": 5,
+    "line": 4
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}

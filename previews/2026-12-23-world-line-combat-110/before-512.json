@@ -1,0 +1,229 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "66520:22870133",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": false,
+  "sides": [
+    [
+      2,
+      3,
+      4,
+      5
+    ],
+    [
+      8,
+      9,
+      10,
+      11
+    ]
+  ],
+  "first": {
+    "close": 745,
+    "drive": 52.48073955660936,
+    "stationary": 0,
+    "brace": 0,
+    "knock": 206,
+    "windup": 181,
+    "windupDrive": 12.576267129058364,
+    "distance": 78.64698386360037,
+    "hp": [
+      222,
+      257,
+      300,
+      300,
+      258,
+      237,
+      293,
+      300
+    ],
+    "initial": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "events": [
+      "windup",
+      "shot",
+      "slash",
+      "hit",
+      "dodge",
+      "arrowEnd"
+    ],
+    "switches": 18,
+    "actors": 8,
+    "contactKeys": 0,
+    "line": 0
+  },
+  "water": {
+    "close": 0,
+    "drive": 0,
+    "stationary": 0,
+    "brace": 0,
+    "knock": 0,
+    "windup": 0,
+    "windupDrive": 0,
+    "distance": 40.01825644764818,
+    "hp": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      292,
+      300
+    ],
+    "initial": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "events": [
+      "windup",
+      "shot",
+      "hit",
+      "arrowEnd"
+    ],
+    "switches": 1,
+    "actors": 8,
+    "contactKeys": 0,
+    "line": 0
+  },
+  "peace": {
+    "close": 0,
+    "drive": 0,
+    "stationary": 0,
+    "brace": 0,
+    "knock": 0,
+    "windup": 0,
+    "windupDrive": 0,
+    "distance": 22.993001356060113,
+    "hp": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "initial": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "events": [],
+    "switches": 0,
+    "actors": 8,
+    "contactKeys": 0,
+    "line": 0
+  },
+  "withdraw": {
+    "close": 260,
+    "drive": 18.02609203798137,
+    "stationary": 0,
+    "brace": 0,
+    "knock": 58,
+    "windup": 59,
+    "windupDrive": 4.107982287656371,
+    "distance": 32.987422655603396,
+    "hp": [
+      266,
+      25,
+      300,
+      300,
+      285,
+      300,
+      266,
+      300
+    ],
+    "initial": [
+      300,
+      25,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "events": [
+      "windup",
+      "shot",
+      "slash",
+      "hit",
+      "dodge",
+      "arrowEnd"
+    ],
+    "switches": 7,
+    "actors": 8,
+    "contactKeys": 0,
+    "retreat": "withdraw",
+    "line": 0
+  },
+  "pursuit": {
+    "close": 365,
+    "drive": 26.72093728506319,
+    "stationary": 0,
+    "brace": 0,
+    "knock": 77,
+    "windup": 95,
+    "windupDrive": 6.870969228263989,
+    "distance": 48.51145751096288,
+    "hp": [
+      274,
+      291,
+      300,
+      300,
+      300,
+      259,
+      300,
+      300
+    ],
+    "initial": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "events": [
+      "windup",
+      "shot",
+      "slash",
+      "hit",
+      "dodge",
+      "arrowEnd",
+      "dash"
+    ],
+    "switches": 7,
+    "actors": 8,
+    "contactKeys": 0,
+    "line": 0
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
