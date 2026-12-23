@@ -1,0 +1,193 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "initial": "69912:738811674",
+  "naturalCombat": "72500:800297609",
+  "beforeHandover": "72729:3153238668",
+  "actual": {
+    "state": "73133:2259791153",
+    "post": {
+      "p": 8503,
+      "label": "军团集结",
+      "leash": 3,
+      "distance": 9.233127001624156
+    },
+    "poses": [
+      {
+        "id": 4,
+        "uncommanded": true,
+        "walking": true,
+        "lowered": false,
+        "withdrawing": false,
+        "windup": 0,
+        "swing": 0,
+        "defense": false,
+        "braced": false,
+        "flash": false
+      },
+      {
+        "id": 4,
+        "uncommanded": true,
+        "walking": true,
+        "lowered": false,
+        "withdrawing": false,
+        "windup": 0,
+        "swing": 0,
+        "defense": false,
+        "braced": false,
+        "flash": false
+      },
+      {
+        "id": 4,
+        "uncommanded": true,
+        "walking": true,
+        "lowered": false,
+        "withdrawing": false,
+        "windup": 0,
+        "swing": 0,
+        "defense": false,
+        "braced": false,
+        "flash": false
+      },
+      {
+        "id": 4,
+        "uncommanded": true,
+        "walking": true,
+        "lowered": false,
+        "withdrawing": false,
+        "windup": 0,
+        "swing": 0,
+        "defense": false,
+        "braced": false,
+        "flash": false
+      },
+      {
+        "id": 4,
+        "uncommanded": true,
+        "walking": true,
+        "lowered": false,
+        "withdrawing": false,
+        "windup": 0,
+        "swing": 0,
+        "defense": false,
+        "braced": false,
+        "flash": false
+      },
+      {
+        "id": 4,
+        "uncommanded": true,
+        "walking": true,
+        "lowered": false,
+        "withdrawing": false,
+        "windup": 0,
+        "swing": 0,
+        "defense": false,
+        "braced": false,
+        "flash": false
+      },
+      {
+        "id": 4,
+        "uncommanded": true,
+        "walking": true,
+        "lowered": false,
+        "withdrawing": false,
+        "windup": 0,
+        "swing": 0,
+        "defense": false,
+        "braced": false,
+        "flash": false
+      }
+    ],
+    "quiet": 7
+  },
+  "manualPoses": [
+    {
+      "id": 4,
+      "uncommanded": false,
+      "walking": false,
+      "lowered": false,
+      "withdrawing": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": false,
+      "braced": false,
+      "flash": false
+    },
+    {
+      "id": 4,
+      "uncommanded": false,
+      "walking": false,
+      "lowered": false,
+      "withdrawing": false,
+      "windup": 0.1041666666666663,
+      "swing": 0,
+      "defense": false,
+      "braced": false,
+      "flash": false
+    },
+    {
+      "id": 4,
+      "uncommanded": false,
+      "walking": false,
+      "lowered": false,
+      "withdrawing": false,
+      "windup": 0.3124999999999989,
+      "swing": 0,
+      "defense": false,
+      "braced": false,
+      "flash": false
+    },
+    {
+      "id": 4,
+      "uncommanded": false,
+      "walking": false,
+      "lowered": false,
+      "withdrawing": false,
+      "windup": 0.5208333333333315,
+      "swing": 0,
+      "defense": false,
+      "braced": false,
+      "flash": true
+    },
+    {
+      "id": 4,
+      "uncommanded": false,
+      "walking": false,
+      "lowered": false,
+      "withdrawing": false,
+      "windup": 0.7291666666666641,
+      "swing": 0,
+      "defense": false,
+      "braced": false,
+      "flash": true
+    },
+    {
+      "id": 4,
+      "uncommanded": false,
+      "walking": false,
+      "lowered": false,
+      "withdrawing": false,
+      "windup": 0.9374999999999967,
+      "swing": 0,
+      "defense": false,
+      "braced": false,
+      "flash": true
+    },
+    {
+      "id": 4,
+      "uncommanded": false,
+      "walking": false,
+      "lowered": false,
+      "withdrawing": false,
+      "windup": 0,
+      "swing": 0,
+      "defense": false,
+      "braced": false,
+      "flash": true
+    }
+  ],
+  "final": "73887:3035931949",
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}

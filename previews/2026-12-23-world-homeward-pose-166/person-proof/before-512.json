@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "initial": "69912:738811674",
+  "naturalCombat": "72500:800297609",
+  "beforeHandover": "72729:3153238668",
+  "state": "73133:2259791153",
+  "ui": {
+    "post": {
+      "p": 8503,
+      "label": "军团集结",
+      "leash": 3,
+      "distance": 9.233127001624156
+    },
+    "stateLabel": "战斗行动中",
+    "body": " 军团集结 · 距阵位 9.2 格\n\n主动追击范围 3 格；有效范围内仍能反击\n\n查看实际阵位",
+    "button": "查看实际阵位",
+    "directive": null
+  },
+  "pos": {
+    "x": 23.5,
+    "y": 53.5,
+    "selection": null
+  },
+  "restored": {
+    "post": null,
+    "directive": null
+  },
+  "final": "73133:2259791153",
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
