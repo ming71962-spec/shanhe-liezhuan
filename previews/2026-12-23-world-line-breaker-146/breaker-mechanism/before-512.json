@@ -1,0 +1,83 @@
+{
+  "ok": true,
+  "after": false,
+  "hero": 3,
+  "natural": "78440:2554573833",
+  "raw": "66516:2262088659",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "defaultDefinitions": 0,
+  "results": {
+    "unbound": {
+      "mode": "unbound",
+      "ticks": 12,
+      "trace": [
+        {
+          "t": 2.8333333333333317,
+          "hp": 500,
+          "sourceHP": 491,
+          "stamina": 86.24,
+          "cd": 0,
+          "brace": true,
+          "stun": 0,
+          "weapon": "hammer",
+          "arrow": false,
+          "range": true,
+          "result": "hit",
+          "afterHP": 497,
+          "afterStamina": 86.24,
+          "afterCD": 0,
+          "afterStun": 0,
+          "afterBrace": true,
+          "trigger": false
+        },
+        {
+          "t": 2.8333333333333317,
+          "hp": 500,
+          "sourceHP": 491,
+          "stamina": 86.24,
+          "cd": 0,
+          "brace": false,
+          "stun": 0,
+          "weapon": "hammer",
+          "arrow": false,
+          "range": true,
+          "result": "hit",
+          "afterHP": 481,
+          "afterStamina": 86.24,
+          "afterCD": 0,
+          "afterStun": 1.2,
+          "afterBrace": false,
+          "trigger": false
+        },
+        {
+          "t": 4.349999999999993,
+          "hp": 497,
+          "sourceHP": 491,
+          "stamina": 80.50335999999992,
+          "cd": 0,
+          "brace": true,
+          "stun": 0,
+          "weapon": "hammer",
+          "arrow": false,
+          "range": true,
+          "result": "dodge",
+          "afterHP": 497,
+          "afterStamina": 80.50335999999992,
+          "afterCD": 0,
+          "afterStun": 0,
+          "afterBrace": true,
+          "trigger": false
+        }
+      ],
+      "events": [],
+      "final": "70641:2040929745",
+      "heroHP": 491,
+      "heroReady": 0
+    }
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
