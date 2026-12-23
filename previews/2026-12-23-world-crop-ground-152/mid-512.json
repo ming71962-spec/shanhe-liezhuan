@@ -1,0 +1,122 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "beforeHarvest": "76336:3864541698",
+  "stock": [
+    17.2,
+    17.2,
+    8.6,
+    8.6,
+    4.3,
+    4.3,
+    0,
+    0
+  ],
+  "details": [
+    {
+      "crop": 17.2,
+      "cap": 22,
+      "ready": true,
+      "mill": null,
+      "millRecorded": false,
+      "fallowDays": 0
+    },
+    {
+      "crop": 17.2,
+      "cap": 22,
+      "ready": true,
+      "mill": null,
+      "millRecorded": false,
+      "fallowDays": 0
+    },
+    {
+      "crop": 8.6,
+      "cap": 22,
+      "ready": true,
+      "mill": null,
+      "millRecorded": false,
+      "fallowDays": 0
+    },
+    {
+      "crop": 8.6,
+      "cap": 22,
+      "ready": true,
+      "mill": null,
+      "millRecorded": false,
+      "fallowDays": 0
+    },
+    {
+      "crop": 4.3,
+      "cap": 22,
+      "ready": true,
+      "mill": null,
+      "millRecorded": false,
+      "fallowDays": 0
+    },
+    {
+      "crop": 4.3,
+      "cap": 22,
+      "ready": true,
+      "mill": null,
+      "millRecorded": false,
+      "fallowDays": 0
+    },
+    {
+      "crop": 0,
+      "cap": 22,
+      "ready": false,
+      "mill": null,
+      "millRecorded": false,
+      "fallowDays": 0
+    },
+    {
+      "crop": 0,
+      "cap": 22,
+      "ready": false,
+      "mill": null,
+      "millRecorded": false,
+      "fallowDays": 0
+    }
+  ],
+  "stage": null,
+  "mill": null,
+  "unit": 2,
+  "field": 8532,
+  "unitHits": 67,
+  "covered": 0,
+  "emptyHits": 189,
+  "example": {
+    "x": 174.0625,
+    "y": 414.3125
+  },
+  "empty": {
+    "x": 162.1875,
+    "y": 407.1875
+  },
+  "cardCount": 2176,
+  "catalogue": "994264:2088810448",
+  "clicked": {
+    "kind": "unit",
+    "id": 2
+  },
+  "fieldClicked": {
+    "kind": "building",
+    "id": 8532
+  },
+  "harvest": {
+    "initial": 17.2,
+    "remaining": 4.76,
+    "ticks": 4,
+    "cargo": 12.44,
+    "after": "76496:1547868105",
+    "d": {
+      "crop": 4.76,
+      "cap": 22,
+      "ready": true,
+      "mill": null,
+      "millRecorded": false,
+      "fallowDays": 0
+    }
+  },
+  "browserErrors": []
+}
