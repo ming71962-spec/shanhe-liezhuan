@@ -1,0 +1,83 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "results": [
+    {
+      "p": 8848,
+      "id": 2,
+      "mineral": "stone",
+      "initial": 50,
+      "final": 45.7599983215332,
+      "cargo": 4.24,
+      "steps": 10,
+      "covered": 40,
+      "exposed": 40,
+      "bodyHits": 30,
+      "dx": -0.03385835758507483,
+      "dy": -0.0020231227122735618,
+      "facing": -1,
+      "anchor": null,
+      "anchorSolid": false,
+      "pause": {
+        "animate": false,
+        "phase": 0.28,
+        "dx": -1.2777210667397867
+      },
+      "raw": "78530:1121469335",
+      "after": "78660:2409619954"
+    },
+    {
+      "p": 8689,
+      "id": 2,
+      "mineral": "iron",
+      "initial": 36,
+      "final": 32.060001373291016,
+      "cargo": 3.94,
+      "steps": 12,
+      "covered": 50,
+      "exposed": 45,
+      "bodyHits": 30,
+      "dx": -0.03385835758507483,
+      "dy": -0.0020231227122735618,
+      "facing": -1,
+      "anchor": null,
+      "anchorSolid": false,
+      "pause": {
+        "animate": false,
+        "phase": 0.28,
+        "dx": -1.2777210667397867
+      },
+      "raw": "78530:114443020",
+      "after": "78664:2128757136"
+    },
+    {
+      "p": 8525,
+      "id": 2,
+      "mineral": "gold",
+      "initial": 20,
+      "final": 13.359999656677246,
+      "cargo": 6.640000000000001,
+      "steps": 5,
+      "covered": 51,
+      "exposed": 43,
+      "bodyHits": 30,
+      "dx": -0.03385835758507483,
+      "dy": -0.0020231227122735618,
+      "facing": -1,
+      "anchor": null,
+      "anchorSolid": false,
+      "pause": {
+        "animate": false,
+        "phase": 0.28,
+        "dx": -1.2777210667397867
+      },
+      "raw": "78530:705322729",
+      "after": "78629:1168685574"
+    }
+  ],
+  "version": 13,
+  "finite": true,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}

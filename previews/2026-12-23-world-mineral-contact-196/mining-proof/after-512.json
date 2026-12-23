@@ -1,0 +1,95 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "results": [
+    {
+      "p": 8848,
+      "id": 2,
+      "mineral": "stone",
+      "initial": 50,
+      "final": 45.7599983215332,
+      "cargo": 4.24,
+      "steps": 10,
+      "covered": 30,
+      "exposed": 50,
+      "bodyHits": 37,
+      "dx": -3.3838583575850976,
+      "dy": 0.7979768772877378,
+      "facing": 1,
+      "anchor": {
+        "dx": 3.6338583575850976,
+        "dy": 4.452023122712262,
+        "mineral": "stone"
+      },
+      "anchorSolid": true,
+      "pause": {
+        "animate": false,
+        "phase": 0.28,
+        "dx": -4.627721066739809
+      },
+      "raw": "78530:1121469335",
+      "after": "78660:2409619954"
+    },
+    {
+      "p": 8689,
+      "id": 2,
+      "mineral": "iron",
+      "initial": 36,
+      "final": 32.060001373291016,
+      "cargo": 3.94,
+      "steps": 12,
+      "covered": 23,
+      "exposed": 72,
+      "bodyHits": 37,
+      "dx": -3.3838583575850976,
+      "dy": 0.7979768772877378,
+      "facing": 1,
+      "anchor": {
+        "dx": 4.133858357585098,
+        "dy": 3.952023122712262,
+        "mineral": "iron"
+      },
+      "anchorSolid": true,
+      "pause": {
+        "animate": false,
+        "phase": 0.28,
+        "dx": -4.627721066739809
+      },
+      "raw": "78530:114443020",
+      "after": "78664:2128757136"
+    },
+    {
+      "p": 8525,
+      "id": 2,
+      "mineral": "gold",
+      "initial": 20,
+      "final": 13.359999656677246,
+      "cargo": 6.640000000000001,
+      "steps": 5,
+      "covered": 34,
+      "exposed": 60,
+      "bodyHits": 37,
+      "dx": -3.3838583575850976,
+      "dy": 0.7979768772877378,
+      "facing": 1,
+      "anchor": {
+        "dx": 3.6338583575850976,
+        "dy": 3.952023122712262,
+        "mineral": "gold"
+      },
+      "anchorSolid": true,
+      "pause": {
+        "animate": false,
+        "phase": 0.28,
+        "dx": -4.627721066739809
+      },
+      "raw": "78530:705322729",
+      "after": "78629:1168685574"
+    }
+  ],
+  "version": 13,
+  "finite": true,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}

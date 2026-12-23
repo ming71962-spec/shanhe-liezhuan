@@ -1,0 +1,481 @@
+{
+  "ok": true,
+  "paintProof": [
+    {
+      "p": 7242,
+      "kind": 3,
+      "stock": 28,
+      "opaque": 86,
+      "hit": 86,
+      "miss": 170,
+      "bad": 0,
+      "fills": 1,
+      "images": 1
+    },
+    {
+      "p": 7882,
+      "kind": 3,
+      "stock": 4,
+      "opaque": 21,
+      "hit": 21,
+      "miss": 235,
+      "bad": 0,
+      "fills": 1,
+      "images": 1
+    },
+    {
+      "p": 7246,
+      "kind": 4,
+      "stock": 28,
+      "opaque": 88,
+      "hit": 88,
+      "miss": 168,
+      "bad": 0,
+      "fills": 1,
+      "images": 1
+    },
+    {
+      "p": 7886,
+      "kind": 4,
+      "stock": 4,
+      "opaque": 24,
+      "hit": 24,
+      "miss": 232,
+      "bad": 0,
+      "fills": 1,
+      "images": 1
+    },
+    {
+      "p": 7250,
+      "kind": 5,
+      "stock": 28,
+      "opaque": 95,
+      "hit": 95,
+      "miss": 161,
+      "bad": 0,
+      "fills": 1,
+      "images": 1
+    },
+    {
+      "p": 7890,
+      "kind": 5,
+      "stock": 4,
+      "opaque": 22,
+      "hit": 22,
+      "miss": 234,
+      "bad": 0,
+      "fills": 1,
+      "images": 1
+    },
+    {
+      "p": 6602,
+      "kind": 3,
+      "stock": 12,
+      "opaque": 45,
+      "hit": 45,
+      "miss": 211,
+      "bad": 0,
+      "fills": 1,
+      "images": 1
+    },
+    {
+      "p": 6606,
+      "kind": 4,
+      "stock": 12,
+      "opaque": 48,
+      "hit": 48,
+      "miss": 208,
+      "bad": 0,
+      "fills": 1,
+      "images": 1
+    },
+    {
+      "p": 6610,
+      "kind": 5,
+      "stock": 12,
+      "opaque": 53,
+      "hit": 53,
+      "miss": 203,
+      "bad": 0,
+      "fills": 1,
+      "images": 1
+    }
+  ],
+  "natural": "78600:3330212700",
+  "raw": "76473:4195696788",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "naturalArea": {
+    "p": 2632,
+    "counts": [
+      12,
+      4,
+      4,
+      10
+    ]
+  },
+  "places": [
+    {
+      "p": 7242,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7882,
+      "kind": 3,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8522,
+      "kind": 3,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 7246,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7886,
+      "kind": 4,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8526,
+      "kind": 4,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 7250,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7890,
+      "kind": 5,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8530,
+      "kind": 5,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 7254,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7894,
+      "kind": 1,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8534,
+      "kind": 1,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 8996,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 9000,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9002,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9003,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9005,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9009,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 9010,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9011,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 9014,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9017,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9018,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9019,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 6602,
+      "kind": 3,
+      "stock": 12,
+      "capacity": 30
+    },
+    {
+      "p": 6606,
+      "kind": 4,
+      "stock": 12,
+      "capacity": 30
+    },
+    {
+      "p": 6610,
+      "kind": 5,
+      "stock": 12,
+      "capacity": 30
+    }
+  ],
+  "cap": true,
+  "points": [
+    {
+      "p": 7242,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "name": "石矿"
+    },
+    {
+      "p": 7882,
+      "kind": 3,
+      "stock": 4,
+      "capacity": 30,
+      "name": "石矿"
+    },
+    {
+      "p": 8522,
+      "kind": 3,
+      "stock": 0,
+      "capacity": 30,
+      "name": null
+    },
+    {
+      "p": 7246,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "name": "铁矿"
+    },
+    {
+      "p": 7886,
+      "kind": 4,
+      "stock": 4,
+      "capacity": 30,
+      "name": "铁矿"
+    },
+    {
+      "p": 8526,
+      "kind": 4,
+      "stock": 0,
+      "capacity": 30,
+      "name": null
+    },
+    {
+      "p": 7250,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "name": "金矿"
+    },
+    {
+      "p": 7890,
+      "kind": 5,
+      "stock": 4,
+      "capacity": 30,
+      "name": "金矿"
+    },
+    {
+      "p": 8530,
+      "kind": 5,
+      "stock": 0,
+      "capacity": 30,
+      "name": null
+    },
+    {
+      "p": 7254,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "name": "浆果灌木"
+    },
+    {
+      "p": 7894,
+      "kind": 1,
+      "stock": 4,
+      "capacity": 30,
+      "name": "浆果灌木"
+    },
+    {
+      "p": 8534,
+      "kind": 1,
+      "stock": 0,
+      "capacity": 30,
+      "name": "浆果灌木"
+    },
+    {
+      "p": 6602,
+      "kind": 3,
+      "stock": 12,
+      "capacity": 30,
+      "name": "石矿"
+    },
+    {
+      "p": 6606,
+      "kind": 4,
+      "stock": 12,
+      "capacity": 30,
+      "name": "铁矿"
+    },
+    {
+      "p": 6610,
+      "kind": 5,
+      "stock": 12,
+      "capacity": 30,
+      "name": "金矿"
+    }
+  ],
+  "woodP": 7898,
+  "seedlingP": 8538,
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "clicks": [
+    {
+      "p": 7242,
+      "type": "stone",
+      "text": "石矿状态 · 可开采剩余28容量30位置42 , 45岩石聚集处，居民可采集石料。"
+    },
+    {
+      "p": 7882,
+      "type": "stone",
+      "text": "石矿状态 · 可开采剩余4容量30位置42 , 49岩石聚集处，居民可采集石料。"
+    },
+    {
+      "p": 7246,
+      "type": "iron",
+      "text": "铁矿状态 · 可开采剩余28容量30位置46 , 45岩层中的铁质矿脉，居民可采集铁矿。"
+    },
+    {
+      "p": 7886,
+      "type": "iron",
+      "text": "铁矿状态 · 可开采剩余4容量30位置46 , 49岩层中的铁质矿脉，居民可采集铁矿。"
+    },
+    {
+      "p": 7250,
+      "type": "gold",
+      "text": "金矿状态 · 可开采剩余28容量30位置50 , 45含金矿脉，居民可采集金矿。"
+    },
+    {
+      "p": 7890,
+      "type": "gold",
+      "text": "金矿状态 · 可开采剩余4容量30位置50 , 49含金矿脉，居民可采集金矿。"
+    },
+    {
+      "p": 7254,
+      "type": "food",
+      "text": "浆果灌木状态 · 有浆果剩余28容量30位置54 , 45浆果随真实资源存量变化，采空后保留灌木。"
+    },
+    {
+      "p": 7894,
+      "type": "food",
+      "text": "浆果灌木状态 · 有浆果剩余4容量30位置54 , 49浆果随真实资源存量变化，采空后保留灌木。"
+    },
+    {
+      "p": 8534,
+      "type": "food",
+      "text": "浆果灌木状态 · 暂无可采浆果剩余0容量30位置54 , 53浆果随真实资源存量变化，采空后保留灌木。"
+    },
+    {
+      "p": 6602,
+      "type": "stone",
+      "text": "石矿状态 · 可开采剩余12容量30位置42 , 41岩石聚集处，居民可采集石料。"
+    },
+    {
+      "p": 6606,
+      "type": "iron",
+      "text": "铁矿状态 · 可开采剩余12容量30位置46 , 41岩层中的铁质矿脉，居民可采集铁矿。"
+    },
+    {
+      "p": 6610,
+      "type": "gold",
+      "text": "金矿状态 · 可开采剩余12容量30位置50 , 41含金矿脉，居民可采集金矿。"
+    },
+    {
+      "p": 7898,
+      "type": "wood",
+      "text": "林木状态 · 成树可伐剩余30容量40位置58 , 49林木经过砍伐、树桩和萌发生长。"
+    },
+    {
+      "p": 8538,
+      "type": "wood",
+      "text": "林木状态 · 嫩苗生长中剩余0容量40位置58 , 53林木经过砍伐、树桩和萌发生长。"
+    }
+  ],
+  "hidden": true,
+  "priority": "unit",
+  "browserErrors": []
+}

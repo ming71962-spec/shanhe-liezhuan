@@ -1,0 +1,407 @@
+{
+  "ok": true,
+  "paintProof": [
+    {
+      "p": 7242,
+      "kind": 3,
+      "stock": 28,
+      "opaque": 124,
+      "hit": 121,
+      "miss": 135,
+      "bad": 3,
+      "fills": 57,
+      "images": 0
+    },
+    {
+      "p": 7882,
+      "kind": 3,
+      "stock": 4,
+      "opaque": 56,
+      "hit": 56,
+      "miss": 200,
+      "bad": 0,
+      "fills": 57,
+      "images": 0
+    },
+    {
+      "p": 7246,
+      "kind": 4,
+      "stock": 28,
+      "opaque": 137,
+      "hit": 134,
+      "miss": 122,
+      "bad": 3,
+      "fills": 64,
+      "images": 0
+    },
+    {
+      "p": 7886,
+      "kind": 4,
+      "stock": 4,
+      "opaque": 58,
+      "hit": 58,
+      "miss": 198,
+      "bad": 0,
+      "fills": 59,
+      "images": 0
+    },
+    {
+      "p": 7250,
+      "kind": 5,
+      "stock": 28,
+      "opaque": 119,
+      "hit": 116,
+      "miss": 140,
+      "bad": 3,
+      "fills": 55,
+      "images": 0
+    },
+    {
+      "p": 7890,
+      "kind": 5,
+      "stock": 4,
+      "opaque": 50,
+      "hit": 50,
+      "miss": 206,
+      "bad": 0,
+      "fills": 51,
+      "images": 0
+    },
+    {
+      "p": 6602,
+      "kind": 3,
+      "stock": 12,
+      "opaque": 93,
+      "hit": 93,
+      "miss": 163,
+      "bad": 0,
+      "fills": 57,
+      "images": 0
+    },
+    {
+      "p": 6606,
+      "kind": 4,
+      "stock": 12,
+      "opaque": 100,
+      "hit": 100,
+      "miss": 156,
+      "bad": 0,
+      "fills": 61,
+      "images": 0
+    },
+    {
+      "p": 6610,
+      "kind": 5,
+      "stock": 12,
+      "opaque": 88,
+      "hit": 88,
+      "miss": 168,
+      "bad": 0,
+      "fills": 53,
+      "images": 0
+    }
+  ],
+  "natural": "78600:3330212700",
+  "raw": "76473:4195696788",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "naturalArea": {
+    "p": 2632,
+    "counts": [
+      12,
+      4,
+      4,
+      10
+    ]
+  },
+  "places": [
+    {
+      "p": 7242,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7882,
+      "kind": 3,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8522,
+      "kind": 3,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 7246,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7886,
+      "kind": 4,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8526,
+      "kind": 4,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 7250,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7890,
+      "kind": 5,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8530,
+      "kind": 5,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 7254,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30
+    },
+    {
+      "p": 7894,
+      "kind": 1,
+      "stock": 4,
+      "capacity": 30
+    },
+    {
+      "p": 8534,
+      "kind": 1,
+      "stock": 0,
+      "capacity": 30
+    },
+    {
+      "p": 8996,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 9000,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9002,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9003,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9005,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9009,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 9010,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9011,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 9014,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9017,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 0
+    },
+    {
+      "p": 9018,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 1
+    },
+    {
+      "p": 9019,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "variant": 2
+    },
+    {
+      "p": 6602,
+      "kind": 3,
+      "stock": 12,
+      "capacity": 30
+    },
+    {
+      "p": 6606,
+      "kind": 4,
+      "stock": 12,
+      "capacity": 30
+    },
+    {
+      "p": 6610,
+      "kind": 5,
+      "stock": 12,
+      "capacity": 30
+    }
+  ],
+  "cap": true,
+  "points": [
+    {
+      "p": 7242,
+      "kind": 3,
+      "stock": 28,
+      "capacity": 30,
+      "name": "石矿"
+    },
+    {
+      "p": 7882,
+      "kind": 3,
+      "stock": 4,
+      "capacity": 30,
+      "name": "石矿"
+    },
+    {
+      "p": 8522,
+      "kind": 3,
+      "stock": 0,
+      "capacity": 30,
+      "name": null
+    },
+    {
+      "p": 7246,
+      "kind": 4,
+      "stock": 28,
+      "capacity": 30,
+      "name": "铁矿"
+    },
+    {
+      "p": 7886,
+      "kind": 4,
+      "stock": 4,
+      "capacity": 30,
+      "name": "铁矿"
+    },
+    {
+      "p": 8526,
+      "kind": 4,
+      "stock": 0,
+      "capacity": 30,
+      "name": null
+    },
+    {
+      "p": 7250,
+      "kind": 5,
+      "stock": 28,
+      "capacity": 30,
+      "name": "金矿"
+    },
+    {
+      "p": 7890,
+      "kind": 5,
+      "stock": 4,
+      "capacity": 30,
+      "name": "金矿"
+    },
+    {
+      "p": 8530,
+      "kind": 5,
+      "stock": 0,
+      "capacity": 30,
+      "name": null
+    },
+    {
+      "p": 7254,
+      "kind": 1,
+      "stock": 28,
+      "capacity": 30,
+      "name": "浆果灌木"
+    },
+    {
+      "p": 7894,
+      "kind": 1,
+      "stock": 4,
+      "capacity": 30,
+      "name": "浆果灌木"
+    },
+    {
+      "p": 8534,
+      "kind": 1,
+      "stock": 0,
+      "capacity": 30,
+      "name": "浆果灌木"
+    },
+    {
+      "p": 6602,
+      "kind": 3,
+      "stock": 12,
+      "capacity": 30,
+      "name": "石矿"
+    },
+    {
+      "p": 6606,
+      "kind": 4,
+      "stock": 12,
+      "capacity": 30,
+      "name": "铁矿"
+    },
+    {
+      "p": 6610,
+      "kind": 5,
+      "stock": 12,
+      "capacity": 30,
+      "name": "金矿"
+    }
+  ],
+  "woodP": 7898,
+  "seedlingP": 8538,
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
