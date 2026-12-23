@@ -1,0 +1,282 @@
+{
+  "ok": true,
+  "after": false,
+  "fish": {
+    "target": 4485,
+    "ticks": 15,
+    "cargo": 6,
+    "kind": "fish"
+  },
+  "berry": {
+    "target": 4492,
+    "ticks": 8,
+    "cargo": 6.640000000000001,
+    "kind": "berries"
+  },
+  "waterSide": -1,
+  "huntWeapon": "sword",
+  "states": {
+    "fishTravel": {
+      "save": "78536:3530258197",
+      "id": 2,
+      "p": 4335,
+      "type": "fish",
+      "progress": 0,
+      "cargo": 0,
+      "foodKind": null,
+      "at": 4485,
+      "tile": 6,
+      "cursor": 0,
+      "path": 10
+    },
+    "fishWork": {
+      "save": "78520:496727410",
+      "id": 2,
+      "p": 4485,
+      "type": "fish",
+      "progress": 1,
+      "cargo": 0,
+      "foodKind": null,
+      "at": 4485,
+      "tile": 7,
+      "cursor": 10,
+      "path": 10
+    },
+    "fishHaul": {
+      "save": "78526:1428417527",
+      "id": 2,
+      "p": 4485,
+      "type": "haul",
+      "progress": 0,
+      "cargo": 6,
+      "foodKind": "fish",
+      "at": 4335,
+      "tile": 7,
+      "cursor": 0,
+      "path": 11
+    },
+    "berryTravel": {
+      "save": "78512:1106815039",
+      "id": 2,
+      "p": 4335,
+      "type": "gather",
+      "progress": 0,
+      "cargo": 0,
+      "foodKind": null,
+      "at": 4492,
+      "tile": 6,
+      "cursor": 0,
+      "path": 3
+    },
+    "berryWork": {
+      "save": "78495:3480861571",
+      "id": 2,
+      "p": 4492,
+      "type": "gather",
+      "progress": 1,
+      "cargo": 0,
+      "foodKind": null,
+      "at": 4492,
+      "tile": 2,
+      "cursor": 3,
+      "path": 3
+    },
+    "berryHaul": {
+      "save": "78557:1503760523",
+      "id": 2,
+      "p": 4492,
+      "type": "haul",
+      "progress": 0,
+      "cargo": 6.640000000000001,
+      "foodKind": "berries",
+      "at": 4335,
+      "tile": 2,
+      "cursor": 0,
+      "path": 4
+    },
+    "hunt": {
+      "save": "78496:4195633061",
+      "id": 2,
+      "p": 4335,
+      "type": "hunt",
+      "cargo": 0,
+      "foodKind": null,
+      "at": 4498,
+      "tile": 6,
+      "cursor": 0,
+      "path": 0
+    }
+  },
+  "traces": {
+    "fishTravel": [
+      {
+        "id": 2,
+        "kind": "tool",
+        "tool": "rod",
+        "swing": 0.57,
+        "facing": 1,
+        "working": null
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "rod",
+        "color": "#8e663f"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "rod",
+        "color": "#d7af72"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "rod",
+        "color": "#8e663f"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "rod",
+        "color": "#d7af72"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "rod",
+        "color": "#8e663f"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "rod",
+        "color": "#d7af72"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "rod",
+        "color": "#a8c6c2"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "rod",
+        "color": "#b96855"
+      }
+    ],
+    "fishWork": [],
+    "fishHaul": [],
+    "berryTravel": [
+      {
+        "id": 2,
+        "kind": "tool",
+        "tool": "basket",
+        "swing": 0.57,
+        "facing": 1,
+        "working": null
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "basket",
+        "color": "#7b5335"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "basket",
+        "color": "#ba8753"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "basket",
+        "color": "#e1ac6d"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "basket",
+        "color": "#ca6470"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "basket",
+        "color": "#a54d65"
+      }
+    ],
+    "berryWork": [
+      {
+        "id": 2,
+        "kind": "tool",
+        "tool": "basket",
+        "swing": 0.28,
+        "facing": 1,
+        "working": null
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "basket",
+        "color": "#7b5335"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "basket",
+        "color": "#ba8753"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "basket",
+        "color": "#e1ac6d"
+      }
+    ],
+    "berryHaul": [],
+    "hunt": [
+      {
+        "id": 2,
+        "kind": "tool",
+        "tool": "bow",
+        "swing": 0.57,
+        "facing": 1,
+        "working": null
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "bow",
+        "color": "#f1c78d"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "bow",
+        "color": "#815439"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "bow",
+        "color": "#e0a970"
+      },
+      {
+        "id": 2,
+        "kind": "mark",
+        "tool": "bow",
+        "color": "#f9e8be"
+      }
+    ]
+  },
+  "natural": "78440:186337209",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}

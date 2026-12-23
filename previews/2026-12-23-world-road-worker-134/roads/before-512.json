@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "dirtN": 40,
+  "stoneN": 34,
+  "points": [
+    3849,
+    2895,
+    3861,
+    5292
+  ],
+  "target": 4332,
+  "branch": 3,
+  "dry": {
+    "road": 970639270,
+    "other": 4188210278,
+    "rt": 2560,
+    "ot": 1144320,
+    "roadData": "35841:2811861533"
+  },
+  "paved": {
+    "road": 2770420993,
+    "other": 4188210278,
+    "rt": 2560,
+    "ot": 1144320,
+    "roadData": "35841:2903980397"
+  },
+  "natural": "78440:186337209",
+  "dirtSave": "78867:2360900460",
+  "stoneSave": "78867:1871252790",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}
