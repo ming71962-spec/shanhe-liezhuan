@@ -1,0 +1,386 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "blocked": 7557,
+  "clear": 7883,
+  "cases": {
+    "hunterClear": {
+      "p": 7883,
+      "terrain": [
+        8,
+        8,
+        8,
+        8,
+        3,
+        3
+      ],
+      "targetStart": 7887,
+      "lineBefore": true,
+      "guard": false,
+      "hunter": 13,
+      "animal": 1,
+      "hpBefore": 32,
+      "hpAfter": 16,
+      "trace": [
+        {
+          "tick": 13,
+          "from": 7883,
+          "to": 7883,
+          "preyBefore": 7887,
+          "preyAfter": 7888,
+          "hp": 16,
+          "events": [
+            {
+              "type": "arrow",
+              "from": 7883,
+              "to": 7887,
+              "at": 13,
+              "source": 13,
+              "target": 1,
+              "clear": true,
+              "distance": 4
+            }
+          ],
+          "task": "hunt",
+          "path": []
+        }
+      ],
+      "state": "70209:3453428305"
+    },
+    "hunterBlocked": {
+      "p": 7557,
+      "terrain": [
+        8,
+        4,
+        4,
+        8,
+        8,
+        8
+      ],
+      "targetStart": 7561,
+      "lineBefore": false,
+      "guard": false,
+      "hunter": 13,
+      "animal": 1,
+      "hpBefore": 32,
+      "hpAfter": 16,
+      "trace": [
+        {
+          "tick": 13,
+          "from": 7557,
+          "to": 7397,
+          "preyBefore": 7561,
+          "preyAfter": 7561,
+          "hp": 32,
+          "events": [],
+          "task": "hunt",
+          "path": [
+            7397,
+            7237,
+            7238
+          ]
+        },
+        {
+          "tick": 14,
+          "from": 7397,
+          "to": 7237,
+          "preyBefore": 7561,
+          "preyAfter": 7401,
+          "hp": 32,
+          "events": [],
+          "task": "hunt",
+          "path": [
+            7397,
+            7237,
+            7238
+          ]
+        },
+        {
+          "tick": 15,
+          "from": 7237,
+          "to": 7237,
+          "preyBefore": 7401,
+          "preyAfter": 7402,
+          "hp": 16,
+          "events": [
+            {
+              "type": "arrow",
+              "from": 7237,
+              "to": 7401,
+              "at": 15,
+              "source": 13,
+              "target": 1,
+              "clear": true,
+              "distance": 4.123105625617661
+            }
+          ],
+          "task": "hunt",
+          "path": [
+            7397,
+            7237,
+            7238
+          ]
+        }
+      ],
+      "state": "70183:3621537171"
+    },
+    "guardClear": {
+      "p": 7883,
+      "terrain": [
+        8,
+        8,
+        8,
+        8,
+        3,
+        3
+      ],
+      "targetStart": 7887,
+      "lineBefore": true,
+      "guard": true,
+      "hunter": 13,
+      "animal": 50,
+      "hpBefore": 67,
+      "hpAfter": 51,
+      "trace": [
+        {
+          "tick": 13,
+          "from": 7883,
+          "to": 7883,
+          "preyBefore": 7887,
+          "preyAfter": 7885,
+          "hp": 51,
+          "events": [
+            {
+              "type": "arrow",
+              "from": 7883,
+              "to": 7887,
+              "at": 13,
+              "source": 13,
+              "target": 50,
+              "clear": true,
+              "distance": 4
+            }
+          ],
+          "task": null,
+          "path": []
+        }
+      ],
+      "state": "70387:1645542853"
+    },
+    "guardBlocked": {
+      "p": 7557,
+      "terrain": [
+        8,
+        4,
+        4,
+        8,
+        8,
+        8
+      ],
+      "targetStart": 7561,
+      "lineBefore": false,
+      "guard": true,
+      "hunter": 13,
+      "animal": 50,
+      "hpBefore": 67,
+      "hpAfter": 35,
+      "trace": [
+        {
+          "tick": 13,
+          "from": 7557,
+          "to": 7397,
+          "preyBefore": 7561,
+          "preyAfter": 7400,
+          "hp": 67,
+          "events": [],
+          "task": null,
+          "path": []
+        },
+        {
+          "tick": 14,
+          "from": 7397,
+          "to": 7237,
+          "preyBefore": 7400,
+          "preyAfter": 7399,
+          "hp": 67,
+          "events": [],
+          "task": null,
+          "path": []
+        },
+        {
+          "tick": 15,
+          "from": 7237,
+          "to": 7238,
+          "preyBefore": 7399,
+          "preyAfter": 7239,
+          "hp": 67,
+          "events": [],
+          "task": null,
+          "path": []
+        },
+        {
+          "tick": 16,
+          "from": 7238,
+          "to": 7238,
+          "preyBefore": 7239,
+          "preyAfter": 7239,
+          "hp": 51,
+          "events": [
+            {
+              "type": "slash",
+              "from": 7238,
+              "to": 7239,
+              "at": 16,
+              "source": 13,
+              "target": 50,
+              "clear": true,
+              "distance": 1
+            }
+          ],
+          "task": null,
+          "path": []
+        },
+        {
+          "tick": 17,
+          "from": 7238,
+          "to": 7238,
+          "preyBefore": 7239,
+          "preyAfter": 7239,
+          "hp": 51,
+          "events": [],
+          "task": null,
+          "path": []
+        },
+        {
+          "tick": 18,
+          "from": 7238,
+          "to": 7238,
+          "preyBefore": 7239,
+          "preyAfter": 7239,
+          "hp": 51,
+          "events": [],
+          "task": null,
+          "path": []
+        },
+        {
+          "tick": 19,
+          "from": 7238,
+          "to": 7238,
+          "preyBefore": 7239,
+          "preyAfter": 7239,
+          "hp": 51,
+          "events": [],
+          "task": null,
+          "path": []
+        },
+        {
+          "tick": 20,
+          "from": 7238,
+          "to": 7238,
+          "preyBefore": 7239,
+          "preyAfter": 7239,
+          "hp": 35,
+          "events": [
+            {
+              "type": "slash",
+              "from": 7238,
+              "to": 7239,
+              "at": 20,
+              "source": 13,
+              "target": 50,
+              "clear": true,
+              "distance": 1
+            }
+          ],
+          "task": null,
+          "path": []
+        },
+        {
+          "tick": 21,
+          "from": 7238,
+          "to": 7238,
+          "preyBefore": 7239,
+          "preyAfter": 7239,
+          "hp": 35,
+          "events": [],
+          "task": null,
+          "path": []
+        },
+        {
+          "tick": 22,
+          "from": 7238,
+          "to": 7238,
+          "preyBefore": 7239,
+          "preyAfter": 7239,
+          "hp": 35,
+          "events": [],
+          "task": null,
+          "path": []
+        }
+      ],
+      "state": "70338:1193062282"
+    },
+    "hunterAlt": {
+      "p": 7402,
+      "terrain": [
+        8,
+        8,
+        3,
+        3,
+        3,
+        3
+      ],
+      "targetStart": 8039,
+      "lineBefore": false,
+      "guard": false,
+      "hunter": 13,
+      "animal": 1,
+      "hpBefore": 32,
+      "hpAfter": 16,
+      "trace": [
+        {
+          "tick": 13,
+          "from": 7402,
+          "to": 7562,
+          "preyBefore": 8039,
+          "preyAfter": 8039,
+          "hp": 32,
+          "events": [],
+          "task": "hunt",
+          "path": [
+            7562
+          ]
+        },
+        {
+          "tick": 14,
+          "from": 7562,
+          "to": 7562,
+          "preyBefore": 8039,
+          "preyAfter": 8039,
+          "hp": 16,
+          "events": [
+            {
+              "type": "arrow",
+              "from": 7562,
+              "to": 8039,
+              "at": 14,
+              "source": 13,
+              "target": 1,
+              "clear": true,
+              "distance": 4.242640687119286
+            }
+          ],
+          "task": "hunt",
+          "path": [
+            7562
+          ]
+        }
+      ],
+      "state": "70213:800505571"
+    }
+  },
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "browserErrors": []
+}

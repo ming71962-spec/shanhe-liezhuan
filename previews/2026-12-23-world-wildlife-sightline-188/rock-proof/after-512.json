@@ -1,0 +1,159 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "blocked": 7557,
+  "clear": 7883,
+  "cases": {
+    "hunterClear": {
+      "p": 7883,
+      "terrain": [
+        8,
+        8,
+        8,
+        8,
+        3,
+        3
+      ],
+      "guard": false,
+      "hunter": 13,
+      "animal": 1,
+      "hpBefore": 32,
+      "hpAfter": 16,
+      "trace": [
+        {
+          "tick": 13,
+          "from": 7883,
+          "to": 7883,
+          "preyBefore": 7887,
+          "preyAfter": 7888,
+          "hp": 16,
+          "events": [
+            {
+              "type": "arrow",
+              "from": 7883,
+              "to": 7887,
+              "at": 13,
+              "source": 13,
+              "target": 1
+            }
+          ],
+          "task": "hunt",
+          "path": []
+        }
+      ],
+      "state": "70210:2193320239"
+    },
+    "hunterBlocked": {
+      "p": 7557,
+      "terrain": [
+        8,
+        4,
+        4,
+        8,
+        8,
+        8
+      ],
+      "guard": false,
+      "hunter": 13,
+      "animal": 1,
+      "hpBefore": 32,
+      "hpAfter": 32,
+      "trace": [
+        {
+          "tick": 13,
+          "from": 7557,
+          "to": 7397,
+          "preyBefore": 7561,
+          "preyAfter": 7561,
+          "hp": 32,
+          "events": [],
+          "task": "hunt",
+          "path": [
+            7397,
+            7237,
+            7238,
+            7239,
+            7240,
+            7241,
+            7401,
+            7561
+          ]
+        }
+      ],
+      "state": "70242:2125828617"
+    },
+    "guardClear": {
+      "p": 7883,
+      "terrain": [
+        8,
+        8,
+        8,
+        8,
+        3,
+        3
+      ],
+      "guard": true,
+      "hunter": 13,
+      "animal": 50,
+      "hpBefore": 67,
+      "hpAfter": 51,
+      "trace": [
+        {
+          "tick": 13,
+          "from": 7883,
+          "to": 7883,
+          "preyBefore": 7887,
+          "preyAfter": 7885,
+          "hp": 51,
+          "events": [
+            {
+              "type": "arrow",
+              "from": 7883,
+              "to": 7887,
+              "at": 13,
+              "source": 13,
+              "target": 50
+            }
+          ],
+          "task": null,
+          "path": []
+        }
+      ],
+      "state": "70385:1991518791"
+    },
+    "guardBlocked": {
+      "p": 7557,
+      "terrain": [
+        8,
+        4,
+        4,
+        8,
+        8,
+        8
+      ],
+      "guard": true,
+      "hunter": 13,
+      "animal": 50,
+      "hpBefore": 67,
+      "hpAfter": 67,
+      "trace": [
+        {
+          "tick": 13,
+          "from": 7557,
+          "to": 7397,
+          "preyBefore": 7561,
+          "preyAfter": 7400,
+          "hp": 67,
+          "events": [],
+          "task": null,
+          "path": []
+        }
+      ],
+      "state": "70371:4099746873"
+    }
+  },
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "browserErrors": []
+}
