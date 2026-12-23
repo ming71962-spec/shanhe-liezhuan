@@ -1,0 +1,302 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "p": 1791,
+  "cases": {
+    "dash": {
+      "event": {
+        "time": 2.4166666666666665,
+        "x": 28.25,
+        "y": 11.5,
+        "key": "p:13",
+        "terrain": 2
+      },
+      "normal": [
+        {
+          "key": "p:13",
+          "type": "dash",
+          "x": 28.25,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0,
+          "pixels": 11,
+          "ghosts": 0
+        }
+      ],
+      "normalLate": [
+        {
+          "key": "p:13",
+          "type": "dash",
+          "x": 28.25,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0.15,
+          "pixels": 17,
+          "ghosts": 0
+        }
+      ],
+      "fast": [
+        {
+          "key": "p:13",
+          "type": "dash",
+          "x": 28.25,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0,
+          "pixels": 17,
+          "ghosts": 0
+        }
+      ],
+      "fastNext": [
+        {
+          "key": "p:13",
+          "type": "dash",
+          "x": 28.25,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "paused": [
+        {
+          "key": "p:13",
+          "type": "dash",
+          "x": 28.25,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "pausedAgain": [
+        {
+          "key": "p:13",
+          "type": "dash",
+          "x": 28.25,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "resume": [
+        {
+          "key": "p:13",
+          "type": "dash",
+          "x": 28.25,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "expired": [],
+      "noReplay": [],
+      "firstState": "79181:1081136260",
+      "state": "79262:159613766"
+    },
+    "dodge": {
+      "event": {
+        "time": 2.4,
+        "x": 29.6,
+        "y": 11.5,
+        "key": "p:13",
+        "terrain": 2
+      },
+      "normal": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4,
+          "age": 0,
+          "pixels": 7,
+          "ghosts": 0
+        }
+      ],
+      "normalLate": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4,
+          "age": 0.15,
+          "pixels": 12,
+          "ghosts": 0
+        }
+      ],
+      "fast": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4,
+          "age": 0,
+          "pixels": 13,
+          "ghosts": 0
+        }
+      ],
+      "fastNext": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "paused": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "pausedAgain": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "resume": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "expired": [],
+      "noReplay": [],
+      "firstState": "79208:1962869309",
+      "state": "79220:2108818123"
+    },
+    "backstep": {
+      "event": {
+        "time": 2.4166666666666665,
+        "x": 29.6,
+        "y": 11.5,
+        "key": "p:1",
+        "terrain": 2
+      },
+      "normal": [
+        {
+          "key": "p:1",
+          "type": "backstep",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0,
+          "pixels": 8,
+          "ghosts": 0
+        }
+      ],
+      "normalLate": [
+        {
+          "key": "p:1",
+          "type": "backstep",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0.15,
+          "pixels": 13,
+          "ghosts": 0
+        }
+      ],
+      "fast": [
+        {
+          "key": "p:1",
+          "type": "backstep",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0,
+          "pixels": 13,
+          "ghosts": 0
+        }
+      ],
+      "fastNext": [
+        {
+          "key": "p:1",
+          "type": "backstep",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "paused": [
+        {
+          "key": "p:1",
+          "type": "backstep",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "pausedAgain": [
+        {
+          "key": "p:1",
+          "type": "backstep",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "resume": [
+        {
+          "key": "p:1",
+          "type": "backstep",
+          "x": 29.6,
+          "y": 11.5,
+          "time": 2.4166666666666665,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0
+        }
+      ],
+      "expired": [],
+      "noReplay": [],
+      "firstState": "78251:612789458",
+      "state": "78231:3169302729"
+    }
+  },
+  "version": 13,
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}

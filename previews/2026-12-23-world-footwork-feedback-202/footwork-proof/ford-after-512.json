@@ -1,0 +1,115 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "p": 1791,
+  "cases": {
+    "dodge": {
+      "event": {
+        "time": 2.4,
+        "x": 61.5,
+        "y": 23.5,
+        "key": "p:13",
+        "terrain": 1
+      },
+      "normal": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 61.5,
+          "y": 23.5,
+          "time": 2.4,
+          "age": 0,
+          "pixels": 7,
+          "ghosts": 0,
+          "wet": true
+        }
+      ],
+      "normalLate": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 61.5,
+          "y": 23.5,
+          "time": 2.4,
+          "age": 0.15,
+          "pixels": 10,
+          "ghosts": 0,
+          "wet": true
+        }
+      ],
+      "fast": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 61.5,
+          "y": 23.5,
+          "time": 2.4,
+          "age": 0,
+          "pixels": 13,
+          "ghosts": 0,
+          "wet": true
+        }
+      ],
+      "fastNext": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 61.5,
+          "y": 23.5,
+          "time": 2.4,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0,
+          "wet": true
+        }
+      ],
+      "paused": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 61.5,
+          "y": 23.5,
+          "time": 2.4,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0,
+          "wet": true
+        }
+      ],
+      "pausedAgain": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 61.5,
+          "y": 23.5,
+          "time": 2.4,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0,
+          "wet": true
+        }
+      ],
+      "resume": [
+        {
+          "key": "p:13",
+          "type": "dodge",
+          "x": 61.5,
+          "y": 23.5,
+          "time": 2.4,
+          "age": 0.016,
+          "pixels": 5,
+          "ghosts": 0,
+          "wet": true
+        }
+      ],
+      "expired": [],
+      "noReplay": [],
+      "firstState": "79240:3356296351",
+      "state": "79296:3460881796"
+    }
+  },
+  "version": 13,
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
