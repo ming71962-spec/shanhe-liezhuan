@@ -1,0 +1,175 @@
+{
+  "ok": true,
+  "after": false,
+  "results": {
+    "sword": {
+      "material": "wood",
+      "item": {
+        "id": 1,
+        "slot": "weapon",
+        "kind": "战刀",
+        "material": "wood",
+        "quality": "凡",
+        "power": 1,
+        "name": "木战刀",
+        "relic": false,
+        "origin": null,
+        "kills": 0,
+        "owners": []
+      },
+      "base": "sword",
+      "expected": "sword",
+      "actor": "sword",
+      "before": "78726:2949067560",
+      "after": "80392:3515208945",
+      "hp": [
+        291,
+        279
+      ]
+    },
+    "spear": {
+      "material": "copper",
+      "item": {
+        "id": 1,
+        "slot": "weapon",
+        "kind": "战刀",
+        "material": "copper",
+        "quality": "良",
+        "power": 6,
+        "name": "铜战刀",
+        "relic": false,
+        "origin": null,
+        "kills": 0,
+        "owners": []
+      },
+      "base": "sword",
+      "expected": "spear",
+      "actor": "spear",
+      "before": "78726:1860295140",
+      "after": "80380:3291245671",
+      "hp": [
+        291,
+        284
+      ]
+    },
+    "hammer": {
+      "material": "iron",
+      "item": {
+        "id": 1,
+        "slot": "weapon",
+        "kind": "战刀",
+        "material": "iron",
+        "quality": "珍",
+        "power": 9,
+        "name": "铁战刀",
+        "relic": false,
+        "origin": null,
+        "kills": 0,
+        "owners": []
+      },
+      "base": "sword",
+      "expected": "hammer",
+      "actor": "hammer",
+      "before": "78725:1257695558",
+      "after": "80376:4181365514",
+      "hp": [
+        295,
+        300
+      ]
+    },
+    "bow": {
+      "material": null,
+      "item": null,
+      "base": "sword",
+      "expected": "bow",
+      "actor": "bow",
+      "before": "78418:515180123",
+      "after": "80163:4052695736",
+      "hp": [
+        300,
+        294
+      ]
+    }
+  },
+  "traces": {
+    "sword": {
+      "standing": [
+        {
+          "id": 2,
+          "kind": "pose",
+          "weapon": "sword",
+          "actor": false
+        }
+      ],
+      "actor": [
+        {
+          "id": 2,
+          "kind": "pose",
+          "weapon": "sword",
+          "actor": true
+        }
+      ]
+    },
+    "spear": {
+      "standing": [
+        {
+          "id": 2,
+          "kind": "pose",
+          "weapon": "sword",
+          "actor": false
+        }
+      ],
+      "actor": [
+        {
+          "id": 2,
+          "kind": "pose",
+          "weapon": "spear",
+          "actor": true
+        }
+      ]
+    },
+    "hammer": {
+      "standing": [
+        {
+          "id": 2,
+          "kind": "pose",
+          "weapon": "sword",
+          "actor": false
+        }
+      ],
+      "actor": [
+        {
+          "id": 2,
+          "kind": "pose",
+          "weapon": "hammer",
+          "actor": true
+        }
+      ]
+    },
+    "bow": {
+      "standing": [
+        {
+          "id": 2,
+          "kind": "pose",
+          "weapon": "sword",
+          "actor": false
+        }
+      ],
+      "actor": [
+        {
+          "id": 2,
+          "kind": "pose",
+          "weapon": "bow",
+          "actor": true
+        }
+      ]
+    }
+  },
+  "natural": "78440:186337209",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}
