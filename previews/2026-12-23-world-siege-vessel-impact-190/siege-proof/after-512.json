@@ -1,0 +1,969 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "p": 1791,
+  "cases": {
+    "timber": {
+      "tick": 13,
+      "towerBefore": 290,
+      "towerAfter": 262,
+      "frame": 2.5833333333333326,
+      "phase": 0.9166666666666666,
+      "pre": {
+        "draw": [],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 290,
+            "ruin": false
+          }
+        ]
+      },
+      "post": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 290,
+            "hpAfter": 281
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 281,
+            "hpAfter": 272
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 272,
+            "hpAfter": 262
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 262,
+            "ruin": false
+          }
+        ]
+      },
+      "paused": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 290,
+            "hpAfter": 281
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 281,
+            "hpAfter": 272
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 272,
+            "hpAfter": 262
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 262,
+            "ruin": false
+          }
+        ]
+      },
+      "frozen": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 290,
+            "hpAfter": 281
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 281,
+            "hpAfter": 272
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 272,
+            "hpAfter": 262
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 262,
+            "ruin": false
+          }
+        ]
+      },
+      "restart": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 290,
+            "hpAfter": 281
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 281,
+            "hpAfter": 272
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 272,
+            "hpAfter": 262
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 262,
+            "ruin": false
+          }
+        ]
+      },
+      "fast": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0.12000000000000001,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 290,
+            "hpAfter": 281
+          },
+          {
+            "type": "structureHit",
+            "age": 0.12000000000000001,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 281,
+            "hpAfter": 272
+          },
+          {
+            "type": "structureHit",
+            "age": 0.12000000000000001,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 272,
+            "hpAfter": 262
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 262,
+            "ruin": false
+          }
+        ]
+      },
+      "later": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0.24000000000000002,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 290,
+            "hpAfter": 281
+          },
+          {
+            "type": "structureHit",
+            "age": 0.24000000000000002,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 281,
+            "hpAfter": 272
+          },
+          {
+            "type": "structureHit",
+            "age": 0.24000000000000002,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 272,
+            "hpAfter": 262
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 262,
+            "ruin": false
+          }
+        ]
+      },
+      "tail": {
+        "draw": [],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 262,
+            "ruin": false
+          }
+        ]
+      },
+      "expired": {
+        "draw": [],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 262,
+            "ruin": false
+          }
+        ]
+      },
+      "notReplay": {
+        "draw": [],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 262,
+            "ruin": false
+          }
+        ]
+      },
+      "traces": [
+        {
+          "tick": 13,
+          "before": 290,
+          "after": 262,
+          "active": true,
+          "events": [
+            {
+              "type": "shot",
+              "time": 2.4166666666666665,
+              "damage": null,
+              "hpBefore": null,
+              "hpAfter": null,
+              "source": null
+            },
+            {
+              "type": "structureHit",
+              "time": 2.5833333333333326,
+              "damage": 9,
+              "hpBefore": 290,
+              "hpAfter": 281,
+              "source": "p:2"
+            },
+            {
+              "type": "structureHit",
+              "time": 2.5833333333333326,
+              "damage": 9,
+              "hpBefore": 281,
+              "hpAfter": 272,
+              "source": "p:3"
+            },
+            {
+              "type": "structureHit",
+              "time": 2.5833333333333326,
+              "damage": 10,
+              "hpBefore": 272,
+              "hpAfter": 262,
+              "source": "p:4"
+            }
+          ]
+        }
+      ],
+      "lethal": false,
+      "viewEffects": [
+        {
+          "type": "shot",
+          "time": 2.4166666666666665,
+          "damage": null,
+          "hpBefore": null,
+          "hpAfter": null,
+          "source": null
+        },
+        {
+          "type": "structureHit",
+          "time": 2.5833333333333326,
+          "damage": 9,
+          "hpBefore": 290,
+          "hpAfter": 281,
+          "source": "p:2"
+        },
+        {
+          "type": "structureHit",
+          "time": 2.5833333333333326,
+          "damage": 9,
+          "hpBefore": 281,
+          "hpAfter": 272,
+          "source": "p:3"
+        },
+        {
+          "type": "structureHit",
+          "time": 2.5833333333333326,
+          "damage": 10,
+          "hpBefore": 272,
+          "hpAfter": 262,
+          "source": "p:4"
+        }
+      ],
+      "state": "68850:3914366509"
+    },
+    "stone": {
+      "tick": 13,
+      "towerBefore": 120,
+      "towerAfter": 92,
+      "frame": 2.5833333333333326,
+      "phase": 0.9166666666666666,
+      "pre": {
+        "draw": [],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 120,
+            "ruin": false
+          }
+        ]
+      },
+      "post": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 120,
+            "hpAfter": 111
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 111,
+            "hpAfter": 102
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 102,
+            "hpAfter": 92
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 92,
+            "ruin": false
+          }
+        ]
+      },
+      "paused": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 120,
+            "hpAfter": 111
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 111,
+            "hpAfter": 102
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 102,
+            "hpAfter": 92
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 92,
+            "ruin": false
+          }
+        ]
+      },
+      "frozen": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 120,
+            "hpAfter": 111
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 111,
+            "hpAfter": 102
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 102,
+            "hpAfter": 92
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 92,
+            "ruin": false
+          }
+        ]
+      },
+      "restart": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 120,
+            "hpAfter": 111
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 111,
+            "hpAfter": 102
+          },
+          {
+            "type": "structureHit",
+            "age": 0,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 102,
+            "hpAfter": 92
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 92,
+            "ruin": false
+          }
+        ]
+      },
+      "fast": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0.12000000000000001,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 120,
+            "hpAfter": 111
+          },
+          {
+            "type": "structureHit",
+            "age": 0.12000000000000001,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 111,
+            "hpAfter": 102
+          },
+          {
+            "type": "structureHit",
+            "age": 0.12000000000000001,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 102,
+            "hpAfter": 92
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 92,
+            "ruin": false
+          }
+        ]
+      },
+      "later": {
+        "draw": [
+          {
+            "type": "structureHit",
+            "age": 0.24000000000000002,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 120,
+            "hpAfter": 111
+          },
+          {
+            "type": "structureHit",
+            "age": 0.24000000000000002,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 9,
+            "hpBefore": 111,
+            "hpAfter": 102
+          },
+          {
+            "type": "structureHit",
+            "age": 0.24000000000000002,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": 10,
+            "hpBefore": 102,
+            "hpAfter": 92
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 92,
+            "ruin": false
+          }
+        ]
+      },
+      "tail": {
+        "draw": [],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 92,
+            "ruin": false
+          }
+        ]
+      },
+      "expired": {
+        "draw": [],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 92,
+            "ruin": false
+          }
+        ]
+      },
+      "notReplay": {
+        "draw": [],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 92,
+            "ruin": false
+          }
+        ]
+      },
+      "traces": [
+        {
+          "tick": 13,
+          "before": 120,
+          "after": 92,
+          "active": true,
+          "events": [
+            {
+              "type": "shot",
+              "time": 2.4166666666666665,
+              "damage": null,
+              "hpBefore": null,
+              "hpAfter": null,
+              "source": null
+            },
+            {
+              "type": "structureHit",
+              "time": 2.5833333333333326,
+              "damage": 9,
+              "hpBefore": 120,
+              "hpAfter": 111,
+              "source": "p:2"
+            },
+            {
+              "type": "structureHit",
+              "time": 2.5833333333333326,
+              "damage": 9,
+              "hpBefore": 111,
+              "hpAfter": 102,
+              "source": "p:3"
+            },
+            {
+              "type": "structureHit",
+              "time": 2.5833333333333326,
+              "damage": 10,
+              "hpBefore": 102,
+              "hpAfter": 92,
+              "source": "p:4"
+            }
+          ]
+        }
+      ],
+      "lethal": false,
+      "viewEffects": [
+        {
+          "type": "shot",
+          "time": 2.4166666666666665,
+          "damage": null,
+          "hpBefore": null,
+          "hpAfter": null,
+          "source": null
+        },
+        {
+          "type": "structureHit",
+          "time": 2.5833333333333326,
+          "damage": 9,
+          "hpBefore": 120,
+          "hpAfter": 111,
+          "source": "p:2"
+        },
+        {
+          "type": "structureHit",
+          "time": 2.5833333333333326,
+          "damage": 9,
+          "hpBefore": 111,
+          "hpAfter": 102,
+          "source": "p:3"
+        },
+        {
+          "type": "structureHit",
+          "time": 2.5833333333333326,
+          "damage": 10,
+          "hpBefore": 102,
+          "hpAfter": 92,
+          "source": "p:4"
+        }
+      ],
+      "state": "68849:2351090759"
+    },
+    "collapse": {
+      "tick": 13,
+      "towerBefore": 1,
+      "towerAfter": 0,
+      "frame": 2.5833333333333326,
+      "phase": 0.9166666666666666,
+      "pre": {
+        "draw": [],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 1,
+            "ruin": false
+          }
+        ]
+      },
+      "post": {
+        "draw": [
+          {
+            "type": "demolish",
+            "age": 0.0019999999999997797,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": null,
+            "hpBefore": null,
+            "hpAfter": null
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 0,
+            "ruin": true
+          }
+        ]
+      },
+      "paused": {
+        "draw": [
+          {
+            "type": "demolish",
+            "age": 0.016666666666666607,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": null,
+            "hpBefore": null,
+            "hpAfter": null
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 0,
+            "ruin": true
+          }
+        ]
+      },
+      "frozen": {
+        "draw": [
+          {
+            "type": "demolish",
+            "age": 0.016666666666666607,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": null,
+            "hpBefore": null,
+            "hpAfter": null
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 0,
+            "ruin": true
+          }
+        ]
+      },
+      "restart": {
+        "draw": [
+          {
+            "type": "demolish",
+            "age": 0.016666666666666607,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": null,
+            "hpBefore": null,
+            "hpAfter": null
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 0,
+            "ruin": true
+          }
+        ]
+      },
+      "fast": {
+        "draw": [
+          {
+            "type": "demolish",
+            "age": 0.016666666666666607,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": null,
+            "hpBefore": null,
+            "hpAfter": null
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 0,
+            "ruin": true
+          }
+        ]
+      },
+      "later": {
+        "draw": [
+          {
+            "type": "demolish",
+            "age": 0.016666666666666607,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": null,
+            "hpBefore": null,
+            "hpAfter": null
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 0,
+            "ruin": true
+          }
+        ]
+      },
+      "tail": {
+        "draw": [
+          {
+            "type": "demolish",
+            "age": 0.016666666666666607,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": null,
+            "hpBefore": null,
+            "hpAfter": null
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 0,
+            "ruin": true
+          }
+        ]
+      },
+      "expired": {
+        "draw": [
+          {
+            "type": "demolish",
+            "age": 0.016666666666666607,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": null,
+            "hpBefore": null,
+            "hpAfter": null
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 0,
+            "ruin": true
+          }
+        ]
+      },
+      "notReplay": {
+        "draw": [
+          {
+            "type": "demolish",
+            "age": 0.016666666666666607,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": null,
+            "hpBefore": null,
+            "hpAfter": null
+          },
+          {
+            "type": "demolish",
+            "age": 0.016666666666666607,
+            "x": 31.5,
+            "y": 11.5,
+            "damage": null,
+            "hpBefore": null,
+            "hpAfter": null
+          }
+        ],
+        "tower": [
+          {
+            "p": 1791,
+            "hp": 0,
+            "ruin": true
+          }
+        ]
+      },
+      "traces": [
+        {
+          "tick": 13,
+          "before": 1,
+          "after": 0,
+          "active": true,
+          "events": [
+            {
+              "type": "shot",
+              "time": 2.4166666666666665,
+              "damage": null,
+              "hpBefore": null,
+              "hpAfter": null,
+              "source": null
+            },
+            {
+              "type": "demolish",
+              "time": 2.5833333333333326,
+              "damage": null,
+              "hpBefore": null,
+              "hpAfter": null,
+              "source": "p:2"
+            }
+          ]
+        }
+      ],
+      "lethal": true,
+      "viewEffects": [
+        {
+          "type": "shot",
+          "time": 2.4166666666666665,
+          "damage": null,
+          "hpBefore": null,
+          "hpAfter": null,
+          "source": null
+        },
+        {
+          "type": "demolish",
+          "time": 2.5833333333333326,
+          "damage": null,
+          "hpBefore": null,
+          "hpAfter": null,
+          "source": "p:2"
+        }
+      ],
+      "state": "69295:1857985779"
+    }
+  },
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "browserErrors": []
+}

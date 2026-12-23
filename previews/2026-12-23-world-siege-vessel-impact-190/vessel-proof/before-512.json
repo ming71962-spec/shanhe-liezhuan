@@ -1,0 +1,470 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "target": 5386,
+  "p": 6189,
+  "cases": {
+    "survivor": {
+      "tick": 14,
+      "before": 100,
+      "after": 94,
+      "frame": 2.783333333333332,
+      "phase": 0.9166666666666666,
+      "pre": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "post": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "paused": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "frozen": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "restart": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "fast": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "later": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "tail": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "expired": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "notReplay": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "endSink": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "afterSink": {
+        "draw": [],
+        "boats": [
+          {
+            "id": 5,
+            "hp": 94,
+            "stage": "idle",
+            "x": 852,
+            "y": 268
+          }
+        ],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": 5
+      },
+      "traces": [
+        {
+          "tick": 13,
+          "before": 100,
+          "after": 100,
+          "archer": 6189,
+          "strikes": []
+        },
+        {
+          "tick": 14,
+          "before": 100,
+          "after": 94,
+          "archer": 6189,
+          "strikes": [
+            {
+              "id": 5,
+              "time": 2.783333333333332,
+              "before": 100,
+              "after": 94,
+              "source": "p:13"
+            }
+          ]
+        }
+      ],
+      "lethal": false,
+      "passenger": null,
+      "viewEvents": [],
+      "state": "69701:3725315433"
+    },
+    "sink": {
+      "tick": 14,
+      "before": 1,
+      "after": 0,
+      "frame": 2.783333333333332,
+      "phase": 0.9166666666666666,
+      "pre": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "post": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "paused": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "frozen": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "restart": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "fast": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "later": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "tail": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "expired": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "notReplay": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "endSink": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "afterSink": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": null,
+        "pick": null
+      },
+      "traces": [
+        {
+          "tick": 13,
+          "before": 1,
+          "after": 1,
+          "archer": 6189,
+          "strikes": []
+        },
+        {
+          "tick": 14,
+          "before": 1,
+          "after": 0,
+          "archer": 6189,
+          "strikes": [
+            {
+              "id": 5,
+              "time": 2.783333333333332,
+              "before": 1,
+              "after": 0,
+              "source": "p:13"
+            }
+          ]
+        }
+      ],
+      "lethal": true,
+      "passenger": null,
+      "viewEvents": [],
+      "state": "69674:3069515673"
+    },
+    "loadedSink": {
+      "tick": 14,
+      "before": 1,
+      "after": 0,
+      "frame": 2.783333333333332,
+      "phase": 0.9166666666666666,
+      "pre": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "post": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "paused": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "frozen": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "restart": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "fast": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "later": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "tail": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "expired": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "notReplay": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "endSink": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "afterSink": {
+        "draw": [],
+        "boats": [],
+        "hpBars": [],
+        "passengerPainted": true,
+        "pick": null
+      },
+      "traces": [
+        {
+          "tick": 13,
+          "before": 1,
+          "after": 1,
+          "archer": 6189,
+          "strikes": []
+        },
+        {
+          "tick": 14,
+          "before": 1,
+          "after": 0,
+          "archer": 6189,
+          "strikes": [
+            {
+              "id": 4,
+              "time": 2.783333333333332,
+              "before": 1,
+              "after": 0,
+              "source": "p:13"
+            }
+          ]
+        }
+      ],
+      "lethal": true,
+      "passenger": {
+        "id": 8,
+        "p": 5545,
+        "embarked": null,
+        "alive": true
+      },
+      "viewEvents": [],
+      "state": "69762:3800482415"
+    }
+  },
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "browserErrors": []
+}
