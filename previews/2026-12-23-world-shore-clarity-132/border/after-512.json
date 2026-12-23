@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "after": true,
+  "close": {
+    "outside": 0,
+    "edge": 6370,
+    "inner": 494,
+    "count": 26,
+    "owners": "35841:2250595195",
+    "pix": "2297247:2896591579",
+    "revision": "3:0:2:kingdom::true"
+  },
+  "far": {
+    "outside": 5590,
+    "edge": 6604,
+    "inner": 936,
+    "count": 26,
+    "owners": "35841:2250595195",
+    "pix": "2298415:227516723",
+    "revision": "3:0:2:kingdom::false"
+  },
+  "diplomacy": {
+    "outside": 5590,
+    "edge": 6604,
+    "inner": 1456,
+    "count": 26,
+    "owners": "35841:2250595195",
+    "pix": "2298415:1755194632",
+    "revision": "3:0:2:diplomacy:1::1=7,2=7:false"
+  },
+  "nearAgain": {
+    "outside": 0,
+    "edge": 6370,
+    "inner": 494,
+    "count": 26,
+    "owners": "35841:2250595195",
+    "pix": "2297247:2896591579",
+    "revision": "3:0:2:kingdom::true"
+  },
+  "natural": "66635:2322364885",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}

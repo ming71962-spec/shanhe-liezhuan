@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "points": 3,
+  "target": 6940,
+  "neighbors": [
+    6939,
+    6941,
+    6780,
+    7100
+  ],
+  "ford": 136425983,
+  "other": 262586397,
+  "ft": 192,
+  "ot": 1146688,
+  "terrain": "35841:1756207745",
+  "roads": "35841:1345988744",
+  "natural": "78369:3567181245",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
