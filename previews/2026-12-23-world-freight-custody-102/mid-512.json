@@ -1,0 +1,845 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "75362:2602506780",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "results": {
+    "ordinary": {
+      "mode": "ordinary",
+      "initial": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "planned": {
+        "id": 1,
+        "dest": 2,
+        "cargo": {
+          "key": "wood",
+          "amount": 5,
+          "priority": 2
+        },
+        "unitIds": [
+          2
+        ],
+        "phase": "loading",
+        "relief": null,
+        "steps": 4
+      },
+      "unsafe": 2,
+      "safe": 3,
+      "afterPlan": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "cooldown": 0,
+      "loadBefore": null,
+      "loaded": {
+        "phase": "travel",
+        "loaded": true,
+        "returning": false,
+        "food": 4,
+        "cargo": {
+          "key": "wood",
+          "amount": 5,
+          "priority": 2
+        }
+      },
+      "afterLoad": {
+        "sourceFood": 116,
+        "sourceWood": 25,
+        "nearWood": 0,
+        "farFood": 1,
+        "cooldown": 0
+      },
+      "loadAfter": {
+        "kind": 2,
+        "text": "货队实装 · 木材 × 5"
+      },
+      "routeSafe": false,
+      "positions": [
+        [
+          0,
+          8041,
+          false,
+          true
+        ],
+        [
+          4,
+          8043,
+          true,
+          false
+        ]
+      ],
+      "delivered": {
+        "at": 8044,
+        "farFood": 1,
+        "nearWood": 5,
+        "reliefDelivered": false,
+        "load": null
+      },
+      "returned": true,
+      "final": {
+        "sourceFood": 120,
+        "sourceWood": 25,
+        "nearWood": 5,
+        "farFood": 1,
+        "at": 8040
+      }
+    },
+    "bound": {
+      "mode": "bound",
+      "initial": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "planned": {
+        "id": 1,
+        "dest": 3,
+        "cargo": {
+          "key": "food",
+          "amount": 11,
+          "priority": 3
+        },
+        "unitIds": [
+          2
+        ],
+        "phase": "loading",
+        "relief": "world:test-grain-relief",
+        "steps": 32
+      },
+      "unsafe": 2,
+      "safe": 3,
+      "afterPlan": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "cooldown": 0,
+      "loadBefore": null,
+      "loaded": {
+        "phase": "travel",
+        "loaded": true,
+        "returning": false,
+        "food": 13,
+        "cargo": {
+          "key": "food",
+          "amount": 11,
+          "priority": 3
+        }
+      },
+      "afterLoad": {
+        "sourceFood": 96,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1,
+        "cooldown": 92
+      },
+      "loadAfter": {
+        "kind": 1,
+        "text": "货队实装 · 食物 × 11"
+      },
+      "routeSafe": true,
+      "positions": [
+        [
+          0,
+          8041,
+          false,
+          true
+        ],
+        [
+          4,
+          8045,
+          false,
+          true
+        ],
+        [
+          8,
+          8049,
+          false,
+          true
+        ],
+        [
+          12,
+          8052,
+          false,
+          true
+        ],
+        [
+          16,
+          8056,
+          false,
+          true
+        ],
+        [
+          20,
+          8060,
+          false,
+          true
+        ],
+        [
+          24,
+          8063,
+          false,
+          true
+        ],
+        [
+          28,
+          8067,
+          false,
+          true
+        ],
+        [
+          32,
+          8071,
+          false,
+          true
+        ],
+        [
+          36,
+          8070,
+          true,
+          false
+        ],
+        [
+          40,
+          8066,
+          true,
+          false
+        ],
+        [
+          44,
+          8062,
+          true,
+          false
+        ],
+        [
+          48,
+          8059,
+          true,
+          false
+        ],
+        [
+          52,
+          8055,
+          true,
+          false
+        ],
+        [
+          56,
+          8051,
+          true,
+          false
+        ],
+        [
+          60,
+          8048,
+          true,
+          false
+        ],
+        [
+          64,
+          8044,
+          true,
+          false
+        ],
+        [
+          68,
+          8040,
+          true,
+          false
+        ]
+      ],
+      "delivered": {
+        "at": 8072,
+        "farFood": 12,
+        "nearWood": 0,
+        "reliefDelivered": true,
+        "load": null
+      },
+      "returned": true,
+      "final": {
+        "sourceFood": 109,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 12,
+        "at": 8040
+      }
+    },
+    "loadInjury": {
+      "mode": "loadInjury",
+      "initial": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "planned": {
+        "id": 1,
+        "dest": 3,
+        "cargo": {
+          "key": "food",
+          "amount": 11,
+          "priority": 3
+        },
+        "unitIds": [
+          2
+        ],
+        "phase": "loading",
+        "relief": "world:test-grain-relief",
+        "steps": 32
+      },
+      "unsafe": 2,
+      "safe": 3,
+      "afterPlan": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "cooldown": 0,
+      "loadBefore": null,
+      "loaded": null,
+      "afterLoad": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1,
+        "cooldown": 0
+      },
+      "loadAfter": null,
+      "routeSafe": false
+    },
+    "loadingTransfer": {
+      "mode": "loadingTransfer",
+      "initial": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "planned": {
+        "id": 1,
+        "dest": 3,
+        "cargo": {
+          "key": "food",
+          "amount": 11,
+          "priority": 3
+        },
+        "unitIds": [
+          2
+        ],
+        "phase": "loading",
+        "relief": "world:test-grain-relief",
+        "steps": 32
+      },
+      "unsafe": 2,
+      "safe": 3,
+      "afterPlan": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "cooldown": 0,
+      "loadBefore": null,
+      "loaded": null,
+      "afterLoad": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1,
+        "cooldown": 0
+      },
+      "loadAfter": null,
+      "routeSafe": false
+    },
+    "cancelAfterLoad": {
+      "mode": "cancelAfterLoad",
+      "initial": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "planned": {
+        "id": 1,
+        "dest": 3,
+        "cargo": {
+          "key": "food",
+          "amount": 11,
+          "priority": 3
+        },
+        "unitIds": [
+          2
+        ],
+        "phase": "loading",
+        "relief": "world:test-grain-relief",
+        "steps": 32
+      },
+      "unsafe": 2,
+      "safe": 3,
+      "afterPlan": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "cooldown": 0,
+      "loadBefore": null,
+      "loaded": {
+        "phase": "travel",
+        "loaded": true,
+        "returning": false,
+        "food": 13,
+        "cargo": {
+          "key": "food",
+          "amount": 11,
+          "priority": 3
+        }
+      },
+      "afterLoad": {
+        "sourceFood": 96,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1,
+        "cooldown": 92
+      },
+      "loadAfter": {
+        "kind": 1,
+        "text": "货队实装 · 食物 × 11"
+      },
+      "routeSafe": true,
+      "cancelAt": 8045,
+      "positions": [
+        [
+          0,
+          8046,
+          true,
+          true
+        ],
+        [
+          4,
+          8042,
+          true,
+          true
+        ]
+      ],
+      "delivered": null,
+      "returned": true,
+      "final": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1,
+        "at": 8040
+      }
+    },
+    "waterAfterLoad": {
+      "mode": "waterAfterLoad",
+      "initial": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "planned": {
+        "id": 1,
+        "dest": 3,
+        "cargo": {
+          "key": "food",
+          "amount": 11,
+          "priority": 3
+        },
+        "unitIds": [
+          2
+        ],
+        "phase": "loading",
+        "relief": "world:test-grain-relief",
+        "steps": 32
+      },
+      "unsafe": 2,
+      "safe": 3,
+      "afterPlan": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1
+      },
+      "cooldown": 0,
+      "loadBefore": null,
+      "loaded": {
+        "phase": "travel",
+        "loaded": true,
+        "returning": false,
+        "food": 13,
+        "cargo": {
+          "key": "food",
+          "amount": 11,
+          "priority": 3
+        }
+      },
+      "afterLoad": {
+        "sourceFood": 96,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1,
+        "cooldown": 92
+      },
+      "loadAfter": {
+        "kind": 1,
+        "text": "货队实装 · 食物 × 11"
+      },
+      "routeSafe": true,
+      "cancelAt": 8045,
+      "positions": [
+        [
+          0,
+          8046,
+          true,
+          true
+        ],
+        [
+          4,
+          8042,
+          true,
+          true
+        ]
+      ],
+      "delivered": null,
+      "returned": true,
+      "final": {
+        "sourceFood": 120,
+        "sourceWood": 30,
+        "nearWood": 0,
+        "farFood": 1,
+        "at": 8040
+      }
+    }
+  },
+  "convoys": {
+    "transferAll": {
+      "initial": {
+        "id": 1,
+        "food": 77,
+        "cargo": 30,
+        "provisions": 13,
+        "dest": 1,
+        "expected": 77
+      },
+      "away": 8045,
+      "post": {
+        "exists": false,
+        "ids": [],
+        "task": "rest",
+        "memberTrip": null,
+        "token": null,
+        "source": 77,
+        "dest": 1,
+        "returning": false,
+        "loadU": null,
+        "loadV": null
+      },
+      "final": {
+        "exists": false,
+        "source": 77,
+        "dest": 1,
+        "wood": 30,
+        "otherWood": 30,
+        "uTask": "rest",
+        "uTrip": null,
+        "vTrip": null,
+        "at": 8040,
+        "uAt": 8072
+      },
+      "ids": {
+        "source": 1,
+        "dest": 3,
+        "u": 2,
+        "v": 3
+      }
+    },
+    "transferOne": {
+      "initial": {
+        "id": 1,
+        "food": 65,
+        "cargo": 30,
+        "provisions": 25,
+        "dest": 1,
+        "expected": 65
+      },
+      "away": 8045,
+      "post": {
+        "exists": true,
+        "ids": [
+          3
+        ],
+        "task": "rest",
+        "memberTrip": null,
+        "token": null,
+        "source": 65,
+        "dest": 1,
+        "returning": false,
+        "loadU": null,
+        "loadV": {
+          "kind": 1,
+          "text": "货队实装 · 食物 × 30"
+        }
+      },
+      "final": {
+        "exists": false,
+        "source": 90,
+        "dest": 31,
+        "wood": 30,
+        "otherWood": 30,
+        "uTask": "rest",
+        "uTrip": null,
+        "vTrip": null,
+        "at": 8040,
+        "uAt": 8045
+      },
+      "ids": {
+        "source": 1,
+        "dest": 3,
+        "u": 2,
+        "v": 3
+      }
+    },
+    "exitAll": {
+      "initial": {
+        "id": 1,
+        "food": 77,
+        "cargo": 30,
+        "provisions": 13,
+        "dest": 1,
+        "expected": 77
+      },
+      "away": 8045,
+      "post": {
+        "exists": false,
+        "ids": [],
+        "task": "travel",
+        "memberTrip": 2,
+        "token": 2,
+        "source": 77,
+        "dest": 1,
+        "returning": false,
+        "loadU": null,
+        "loadV": null
+      },
+      "final": {
+        "exists": false,
+        "source": 77,
+        "dest": 1,
+        "wood": 30,
+        "otherWood": 30,
+        "uTask": "travel",
+        "uTrip": 2,
+        "vTrip": null,
+        "at": 8040,
+        "uAt": 8072
+      },
+      "ids": {
+        "source": 1,
+        "dest": 3,
+        "u": 2,
+        "v": 3
+      }
+    },
+    "deathOne": {
+      "initial": {
+        "id": 1,
+        "food": 65,
+        "cargo": 30,
+        "provisions": 25,
+        "dest": 1,
+        "expected": 65
+      },
+      "away": 8045,
+      "post": {
+        "exists": true,
+        "ids": [
+          3
+        ],
+        "task": null,
+        "memberTrip": 1,
+        "token": null,
+        "source": 65,
+        "dest": 1,
+        "returning": false,
+        "loadU": null,
+        "loadV": {
+          "kind": 1,
+          "text": "货队实装 · 食物 × 30"
+        }
+      },
+      "final": {
+        "exists": false,
+        "source": 90,
+        "dest": 31,
+        "wood": 30,
+        "otherWood": 30,
+        "uTask": null,
+        "uTrip": 1,
+        "vTrip": null,
+        "at": 8040,
+        "uAt": 8045
+      },
+      "ids": {
+        "source": 1,
+        "dest": 3,
+        "u": 2,
+        "v": 3
+      }
+    },
+    "unloaded": {
+      "initial": {
+        "id": 1,
+        "food": 77,
+        "cargo": 30,
+        "provisions": 13,
+        "dest": 1,
+        "expected": 77
+      },
+      "away": 8045,
+      "post": {
+        "exists": true,
+        "ids": [
+          2
+        ],
+        "task": "travel",
+        "memberTrip": 1,
+        "token": null,
+        "source": 77,
+        "dest": 1,
+        "returning": true,
+        "loadU": null,
+        "loadV": null
+      },
+      "final": {
+        "exists": false,
+        "source": 77,
+        "dest": 1,
+        "wood": 30,
+        "otherWood": 30,
+        "uTask": null,
+        "uTrip": null,
+        "vTrip": null,
+        "at": 8040,
+        "uAt": 8040
+      },
+      "ids": {
+        "source": 1,
+        "dest": 3,
+        "u": 2,
+        "v": 3
+      }
+    },
+    "legacy": {
+      "initial": {
+        "id": 1,
+        "food": 77,
+        "cargo": 30,
+        "provisions": 13,
+        "dest": 1,
+        "expected": 77
+      },
+      "away": 8045,
+      "post": {
+        "exists": true,
+        "ids": [
+          2
+        ],
+        "task": "travel",
+        "memberTrip": 1,
+        "token": null,
+        "source": 77,
+        "dest": 1,
+        "returning": false,
+        "loadU": {
+          "kind": 1,
+          "text": "货队实装 · 食物 × 30"
+        },
+        "loadV": null
+      },
+      "final": {
+        "exists": false,
+        "source": 90,
+        "dest": 31,
+        "wood": 30,
+        "otherWood": 30,
+        "uTask": null,
+        "uTrip": null,
+        "vTrip": null,
+        "at": 8040,
+        "uAt": 8040
+      },
+      "ids": {
+        "source": 1,
+        "dest": 3,
+        "u": 2,
+        "v": 3
+      }
+    },
+    "exchange": {
+      "initial": {
+        "id": 1,
+        "food": 65,
+        "cargo": 30,
+        "provisions": 25,
+        "dest": 1,
+        "expected": 65
+      },
+      "away": 8045,
+      "post": {
+        "exists": true,
+        "ids": [
+          2,
+          3
+        ],
+        "task": "travel",
+        "memberTrip": 1,
+        "token": null,
+        "source": 65,
+        "dest": 1,
+        "returning": false,
+        "loadU": {
+          "kind": 1,
+          "text": "货队实装 · 食物 × 30"
+        },
+        "loadV": null
+      },
+      "final": {
+        "exists": false,
+        "source": 90,
+        "dest": 31,
+        "wood": 35,
+        "otherWood": 25,
+        "uTask": null,
+        "uTrip": null,
+        "vTrip": null,
+        "at": 8040,
+        "uAt": 8040
+      },
+      "ids": {
+        "source": 1,
+        "dest": 3,
+        "u": 2,
+        "v": 3
+      }
+    }
+  },
+  "orphanClear": true,
+  "roundtrip": true,
+  "finite": true,
+  "ui": null,
+  "browserErrors": []
+}
