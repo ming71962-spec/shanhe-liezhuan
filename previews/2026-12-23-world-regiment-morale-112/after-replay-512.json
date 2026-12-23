@@ -1,0 +1,1572 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "raw": "66520:22870133",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "cap": true,
+  "sides": [
+    [
+      2,
+      3,
+      4,
+      5
+    ],
+    [
+      8,
+      9,
+      10,
+      11
+    ]
+  ],
+  "loyal": 3,
+  "ordinary": 4,
+  "leader": 2,
+  "foe": 8,
+  "results": {
+    "capital": {
+      "firstCommand": "lastStand",
+      "first": {
+        "hp": 20,
+        "alive": true,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": true,
+          "directive": "lastStand",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "lastStand",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 24,
+          "commands": [
+            "lastStand"
+          ]
+        },
+        "3": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 24,
+          "commands": [
+            "lastStand"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0.26,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "retreat": true
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "retreat": true
+            }
+          ],
+          "retreat": 22,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "lastStand"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 20,
+        "alive": true
+      },
+      "plain": {
+        "hp": 20,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "windup",
+        "shot",
+        "backstep",
+        "dodge",
+        "arrowEnd",
+        "slash",
+        "hit"
+      ],
+      "loyalSlash": 1,
+      "hitLoyal": 0
+    },
+    "loyal1": {
+      "firstCommand": "lastStand",
+      "first": {
+        "hp": 1,
+        "alive": true,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 54.927760000000006,
+          "stun": 0,
+          "motion": 0.15333333333333335,
+          "actionCooldown": 0.6333333333333333,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "directive": "lastStand",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "lastStand",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            }
+          ],
+          "retreat": 0,
+          "will": 120,
+          "stand": 120,
+          "commands": [
+            "lastStand"
+          ]
+        },
+        "3": {
+          "samples": [
+            {
+              "hp": 1,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 1,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 1,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            }
+          ],
+          "retreat": 0,
+          "will": 120,
+          "stand": 120,
+          "commands": [
+            "lastStand"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0.26,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "retreat": true
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "retreat": true
+            }
+          ],
+          "retreat": 120,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "lastStand"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 1,
+        "alive": true
+      },
+      "plain": {
+        "hp": 20,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "dash",
+        "windup",
+        "shot",
+        "slash",
+        "dodge",
+        "arrowEnd",
+        "hit"
+      ],
+      "loyalSlash": 15,
+      "hitLoyal": 0
+    },
+    "loyalFatal": {
+      "firstCommand": "lastStand",
+      "first": {
+        "hp": 1,
+        "alive": true,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 2.0131199999999994,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 1.8000000000000007,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": true,
+          "directive": "lastStand",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "lastStand",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            }
+          ],
+          "retreat": 0,
+          "will": 36,
+          "stand": 36,
+          "commands": [
+            "lastStand"
+          ]
+        },
+        "3": {
+          "samples": [
+            {
+              "hp": 1,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 1,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 1,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            }
+          ],
+          "retreat": 0,
+          "will": 32,
+          "stand": 32,
+          "commands": [
+            "lastStand"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0.26,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "retreat": true
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "retreat": true
+            }
+          ],
+          "retreat": 36,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "lastStand"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 0,
+        "alive": false
+      },
+      "plain": {
+        "hp": 20,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "dash",
+        "windup",
+        "shot",
+        "slash",
+        "dodge",
+        "backstep",
+        "hit",
+        "arrowEnd",
+        "death"
+      ],
+      "loyalSlash": 3,
+      "hitLoyal": 1
+    },
+    "no-order": {
+      "firstCommand": "hold",
+      "first": {
+        "hp": 20,
+        "alive": true,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "directive": "hold",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": null,
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "hold",
+              "threshold": 0.16999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 300,
+              "command": "hold",
+              "threshold": 0.16999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 300,
+              "command": "hold",
+              "threshold": 0.16999999999999996,
+              "retreat": false,
+              "stand": false
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 0,
+          "commands": [
+            "hold"
+          ]
+        },
+        "3": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "hold",
+              "threshold": 0.17999999999999997,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "retreat": false
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "threshold": 0.17999999999999997,
+              "retreat": true,
+              "stand": false
+            }
+          ],
+          "retreat": 12,
+          "will": 12,
+          "stand": 0,
+          "commands": [
+            "hold"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "hold",
+              "threshold": 0.28,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "retreat": true
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "retreat": true
+            }
+          ],
+          "retreat": 19,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "hold"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 20,
+        "alive": true
+      },
+      "plain": {
+        "hp": 20,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "windup",
+        "shot",
+        "backstep",
+        "dodge",
+        "arrowEnd",
+        "slash",
+        "hit"
+      ],
+      "loyalSlash": 0,
+      "hitLoyal": 0
+    },
+    "no-leader": {
+      "firstCommand": "hold",
+      "first": {
+        "hp": 20,
+        "alive": true,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "directive": "hold",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": null,
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "hold",
+              "threshold": 0.28,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 300,
+              "command": "hold",
+              "threshold": 0.28,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 300,
+              "command": "hold",
+              "threshold": 0.28,
+              "retreat": false,
+              "stand": false
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 0,
+          "commands": [
+            "hold"
+          ]
+        },
+        "3": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "hold",
+              "threshold": 0.17999999999999997,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "retreat": false
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "threshold": 0.17999999999999997,
+              "retreat": true,
+              "stand": false
+            }
+          ],
+          "retreat": 12,
+          "will": 12,
+          "stand": 0,
+          "commands": [
+            "hold"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "hold",
+              "threshold": 0.28,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "retreat": true
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "retreat": true
+            }
+          ],
+          "retreat": 19,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "hold"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 20,
+        "alive": true
+      },
+      "plain": {
+        "hp": 1,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "windup",
+        "shot",
+        "backstep",
+        "hit",
+        "arrowEnd",
+        "dodge",
+        "slash"
+      ],
+      "loyalSlash": 0,
+      "hitLoyal": 0
+    },
+    "deserted": {
+      "firstCommand": "hold",
+      "first": {
+        "hp": 20,
+        "alive": true,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "directive": "hold",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": null,
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "hold",
+              "retreat": false
+            },
+            {
+              "hp": 300,
+              "command": "hold",
+              "retreat": false
+            },
+            {
+              "hp": 300,
+              "command": "hold",
+              "retreat": false
+            }
+          ],
+          "retreat": 0,
+          "will": 0,
+          "stand": 0,
+          "commands": [
+            "hold"
+          ]
+        },
+        "3": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "hold",
+              "threshold": 0.27999999999999997,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "retreat": false
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "threshold": 0.27999999999999997,
+              "retreat": true,
+              "stand": false
+            }
+          ],
+          "retreat": 12,
+          "will": 12,
+          "stand": 0,
+          "commands": [
+            "hold"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "hold",
+              "threshold": 0.38,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "retreat": true
+            },
+            {
+              "hp": 20,
+              "command": "hold",
+              "retreat": true
+            }
+          ],
+          "retreat": 19,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "hold"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 20,
+        "alive": true
+      },
+      "plain": {
+        "hp": 11,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "windup",
+        "shot",
+        "backstep",
+        "dodge",
+        "arrowEnd",
+        "slash",
+        "hit"
+      ],
+      "loyalSlash": 0,
+      "hitLoyal": 0
+    },
+    "field": {
+      "firstCommand": "advance",
+      "first": {
+        "hp": 90,
+        "alive": true,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": true,
+          "lineBraced": false,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": "ordinary",
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "advance",
+              "threshold": 0.19999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 300,
+              "command": "advance",
+              "threshold": 0.19999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 300,
+              "command": "advance",
+              "threshold": 0.19999999999999996,
+              "retreat": false,
+              "stand": false
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 0,
+          "commands": [
+            "advance"
+          ]
+        },
+        "3": {
+          "samples": [
+            {
+              "hp": 90,
+              "command": "advance",
+              "threshold": 0.20999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "threshold": 0.20999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "threshold": 0.20999999999999996,
+              "retreat": false,
+              "stand": false
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 0,
+          "commands": [
+            "advance"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 90,
+              "command": "advance",
+              "threshold": 0.31,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "retreat": true
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "retreat": true
+            }
+          ],
+          "retreat": 24,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "advance"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 90,
+        "alive": true
+      },
+      "plain": {
+        "hp": 90,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "windup",
+        "shot",
+        "slash",
+        "hit",
+        "dodge"
+      ],
+      "loyalSlash": 1,
+      "hitLoyal": 0
+    },
+    "fieldordinary": {
+      "firstCommand": "advance",
+      "first": {
+        "hp": 90,
+        "alive": true,
+        "task": "withdraw",
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": true,
+          "stamina": 67.76,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": true,
+          "contact": true,
+          "lineBraced": false,
+          "directive": "advance",
+          "moraleShock": null,
+          "panic": null,
+          "resolve": null,
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "advance",
+              "threshold": 0.19999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 300,
+              "command": "advance",
+              "threshold": 0.19999999999999996,
+              "retreat": false,
+              "stand": false
+            },
+            {
+              "hp": 300,
+              "command": "advance",
+              "threshold": 0.19999999999999996,
+              "retreat": false,
+              "stand": false
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 0,
+          "commands": [
+            "advance"
+          ]
+        },
+        "3": {
+          "samples": [
+            {
+              "hp": 90,
+              "command": "advance",
+              "threshold": 0.31,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "retreat": true
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "retreat": true
+            }
+          ],
+          "retreat": 24,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "advance"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 90,
+              "command": "advance",
+              "threshold": 0.31,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "retreat": true
+            },
+            {
+              "hp": 90,
+              "command": "advance",
+              "retreat": true
+            }
+          ],
+          "retreat": 24,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "advance"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 90,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "plain": {
+        "hp": 90,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "windup",
+        "shot",
+        "slash",
+        "hit",
+        "dodge"
+      ],
+      "loyalSlash": 0,
+      "hitLoyal": 0
+    },
+    "old-withdraw": {
+      "firstCommand": "lastStand",
+      "first": {
+        "hp": 20,
+        "alive": true,
+        "task": "withdraw",
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": false,
+          "stamina": null,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": true,
+          "contact": null,
+          "lineBraced": null,
+          "directive": null,
+          "moraleShock": null,
+          "panic": null,
+          "resolve": null,
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        },
+        "plainTask": "withdraw"
+      },
+      "trace": {
+        "2": {
+          "samples": [
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            },
+            {
+              "hp": 300,
+              "command": "lastStand",
+              "threshold": 0,
+              "retreat": false,
+              "stand": true
+            }
+          ],
+          "retreat": 0,
+          "will": 24,
+          "stand": 24,
+          "commands": [
+            "lastStand"
+          ]
+        },
+        "4": {
+          "samples": [
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "threshold": 0.26,
+              "retreat": true,
+              "stand": false
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "retreat": true
+            },
+            {
+              "hp": 20,
+              "command": "lastStand",
+              "retreat": true
+            }
+          ],
+          "retreat": 20,
+          "will": 1,
+          "stand": 0,
+          "commands": [
+            "lastStand"
+          ]
+        }
+      },
+      "loyal": {
+        "hp": 20,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "plain": {
+        "hp": 20,
+        "alive": true,
+        "task": "withdraw"
+      },
+      "events": [
+        "windup",
+        "shot",
+        "backstep",
+        "dodge",
+        "arrowEnd",
+        "slash",
+        "hit"
+      ],
+      "loyalSlash": 0,
+      "hitLoyal": 0
+    },
+    "peace": {
+      "firstCommand": null,
+      "first": {
+        "hp": 20,
+        "alive": true,
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": false,
+          "stamina": null,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": null,
+          "lineBraced": null,
+          "directive": null,
+          "moraleShock": null,
+          "panic": null,
+          "resolve": null,
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        }
+      },
+      "trace": {},
+      "loyal": {
+        "hp": 20,
+        "alive": true
+      },
+      "plain": {
+        "hp": 20,
+        "alive": true
+      },
+      "events": [],
+      "loyalSlash": 0,
+      "hitLoyal": 0
+    }
+  },
+  "panicCap": true,
+  "panic": {
+    "witness": {
+      "mode": "witness",
+      "victimDead": true,
+      "ended": 4,
+      "moves": {
+        "p": 8186,
+        "target": 8176,
+        "cursor": 0,
+        "len": 10,
+        "hp": 300,
+        "reason": "regimentPanic",
+        "readout": {
+          "weapon": "sword",
+          "range": 1.4,
+          "maxStamina": 67.76,
+          "dodge": 0.318,
+          "active": false,
+          "stamina": null,
+          "stun": 0,
+          "motion": 0,
+          "actionCooldown": 0,
+          "retreat": false,
+          "contact": null,
+          "lineBraced": null,
+          "directive": null,
+          "moraleShock": null,
+          "panic": "fleeing",
+          "resolve": null,
+          "post": null,
+          "abilities": {},
+          "spirit": null,
+          "banner": null,
+          "bannerSupport": null
+        }
+      },
+      "logs": [
+        {
+          "unit": 5,
+          "type": "临阵脱逃",
+          "war": "old:1:2:1",
+          "message": "韩知远目睹邵野阵亡后临阵脱逃。"
+        },
+        {
+          "unit": 4,
+          "type": "临阵脱逃",
+          "war": "old:1:2:1",
+          "message": "赵承露目睹邵野阵亡后临阵脱逃。"
+        }
+      ],
+      "persisted": {
+        "flag": true,
+        "contest": false,
+        "savedActor": false,
+        "beforeP": 8186,
+        "p": 8181,
+        "cursor": 5,
+        "stillPanic": true,
+        "contestAfter": false,
+        "actorAfter": false,
+        "logs": 1
+      },
+      "events": [
+        "dash",
+        "windup",
+        "shot",
+        "slash",
+        "hit",
+        "backstep",
+        "dodge",
+        "arrowEnd",
+        "death"
+      ],
+      "before": [
+        7703,
+        8665
+      ]
+    },
+    "loyalWitness": {
+      "mode": "loyalWitness",
+      "victimDead": true,
+      "ended": null,
+      "moves": null,
+      "logs": [],
+      "persisted": null,
+      "events": [
+        "dash",
+        "windup",
+        "shot",
+        "slash",
+        "hit",
+        "backstep",
+        "dodge",
+        "arrowEnd",
+        "death"
+      ],
+      "before": [
+        7703,
+        8665
+      ]
+    },
+    "calm": {
+      "mode": "calm",
+      "victimDead": true,
+      "ended": null,
+      "moves": null,
+      "logs": [],
+      "persisted": null,
+      "events": [
+        "dash",
+        "windup",
+        "shot",
+        "slash",
+        "hit",
+        "backstep",
+        "dodge",
+        "arrowEnd",
+        "death"
+      ],
+      "before": [
+        7703,
+        8665
+      ]
+    },
+    "noDeath": {
+      "mode": "noDeath",
+      "victimDead": false,
+      "ended": null,
+      "moves": null,
+      "logs": [],
+      "persisted": null,
+      "events": [
+        "dash",
+        "windup",
+        "shot",
+        "slash",
+        "hit",
+        "backstep",
+        "dodge",
+        "arrowEnd"
+      ],
+      "before": [
+        7703,
+        8665
+      ]
+    },
+    "water": {
+      "mode": "water",
+      "victimDead": false,
+      "ended": null,
+      "moves": null,
+      "logs": [],
+      "persisted": null,
+      "events": [
+        "dash",
+        "windup",
+        "shot",
+        "hit",
+        "arrowEnd",
+        "dodge",
+        "backstep",
+        "slash"
+      ],
+      "before": [
+        7703,
+        8665
+      ]
+    }
+  },
+  "reports": [
+    {
+      "mode": "witness",
+      "id": 2,
+      "hp": 300,
+      "cause": 3,
+      "captain": false,
+      "pressure": 20,
+      "tested": true,
+      "outcome": false
+    },
+    {
+      "mode": "witness",
+      "id": 4,
+      "hp": 300,
+      "cause": 3,
+      "captain": false,
+      "pressure": 20,
+      "tested": true,
+      "outcome": true
+    },
+    {
+      "mode": "witness",
+      "id": 5,
+      "hp": 300,
+      "cause": 3,
+      "captain": false,
+      "pressure": 20,
+      "tested": true,
+      "outcome": true
+    },
+    {
+      "mode": "loyalWitness",
+      "id": 2,
+      "hp": 300,
+      "cause": 3,
+      "captain": false,
+      "pressure": 20,
+      "tested": true,
+      "outcome": false
+    },
+    {
+      "mode": "loyalWitness",
+      "id": 4,
+      "hp": 300,
+      "cause": 3,
+      "captain": false,
+      "pressure": 20,
+      "tested": true,
+      "outcome": false
+    },
+    {
+      "mode": "loyalWitness",
+      "id": 5,
+      "hp": 300,
+      "cause": 3,
+      "captain": false,
+      "pressure": 20,
+      "tested": true,
+      "outcome": false
+    },
+    {
+      "mode": "calm",
+      "id": 2,
+      "hp": 300,
+      "cause": 3,
+      "captain": false,
+      "pressure": 20,
+      "tested": true,
+      "outcome": false
+    },
+    {
+      "mode": "calm",
+      "id": 4,
+      "hp": 300,
+      "cause": 3,
+      "captain": false,
+      "pressure": 20,
+      "tested": true,
+      "outcome": false
+    },
+    {
+      "mode": "calm",
+      "id": 5,
+      "hp": 300,
+      "cause": 3,
+      "captain": false,
+      "pressure": 20,
+      "tested": true,
+      "outcome": false
+    }
+  ],
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "commandText": " 军令 · 死战不退奉令坚守：仍可能负伤或战死，不因低生命自动撤退。",
+  "panicText": "军心动摇：已实际脱离交战，暂不计入军阵和占领。",
+  "panicState": "临阵脱逃",
+  "browserErrors": []
+}
