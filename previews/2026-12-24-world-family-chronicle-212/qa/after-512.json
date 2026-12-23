@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "enabled": true,
+  "natural": "78600:3330212700",
+  "ticks": 20,
+  "parents": [
+    10,
+    9
+  ],
+  "child": 13,
+  "childName": "程映雪",
+  "birth": {
+    "tick": 32,
+    "type": "出生",
+    "message": "程映雪出生在贝尔岭，父母是柳青岚和卫舟。",
+    "at": 6174,
+    "unit": 13,
+    "kingdom": false,
+    "favorite": false,
+    "sequence": 36
+  },
+  "initialPair": {
+    "mother": 1,
+    "father": 3,
+    "bonded": 1
+  },
+  "raw": "80998:2484947427",
+  "sibs": "82528:3880693479",
+  "dead": "82539:423381336",
+  "checks": {
+    "pair": true,
+    "birth": true,
+    "siblings": true,
+    "dead": true,
+    "restore": true
+  },
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
