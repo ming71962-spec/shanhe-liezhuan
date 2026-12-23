@@ -1,0 +1,136 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "raw": "71446:1085773993",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "types": [
+    {
+      "type": "bonfire",
+      "p": 7570,
+      "tier": 1,
+      "design": null
+    },
+    {
+      "type": "house",
+      "p": 6922,
+      "tier": 2,
+      "design": null
+    },
+    {
+      "type": "workshop",
+      "p": 6928,
+      "tier": 1,
+      "design": null
+    },
+    {
+      "type": "forge",
+      "p": 6934,
+      "tier": 1,
+      "design": null
+    },
+    {
+      "type": "granary",
+      "p": 6940,
+      "tier": 1,
+      "design": null
+    },
+    {
+      "type": "well",
+      "p": 8362,
+      "tier": 1,
+      "design": null
+    },
+    {
+      "type": "mine",
+      "p": 8368,
+      "tier": 1,
+      "design": null
+    },
+    {
+      "type": "quarry",
+      "p": 8374,
+      "tier": 1,
+      "design": null
+    },
+    {
+      "type": "granary",
+      "p": 8380,
+      "tier": 1,
+      "design": "relief-granary"
+    }
+  ],
+  "data": [
+    {
+      "p": 7570,
+      "type": "bonfire",
+      "picked": 7570
+    },
+    {
+      "p": 6922,
+      "type": "house",
+      "picked": 6922
+    },
+    {
+      "p": 6928,
+      "type": "workshop",
+      "picked": 6928
+    },
+    {
+      "p": 6934,
+      "type": "forge",
+      "picked": 6934
+    },
+    {
+      "p": 6940,
+      "type": "granary",
+      "picked": 6940
+    },
+    {
+      "p": 8362,
+      "type": "well",
+      "picked": 8362
+    },
+    {
+      "p": 8368,
+      "type": "mine",
+      "picked": 8368
+    },
+    {
+      "p": 8374,
+      "type": "quarry",
+      "picked": 8374
+    },
+    {
+      "p": 8380,
+      "type": "granary",
+      "picked": 8380
+    }
+  ],
+  "work": [
+    {
+      "type": "craft",
+      "p": 6928,
+      "id": 2,
+      "progress": 1,
+      "inside": 6928
+    },
+    {
+      "type": "forge",
+      "p": 6934,
+      "id": 3,
+      "progress": 1,
+      "inside": null
+    }
+  ],
+  "ore": {
+    "p": 8208,
+    "stock": 32,
+    "hits": 35,
+    "visibleFree": 35
+  },
+  "version": 13,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
