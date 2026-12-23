@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "p": 6627,
+  "enabled": false,
+  "cases": {
+    "idle": {
+      "hash": "78278:3050653247",
+      "clicked": {
+        "key": "idle",
+        "selected": null
+      },
+      "checks": {}
+    },
+    "active": {
+      "hash": "80283:470252378",
+      "clicked": {
+        "key": "r:1:0",
+        "selected": null
+      },
+      "checks": {}
+    }
+  },
+  "version": 13,
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
