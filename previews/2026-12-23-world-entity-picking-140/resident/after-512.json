@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "after": true,
+  "results": {
+    "spear": {
+      "body": 2,
+      "repeat": 2,
+      "reads": 1,
+      "empty": 181,
+      "extra": 1,
+      "oldN": 256,
+      "opaque": 76,
+      "misses": 0,
+      "raw": "78513:451732156"
+    },
+    "cargo": {
+      "body": 2,
+      "repeat": 2,
+      "reads": 1,
+      "empty": 162,
+      "extra": 0,
+      "oldN": 256,
+      "opaque": 94,
+      "misses": 0,
+      "raw": "78636:462283237"
+    }
+  },
+  "dead": null,
+  "actualCargo": 6.640000000000001,
+  "natural": "78440:186337209",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}

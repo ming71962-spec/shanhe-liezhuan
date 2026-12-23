@@ -1,0 +1,58 @@
+{
+  "ok": true,
+  "after": true,
+  "results": {
+    "animal": {
+      "winner": "animal",
+      "clicked": "animal",
+      "clickedId": 18,
+      "uOrder": 15,
+      "oOrder": 17,
+      "unitId": 2,
+      "otherId": 18,
+      "point": [
+        3.25,
+        1.75
+      ],
+      "acc": 600
+    },
+    "unit": {
+      "winner": "unit",
+      "clicked": "unit",
+      "clickedId": 2,
+      "uOrder": 16,
+      "oOrder": 15,
+      "unitId": 2,
+      "otherId": 18,
+      "point": [
+        3.25,
+        1.75
+      ],
+      "acc": 450
+    },
+    "water": {
+      "winner": "unit",
+      "clicked": "unit",
+      "clickedId": 2,
+      "uOrder": 2,
+      "oOrder": 1,
+      "unitId": 2,
+      "otherId": 8,
+      "point": [
+        2.75,
+        3.75
+      ],
+      "acc": 600
+    }
+  },
+  "land": "68303:1239907425",
+  "water": "56818:3393138657",
+  "farDead": null,
+  "natural": "78440:186337209",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}
