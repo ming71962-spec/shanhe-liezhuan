@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "after": "78600:3330212700",
+  "tileHash": "35841:2292330727",
+  "ford": 18,
+  "local": 9,
+  "nearWet": 12,
+  "nearWalk": 0,
+  "ff": 2289442538,
+  "non": 2512095347,
+  "unrelated": 2403667372,
+  "metrics": {
+    "internal": 15.382936507936508,
+    "seam": 16.318181818181817,
+    "seamN": 88,
+    "palette": 104
+  },
+  "version": 13,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}

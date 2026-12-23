@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "after": "78600:3330212700",
+  "tileHash": "35841:2292330727",
+  "ford": 18,
+  "local": 9,
+  "nearWet": 12,
+  "nearWalk": 0,
+  "ff": 2402513,
+  "non": 436877435,
+  "unrelated": 2403667372,
+  "brush": {
+    "edit": 9332,
+    "incremental": 2954610676,
+    "complete": 2954610676
+  },
+  "metrics": {
+    "internal": 14.487103174603174,
+    "seam": 16.03409090909091,
+    "seamN": 88,
+    "palette": 181
+  },
+  "version": 13,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
