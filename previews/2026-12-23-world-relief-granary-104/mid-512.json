@@ -1,0 +1,143 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "75186:261058186",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "cap": true,
+  "checks": {
+    "unbound": {
+      "type": null,
+      "design": null
+    },
+    "low": {
+      "type": null,
+      "design": null
+    },
+    "noWood": {
+      "type": null,
+      "design": null
+    },
+    "noStone": {
+      "type": null,
+      "design": null
+    },
+    "crisis": {
+      "type": null,
+      "design": null
+    },
+    "noHousing": {
+      "type": null,
+      "design": null
+    },
+    "wounded": {
+      "type": null,
+      "design": null
+    },
+    "isolated": {
+      "type": null,
+      "design": null
+    }
+  },
+  "build": {
+    "ct": 35,
+    "wood": 48,
+    "stone": 16,
+    "site": 8047,
+    "patron": 1
+  },
+  "cancelBuild": {
+    "wood": 60,
+    "stone": 20,
+    "project": null,
+    "reserve": null
+  },
+  "first": {
+    "amount": 9.58,
+    "target": 8047,
+    "publicGain": 6.780000000000001,
+    "stored": 2.8,
+    "storedBefore": 0,
+    "walk": 12,
+    "at": 8043,
+    "initial": 120
+  },
+  "later": {
+    "amount": 9.58,
+    "target": 8047,
+    "publicGain": 6.780000000000001,
+    "stored": 5.6,
+    "storedBefore": 2.8,
+    "walk": 12,
+    "at": 8043,
+    "initial": 126.78
+  },
+  "third": {
+    "amount": 9.58,
+    "target": 8047,
+    "publicGain": 6.780000000000001,
+    "stored": 8.399999999999999,
+    "storedBefore": 5.6,
+    "walk": 12,
+    "at": 8043,
+    "initial": 133.56
+  },
+  "fed": {
+    "pre": 8.399999999999999,
+    "post": 0,
+    "food": 0,
+    "used": 8.399999999999999,
+    "hungry": 1
+  },
+  "blocked": {
+    "pre": 8.399999999999999,
+    "post": 8.399999999999999,
+    "food": 0,
+    "used": 0,
+    "hungry": 9
+  },
+  "lost": {
+    "pre": 0,
+    "post": 0,
+    "food": 0,
+    "used": 0,
+    "hungry": 9
+  },
+  "barrier": {
+    "amount": 9.58,
+    "target": 7231,
+    "publicGain": 9.580000000000013,
+    "stored": 2.8,
+    "storedBefore": 2.8,
+    "walk": 1,
+    "at": 7710,
+    "initial": 126.78
+  },
+  "full": {
+    "amount": 9.58,
+    "target": 8047,
+    "publicGain": 9.080000000000013,
+    "stored": 32,
+    "storedBefore": 31.5,
+    "walk": 12,
+    "at": 8043,
+    "initial": 126.78
+  },
+  "fullNext": {
+    "amount": 9.58,
+    "target": 7231,
+    "publicGain": 9.579999999999984,
+    "stored": 32,
+    "storedBefore": 32,
+    "walk": 1,
+    "at": 7710,
+    "initial": 135.86
+  },
+  "normalFeed": 8.399999999999999,
+  "patronGone": 8.399999999999999,
+  "roundtrip": true,
+  "finite": true,
+  "ui": "粮仓看所属城镇 · 卡林原等级1 级状态已建成关联农田0 块本城公共仓以下是全城库存，不是独立建筑存量。粮食140.3木材48石料16铁矿10",
+  "browserErrors": []
+}

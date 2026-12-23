@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "75186:261058186",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "cap": false,
+  "checks": {
+    "unbound": {
+      "type": null,
+      "design": null
+    },
+    "low": {
+      "type": null,
+      "design": null
+    },
+    "noWood": {
+      "type": null,
+      "design": null
+    },
+    "noStone": {
+      "type": null,
+      "design": null
+    },
+    "crisis": {
+      "type": null,
+      "design": null
+    },
+    "noHousing": {
+      "type": null,
+      "design": null
+    },
+    "wounded": {
+      "type": null,
+      "design": null
+    },
+    "isolated": {
+      "type": null,
+      "design": null
+    }
+  },
+  "build": null,
+  "cancelBuild": null,
+  "first": {
+    "amount": 9.58,
+    "target": 7231,
+    "publicGain": 9.579999999999984,
+    "stored": 0,
+    "storedBefore": 0,
+    "walk": 1,
+    "at": 7710,
+    "initial": 120
+  },
+  "later": {
+    "amount": 9.58,
+    "target": 7231,
+    "publicGain": 9.580000000000013,
+    "stored": 0,
+    "storedBefore": 0,
+    "walk": 1,
+    "at": 7710,
+    "initial": 129.57999999999998
+  },
+  "third": {
+    "amount": 9.58,
+    "target": 7231,
+    "publicGain": 9.580000000000013,
+    "stored": 0,
+    "storedBefore": 0,
+    "walk": 1,
+    "at": 7710,
+    "initial": 139.16
+  },
+  "fed": null,
+  "blocked": null,
+  "lost": null,
+  "barrier": null,
+  "full": null,
+  "fullNext": null,
+  "normalFeed": null,
+  "patronGone": null,
+  "roundtrip": true,
+  "finite": true,
+  "ui": "粮仓看所属城镇 · 卡林原等级1 级状态已建成关联农田0 块本城公共仓以下是全城库存，不是独立建筑存量。粮食148.7木材60石料20铁矿10",
+  "browserErrors": []
+}
