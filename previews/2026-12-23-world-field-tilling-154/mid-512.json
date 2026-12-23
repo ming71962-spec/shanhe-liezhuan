@@ -1,0 +1,374 @@
+{
+  "ok": true,
+  "natural": "78440:2554573833",
+  "unit": 2,
+  "field": 8534,
+  "wood": 31,
+  "planned": {
+    "hits": 12,
+    "personHits": 0,
+    "covered": 0,
+    "body": null,
+    "empty": {
+      "x": 240.5625,
+      "y": 409.5625
+    }
+  },
+  "plannedRaw": "76839:2545447262",
+  "enroute": {
+    "tools": [
+      {
+        "tool": "hammer",
+        "working": false
+      }
+    ],
+    "residents": [
+      {
+        "id": 2,
+        "tool": "hammer",
+        "workPhase": -1
+      }
+    ],
+    "particles": []
+  },
+  "progress": 1,
+  "workingStatus": {
+    "progress": 0.2,
+    "delivered": true,
+    "transport": false,
+    "shortages": [],
+    "crew": [
+      {
+        "id": 2,
+        "card": {
+          "id": 2,
+          "name": "周叶初",
+          "tier": 1,
+          "sex": "女",
+          "base": [
+            7,
+            3,
+            3,
+            5,
+            8,
+            3
+          ],
+          "caps": [
+            13,
+            10,
+            10,
+            10,
+            13,
+            10
+          ],
+          "skills": [],
+          "temper": [
+            "好奇",
+            "宽厚"
+          ],
+          "portrait": 430,
+          "key": "prototype-47",
+          "no": "SH-0047",
+          "wish": "在山河间寻一处安身之地。"
+        },
+        "p": 8534,
+        "previous": 8050,
+        "priorTile": 4337,
+        "moveBudget": 0,
+        "moveVia": null,
+        "facing": 1,
+        "camp": 1,
+        "home": 4335,
+        "insideBuilding": null,
+        "joinDay": 0,
+        "startAge": 18,
+        "level": 1,
+        "xp": 0,
+        "gear": {
+          "weapon": null,
+          "armor": null
+        },
+        "clan": null,
+        "parents": null,
+        "generation": 0,
+        "favorite": false,
+        "kills": 0,
+        "titles": [],
+        "spouse": 5,
+        "task": {
+          "type": "build",
+          "target": 8534,
+          "path": [
+            8051,
+            8212,
+            8373,
+            8534
+          ],
+          "cursor": 4,
+          "progress": 0
+        },
+        "cargo": 0,
+        "cargoKind": 0,
+        "hp": 94,
+        "maxHp": 94,
+        "renown": 1,
+        "ageLimit": 83,
+        "attrs": [
+          7,
+          3,
+          3,
+          5,
+          8,
+          3
+        ],
+        "skilledWork": 0,
+        "alive": true,
+        "hungry": 0,
+        "mood": 45,
+        "thought": "成亲了",
+        "bestFriend": null,
+        "job": "farmer",
+        "brainCooldowns": {
+          "homeRest": 17
+        },
+        "outsideTicks": 0,
+        "joinedDay": 0,
+        "trip": null,
+        "jobUntil": 18,
+        "thoughtUntil": 16,
+        "lifeEmote": null,
+        "withoutShelter": false,
+        "guard": null,
+        "embarked": null,
+        "expeditionBoat": null,
+        "quarrel": null,
+        "marching": false,
+        "attackTarget": null,
+        "inCombat": false
+      }
+    ],
+    "present": [
+      {
+        "id": 2,
+        "card": {
+          "id": 2,
+          "name": "周叶初",
+          "tier": 1,
+          "sex": "女",
+          "base": [
+            7,
+            3,
+            3,
+            5,
+            8,
+            3
+          ],
+          "caps": [
+            13,
+            10,
+            10,
+            10,
+            13,
+            10
+          ],
+          "skills": [],
+          "temper": [
+            "好奇",
+            "宽厚"
+          ],
+          "portrait": 430,
+          "key": "prototype-47",
+          "no": "SH-0047",
+          "wish": "在山河间寻一处安身之地。"
+        },
+        "p": 8534,
+        "previous": 8050,
+        "priorTile": 4337,
+        "moveBudget": 0,
+        "moveVia": null,
+        "facing": 1,
+        "camp": 1,
+        "home": 4335,
+        "insideBuilding": null,
+        "joinDay": 0,
+        "startAge": 18,
+        "level": 1,
+        "xp": 0,
+        "gear": {
+          "weapon": null,
+          "armor": null
+        },
+        "clan": null,
+        "parents": null,
+        "generation": 0,
+        "favorite": false,
+        "kills": 0,
+        "titles": [],
+        "spouse": 5,
+        "task": {
+          "type": "build",
+          "target": 8534,
+          "path": [
+            8051,
+            8212,
+            8373,
+            8534
+          ],
+          "cursor": 4,
+          "progress": 0
+        },
+        "cargo": 0,
+        "cargoKind": 0,
+        "hp": 94,
+        "maxHp": 94,
+        "renown": 1,
+        "ageLimit": 83,
+        "attrs": [
+          7,
+          3,
+          3,
+          5,
+          8,
+          3
+        ],
+        "skilledWork": 0,
+        "alive": true,
+        "hungry": 0,
+        "mood": 45,
+        "thought": "成亲了",
+        "bestFriend": null,
+        "job": "farmer",
+        "brainCooldowns": {
+          "homeRest": 17
+        },
+        "outsideTicks": 0,
+        "joinedDay": 0,
+        "trip": null,
+        "jobUntil": 18,
+        "thoughtUntil": 16,
+        "lifeEmote": null,
+        "withoutShelter": false,
+        "guard": null,
+        "embarked": null,
+        "expeditionBoat": null,
+        "quarrel": null,
+        "marching": false,
+        "attackTarget": null,
+        "inCombat": false
+      }
+    ],
+    "state": "施工中"
+  },
+  "workingRaw": "76900:2441664817",
+  "working": {
+    "hits": 50,
+    "personHits": 76,
+    "covered": 0,
+    "body": {
+      "x": 257.1875,
+      "y": 411.9375
+    },
+    "empty": {
+      "x": 238.1875,
+      "y": 407.1875
+    }
+  },
+  "frames": [
+    {
+      "tools": [
+        {
+          "tool": "hammer",
+          "working": true
+        }
+      ],
+      "residents": [
+        {
+          "id": 2,
+          "tool": "hammer",
+          "workPhase": 0.7347368421052631
+        }
+      ],
+      "particles": [
+        {
+          "tool": "hammer",
+          "phase": 0.7347368421052631
+        },
+        {
+          "tool": "hammer",
+          "phase": 0.7347368421052631
+        }
+      ]
+    },
+    {
+      "tools": [
+        {
+          "tool": "hammer",
+          "working": true
+        }
+      ],
+      "residents": [
+        {
+          "id": 2,
+          "tool": "hammer",
+          "workPhase": 0.9810526315789474
+        }
+      ],
+      "particles": []
+    },
+    {
+      "tools": [
+        {
+          "tool": "hammer",
+          "working": true
+        }
+      ],
+      "residents": [
+        {
+          "id": 2,
+          "tool": "hammer",
+          "workPhase": 0.22736842105263122
+        }
+      ],
+      "particles": []
+    },
+    {
+      "tools": [
+        {
+          "tool": "hammer",
+          "working": true
+        }
+      ],
+      "residents": [
+        {
+          "id": 2,
+          "tool": "hammer",
+          "workPhase": 0.47368421052631593
+        }
+      ],
+      "particles": [
+        {
+          "tool": "hammer",
+          "phase": 0.47368421052631593
+        },
+        {
+          "tool": "hammer",
+          "phase": 0.47368421052631593
+        }
+      ]
+    }
+  ],
+  "cardCount": 2176,
+  "catalogue": "994264:2088810448",
+  "clicked": {
+    "kind": "unit",
+    "id": 2
+  },
+  "finished": {
+    "ticks": 4,
+    "crop": 2,
+    "wood": 31,
+    "raw": "77030:2366290311",
+    "harvestTool": "sickle"
+  },
+  "browserErrors": []
+}
