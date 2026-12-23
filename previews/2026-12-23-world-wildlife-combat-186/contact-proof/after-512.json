@@ -1,0 +1,284 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "current": "69549:2146748577",
+  "stale": "69549:185041693",
+  "start": 869,
+  "actual": {
+    "event": {
+      "type": "bite",
+      "from": 870,
+      "to": 871,
+      "at": 13,
+      "source": 50,
+      "target": 1
+    },
+    "wolf": 870,
+    "prey": 871,
+    "hpBefore": 32,
+    "hpAfter": 23,
+    "fromDist": 1,
+    "contactDist": 1
+  },
+  "traces": [
+    {
+      "tick": 13,
+      "wolf": 870,
+      "prey": 871,
+      "hp": 23,
+      "previousWolf": 869
+    }
+  ],
+  "runs": {
+    "running": {
+      "draw": [
+        {
+          "type": "bite",
+          "from": 870,
+          "to": 871,
+          "age": 0.45,
+          "at": 13,
+          "source": 50,
+          "target": 1,
+          "x": 561.6144218829331,
+          "y": 43,
+          "tx": 568.1748,
+          "ty": 43
+        }
+      ],
+      "map": {
+        "sources": [
+          "a50"
+        ],
+        "targets": [
+          "a1"
+        ]
+      },
+      "pose": [
+        {
+          "id": 50,
+          "x": 70.20180273536664,
+          "y": 5.5,
+          "moving": true,
+          "flash": false,
+          "down": false
+        },
+        {
+          "id": 1,
+          "x": 71.02185,
+          "y": 5.5,
+          "moving": true,
+          "flash": true,
+          "down": false
+        }
+      ]
+    },
+    "paused": {
+      "draw": [
+        {
+          "type": "bite",
+          "from": 870,
+          "to": 871,
+          "age": 0.6,
+          "at": 13,
+          "source": 50,
+          "target": 1,
+          "x": 566.1303665965012,
+          "y": 43,
+          "tx": 572.2688,
+          "ty": 43
+        }
+      ],
+      "map": {
+        "sources": [
+          "a50"
+        ],
+        "targets": [
+          "a1"
+        ]
+      },
+      "pose": [
+        {
+          "id": 50,
+          "x": 70.76629582456265,
+          "y": 5.5,
+          "moving": false,
+          "flash": false,
+          "down": false
+        },
+        {
+          "id": 1,
+          "x": 71.5336,
+          "y": 5.5,
+          "moving": false,
+          "flash": false,
+          "down": false
+        }
+      ]
+    },
+    "staleRunning": {
+      "draw": [],
+      "map": {
+        "sources": [],
+        "targets": []
+      },
+      "pose": [
+        {
+          "id": 50,
+          "x": 70.92525,
+          "y": 5.5,
+          "moving": true,
+          "flash": false,
+          "down": false
+        },
+        {
+          "id": 1,
+          "x": 71.92525,
+          "y": 5.5,
+          "moving": true,
+          "flash": false,
+          "down": false
+        }
+      ]
+    },
+    "stalePaused": {
+      "draw": [],
+      "map": {
+        "sources": [],
+        "targets": []
+      },
+      "pose": [
+        {
+          "id": 50,
+          "x": 71.5,
+          "y": 5.5,
+          "moving": false,
+          "flash": false,
+          "down": false
+        },
+        {
+          "id": 1,
+          "x": 72.5,
+          "y": 5.5,
+          "moving": false,
+          "flash": false,
+          "down": false
+        }
+      ]
+    }
+  },
+  "extra": {
+    "arrow": {
+      "actual": {
+        "type": "arrow",
+        "from": 7883,
+        "to": 7887,
+        "at": 13,
+        "source": 13,
+        "target": 1
+      },
+      "hpBefore": 32,
+      "hpAfter": 16,
+      "raw": "70209:2268954977",
+      "flight": {
+        "draw": [
+          {
+            "type": "arrow",
+            "from": 7883,
+            "to": 7887,
+            "age": 0.25,
+            "at": 13,
+            "source": 13,
+            "target": 1,
+            "x": 348,
+            "y": 395.04,
+            "tx": 381.25,
+            "ty": 395
+          }
+        ],
+        "pose": [
+          {
+            "id": 1,
+            "x": 47.65625,
+            "y": 49.5,
+            "moving": true,
+            "flash": false,
+            "down": false
+          }
+        ]
+      },
+      "impact": {
+        "draw": [
+          {
+            "type": "arrow",
+            "from": 7883,
+            "to": 7887,
+            "age": 0.65,
+            "at": 13,
+            "source": 13,
+            "target": 1,
+            "x": 348,
+            "y": 395.04,
+            "tx": 386.7204,
+            "ty": 395
+          }
+        ],
+        "pose": [
+          {
+            "id": 1,
+            "x": 48.34005,
+            "y": 49.5,
+            "moving": true,
+            "flash": true,
+            "down": false
+          }
+        ]
+      }
+    },
+    "biteHuman": {
+      "actual": {
+        "type": "biteHuman",
+        "from": 869,
+        "to": 870,
+        "at": 13,
+        "source": 50,
+        "target": 2
+      },
+      "hpBefore": 94,
+      "hpAfter": 85,
+      "raw": "69562:830940136",
+      "impact": {
+        "draw": [
+          {
+            "type": "biteHuman",
+            "from": 869,
+            "to": 870,
+            "age": 0.45,
+            "at": 13,
+            "source": 50,
+            "target": 2,
+            "x": 558.2124218829331,
+            "y": 43,
+            "tx": 564.736141642415,
+            "ty": 43.497976877287705
+          }
+        ],
+        "pose": [
+          {
+            "id": 50,
+            "x": 69.77655273536664,
+            "y": 5.5,
+            "moving": true,
+            "flash": false,
+            "down": false
+          }
+        ]
+      }
+    }
+  },
+  "retained": 1,
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "browserErrors": []
+}

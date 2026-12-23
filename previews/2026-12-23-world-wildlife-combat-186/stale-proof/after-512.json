@@ -1,0 +1,167 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "current": "69549:2146748577",
+  "stale": "69549:185041693",
+  "start": 869,
+  "actual": {
+    "event": {
+      "type": "bite",
+      "from": 869,
+      "to": 871,
+      "at": 13,
+      "source": 50,
+      "target": 1
+    },
+    "wolf": 870,
+    "prey": 871,
+    "hpBefore": 32,
+    "hpAfter": 23,
+    "fromDist": 2,
+    "contactDist": 1
+  },
+  "traces": [
+    {
+      "tick": 13,
+      "wolf": 870,
+      "prey": 871,
+      "hp": 23,
+      "previousWolf": 869
+    }
+  ],
+  "runs": {
+    "running": {
+      "draw": [
+        {
+          "type": "bite",
+          "from": 869,
+          "to": 871,
+          "age": 0.45,
+          "at": 13,
+          "source": 50,
+          "target": 1
+        }
+      ],
+      "map": {
+        "sources": [
+          "a50"
+        ],
+        "targets": [
+          "a1"
+        ]
+      },
+      "pose": [
+        {
+          "id": 50,
+          "x": 70.20180273536664,
+          "y": 5.5,
+          "moving": true,
+          "flash": false,
+          "down": false
+        },
+        {
+          "id": 1,
+          "x": 71.02185,
+          "y": 5.5,
+          "moving": true,
+          "flash": true,
+          "down": false
+        }
+      ]
+    },
+    "paused": {
+      "draw": [
+        {
+          "type": "bite",
+          "from": 869,
+          "to": 871,
+          "age": 0.6,
+          "at": 13,
+          "source": 50,
+          "target": 1
+        }
+      ],
+      "map": {
+        "sources": [
+          "a50"
+        ],
+        "targets": [
+          "a1"
+        ]
+      },
+      "pose": [
+        {
+          "id": 50,
+          "x": 70.76629582456265,
+          "y": 5.5,
+          "moving": false,
+          "flash": false,
+          "down": false
+        },
+        {
+          "id": 1,
+          "x": 71.5336,
+          "y": 5.5,
+          "moving": false,
+          "flash": false,
+          "down": false
+        }
+      ]
+    },
+    "staleRunning": {
+      "draw": [],
+      "map": {
+        "sources": [],
+        "targets": []
+      },
+      "pose": [
+        {
+          "id": 50,
+          "x": 70.92525,
+          "y": 5.5,
+          "moving": true,
+          "flash": false,
+          "down": false
+        },
+        {
+          "id": 1,
+          "x": 71.92525,
+          "y": 5.5,
+          "moving": true,
+          "flash": false,
+          "down": false
+        }
+      ]
+    },
+    "stalePaused": {
+      "draw": [],
+      "map": {
+        "sources": [],
+        "targets": []
+      },
+      "pose": [
+        {
+          "id": 50,
+          "x": 71.5,
+          "y": 5.5,
+          "moving": false,
+          "flash": false,
+          "down": false
+        },
+        {
+          "id": 1,
+          "x": 72.5,
+          "y": 5.5,
+          "moving": false,
+          "flash": false,
+          "down": false
+        }
+      ]
+    }
+  },
+  "retained": 1,
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "browserErrors": []
+}
