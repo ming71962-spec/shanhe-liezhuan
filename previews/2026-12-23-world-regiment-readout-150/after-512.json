@@ -1,0 +1,337 @@
+{
+  "ok": true,
+  "initial": "74853:3615910714",
+  "final": "85524:3026205838",
+  "has": true,
+  "field": [
+    {
+      "registered": 10,
+      "active": 10,
+      "contacts": 10,
+      "localContacts": 7,
+      "braced": 3,
+      "ranged": 3,
+      "closing": 3,
+      "withdraw": 0,
+      "panic": 0,
+      "regroup": 0,
+      "embarked": 0,
+      "sheltered": 0,
+      "command": "advance",
+      "bracedIds": [
+        5,
+        6,
+        14
+      ],
+      "rangedIds": [
+        15,
+        16,
+        17
+      ],
+      "contactIds": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "withdrawIds": [],
+      "runtime": true,
+      "commandLabel": "稳步推进"
+    },
+    {
+      "registered": 10,
+      "active": 10,
+      "contacts": 10,
+      "localContacts": 7,
+      "braced": 3,
+      "ranged": 3,
+      "closing": 1,
+      "withdraw": 0,
+      "panic": 0,
+      "regroup": 0,
+      "embarked": 0,
+      "sheltered": 0,
+      "command": "advance",
+      "bracedIds": [
+        8,
+        9,
+        19
+      ],
+      "rangedIds": [
+        20,
+        21,
+        22
+      ],
+      "contactIds": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        18,
+        19,
+        20,
+        21,
+        22
+      ],
+      "withdrawIds": [],
+      "runtime": true,
+      "commandLabel": "稳步推进"
+    }
+  ],
+  "low": [
+    {
+      "text": "战",
+      "engaged": true,
+      "x": 275,
+      "y": 364,
+      "w": 23,
+      "h": 13
+    },
+    {
+      "text": "战",
+      "engaged": true,
+      "x": 214,
+      "y": 377,
+      "w": 23,
+      "h": 13
+    }
+  ],
+  "near": [
+    {
+      "text": "战7",
+      "engaged": true,
+      "x": 287,
+      "y": 344,
+      "w": 37,
+      "h": 17
+    },
+    {
+      "text": "战7",
+      "engaged": true,
+      "x": 215,
+      "y": 340,
+      "w": 37,
+      "h": 17
+    }
+  ],
+  "hp": [
+    [
+      189,
+      240,
+      241,
+      284,
+      273,
+      283,
+      271,
+      300,
+      300,
+      300
+    ],
+    [
+      219,
+      300,
+      252,
+      249,
+      140,
+      273,
+      266,
+      300,
+      300,
+      300
+    ]
+  ],
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "map": [
+    {
+      "text": "战7",
+      "engaged": true,
+      "x": 287,
+      "y": 344,
+      "w": 37,
+      "h": 17
+    },
+    {
+      "text": "战7",
+      "engaged": true,
+      "x": 215,
+      "y": 340,
+      "w": 37,
+      "h": 17
+    }
+  ],
+  "panelRebuilds": 0,
+  "panel": "军团实际战况当前军令 · 稳步推进编入军团10 人实际接敌10 人稳阵交锋3 人弓兵有射界3 人正在接近3 人近旗下接敌7 人接敌为已选定真实敌方目标；稳阵、射界、接近是其中的状态。旗旁战斗数字只统计主将5格内的接敌士兵。看前线 · 韩知远 看弓兵 · 乔承露",
+  "buttonSize": {
+    "x": 215.078125,
+    "y": 482.953125,
+    "width": 265.84375,
+    "height": 48
+  },
+  "jumped": {
+    "kind": "unit",
+    "id": 5
+  },
+  "wideMap": [
+    {
+      "text": "战7",
+      "engaged": true,
+      "x": 581,
+      "y": 344,
+      "w": 37,
+      "h": 17
+    },
+    {
+      "text": "战7",
+      "engaged": true,
+      "x": 509,
+      "y": 340,
+      "w": 37,
+      "h": 17
+    }
+  ],
+  "negative": {
+    "actualRetreat": true,
+    "alive": true,
+    "hp": 1,
+    "afterWound": [
+      {
+        "registered": 10,
+        "active": 9,
+        "contacts": 9,
+        "localContacts": 6,
+        "braced": 4,
+        "ranged": 3,
+        "closing": 1,
+        "withdraw": 1,
+        "panic": 0,
+        "regroup": 0,
+        "embarked": 0,
+        "sheltered": 0,
+        "command": "advance",
+        "bracedIds": [
+          2,
+          4,
+          5,
+          14
+        ],
+        "rangedIds": [
+          15,
+          16,
+          17
+        ],
+        "contactIds": [
+          2,
+          4,
+          5,
+          6,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "withdrawIds": [
+          3
+        ],
+        "runtime": true,
+        "commandLabel": "稳步推进"
+      },
+      {
+        "registered": 10,
+        "active": 10,
+        "contacts": 10,
+        "localContacts": 7,
+        "braced": 3,
+        "ranged": 3,
+        "closing": 0,
+        "withdraw": 0,
+        "panic": 0,
+        "regroup": 0,
+        "embarked": 0,
+        "sheltered": 0,
+        "command": "advance",
+        "bracedIds": [
+          11,
+          12,
+          18
+        ],
+        "rangedIds": [
+          20,
+          21,
+          22
+        ],
+        "contactIds": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          18,
+          19,
+          20,
+          21,
+          22
+        ],
+        "withdrawIds": [],
+        "runtime": true,
+        "commandLabel": "稳步推进"
+      }
+    ],
+    "peaceful": [
+      {
+        "registered": 10,
+        "active": 0,
+        "contacts": 0,
+        "localContacts": 0,
+        "braced": 0,
+        "ranged": 0,
+        "closing": 0,
+        "withdraw": 1,
+        "panic": 0,
+        "regroup": 0,
+        "embarked": 0,
+        "sheltered": 0,
+        "command": null,
+        "bracedIds": [],
+        "rangedIds": [],
+        "contactIds": [],
+        "withdrawIds": [
+          3
+        ],
+        "runtime": true,
+        "commandLabel": null
+      },
+      {
+        "registered": 10,
+        "active": 0,
+        "contacts": 0,
+        "localContacts": 0,
+        "braced": 0,
+        "ranged": 0,
+        "closing": 0,
+        "withdraw": 0,
+        "panic": 0,
+        "regroup": 0,
+        "embarked": 0,
+        "sheltered": 0,
+        "command": null,
+        "bracedIds": [],
+        "rangedIds": [],
+        "contactIds": [],
+        "withdrawIds": [],
+        "runtime": true,
+        "commandLabel": null
+      }
+    ],
+    "state": "85411:2936822545"
+  },
+  "browserErrors": []
+}

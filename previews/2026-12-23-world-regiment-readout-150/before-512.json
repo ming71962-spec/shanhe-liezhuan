@@ -1,0 +1,126 @@
+{
+  "ok": true,
+  "initial": "74853:3615910714",
+  "final": "85524:3026205838",
+  "has": false,
+  "field": [
+    null,
+    null
+  ],
+  "low": [
+    {
+      "text": "战",
+      "engaged": true,
+      "x": 275,
+      "y": 364,
+      "w": 23,
+      "h": 13
+    },
+    {
+      "text": "战",
+      "engaged": true,
+      "x": 214,
+      "y": 377,
+      "w": 23,
+      "h": 13
+    }
+  ],
+  "near": [
+    {
+      "text": "战",
+      "engaged": true,
+      "x": 287,
+      "y": 344,
+      "w": 30,
+      "h": 17
+    },
+    {
+      "text": "战",
+      "engaged": true,
+      "x": 248,
+      "y": 347,
+      "w": 30,
+      "h": 17
+    }
+  ],
+  "hp": [
+    [
+      189,
+      240,
+      241,
+      284,
+      273,
+      283,
+      271,
+      300,
+      300,
+      300
+    ],
+    [
+      219,
+      300,
+      252,
+      249,
+      140,
+      273,
+      266,
+      300,
+      300,
+      300
+    ]
+  ],
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "map": [
+    {
+      "text": "战",
+      "engaged": true,
+      "x": 287,
+      "y": 344,
+      "w": 30,
+      "h": 17
+    },
+    {
+      "text": "战",
+      "engaged": true,
+      "x": 248,
+      "y": 347,
+      "w": 30,
+      "h": 17
+    }
+  ],
+  "panelRebuilds": 3,
+  "wideMap": [
+    {
+      "text": "战",
+      "engaged": true,
+      "x": 581,
+      "y": 344,
+      "w": 30,
+      "h": 17
+    },
+    {
+      "text": "战",
+      "engaged": true,
+      "x": 542,
+      "y": 347,
+      "w": 30,
+      "h": 17
+    }
+  ],
+  "negative": {
+    "actualRetreat": true,
+    "alive": true,
+    "hp": 1,
+    "afterWound": [
+      null,
+      null
+    ],
+    "peaceful": [
+      null,
+      null
+    ],
+    "state": "85411:2936822545"
+  },
+  "browserErrors": []
+}

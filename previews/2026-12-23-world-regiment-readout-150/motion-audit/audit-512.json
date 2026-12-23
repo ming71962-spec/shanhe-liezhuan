@@ -1,0 +1,650 @@
+{
+  "ok": true,
+  "results": [
+    {
+      "shape": "open",
+      "initial": "74529:1415661842",
+      "final": "85565:626291674",
+      "sample": {
+        "total": 3840,
+        "eligible": 1776,
+        "violations": 0,
+        "braced": 1776,
+        "meleeDrive": 906,
+        "driveRetreat": 0,
+        "driveBurst": 191,
+        "driveRoute": 0,
+        "driveObstructed": 0,
+        "drivePursuit": 0,
+        "driveApproach": 715,
+        "driveInRange": 0,
+        "driveExamples": [],
+        "switches": 75,
+        "switchValid": 0,
+        "switchExamples": [
+          {
+            "id": 9,
+            "at": 2.5333333333333328,
+            "old": 2,
+            "next": 3,
+            "oldGap": 3.207097924554939,
+            "newGap": 2.178383388945177,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 6,
+            "at": 2.566666666666666,
+            "old": 10,
+            "next": 12,
+            "oldGap": 2.9287752525105404,
+            "newGap": 0.769710829814961,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 5,
+            "at": 2.5833333333333326,
+            "old": 9,
+            "next": 12,
+            "oldGap": 2.1533396572602883,
+            "newGap": 1.1065051763152198,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 8,
+            "at": 2.616666666666666,
+            "old": 2,
+            "next": 3,
+            "oldGap": 2.093671107644323,
+            "newGap": 0.9341679421927064,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 10,
+            "at": 2.616666666666666,
+            "old": 3,
+            "next": 5,
+            "oldGap": 1.8172585107759083,
+            "newGap": 2.030443596660994,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 11,
+            "at": 2.616666666666666,
+            "old": 3,
+            "next": 6,
+            "oldGap": 2.257977922936448,
+            "newGap": 2.1667981693041893,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 13,
+            "at": 2.783333333333332,
+            "old": 10,
+            "next": 12,
+            "oldGap": 3.3582567882139274,
+            "newGap": 0.8758781109834971,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 19,
+            "at": 2.7999999999999985,
+            "old": 5,
+            "next": 6,
+            "oldGap": 2.2219112215191474,
+            "newGap": 1.3311008784008438,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 3,
+            "at": 2.816666666666665,
+            "old": 8,
+            "next": 9,
+            "oldGap": 2.281499913131678,
+            "newGap": 2.1409655422558163,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 11,
+            "at": 2.816666666666665,
+            "old": 6,
+            "next": 5,
+            "oldGap": 1.4602311049911887,
+            "newGap": 1.1816592524533687,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 2,
+            "at": 2.9166666666666647,
+            "old": 8,
+            "next": 9,
+            "oldGap": 2.301344714889708,
+            "newGap": 1.2846569196051176,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 9,
+            "at": 2.9333333333333313,
+            "old": 3,
+            "next": 2,
+            "oldGap": 2.436876859513515,
+            "newGap": 1.193720101027622,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          }
+        ],
+        "bracedTravel": 30.4764658504037,
+        "bracedKnockTravel": 18.902000733770898,
+        "bracedCrowdTravel": 11.453518140755316,
+        "bracedLargeCrowd": 3,
+        "crowdExamples": [
+          {
+            "id": 6,
+            "travel": 0.0792413550854795,
+            "crowd": 4.7544813051287935,
+            "knock": 0
+          },
+          {
+            "id": 12,
+            "travel": 0.07481572121224415,
+            "crowd": 4.4889432727344944,
+            "knock": 0
+          },
+          {
+            "id": 6,
+            "travel": 0.06746423324336201,
+            "crowd": 4.047853994601945,
+            "knock": 0
+          }
+        ]
+      },
+      "hits": 381,
+      "shots": 162,
+      "hp": [
+        [
+          222,
+          205,
+          220,
+          258,
+          255,
+          300,
+          279,
+          300,
+          300,
+          300
+        ],
+        [
+          167,
+          258,
+          269,
+          271,
+          168,
+          294,
+          300,
+          300,
+          300,
+          300
+        ]
+      ]
+    },
+    {
+      "shape": "pass",
+      "initial": "74853:3615910714",
+      "final": "85524:3026205838",
+      "sample": {
+        "total": 3840,
+        "eligible": 1746,
+        "violations": 0,
+        "braced": 1746,
+        "meleeDrive": 932,
+        "driveRetreat": 0,
+        "driveBurst": 229,
+        "driveRoute": 23,
+        "driveObstructed": 0,
+        "drivePursuit": 0,
+        "driveApproach": 680,
+        "driveInRange": 0,
+        "driveExamples": [],
+        "switches": 51,
+        "switchValid": 0,
+        "switchExamples": [
+          {
+            "id": 9,
+            "at": 2.5333333333333328,
+            "old": 2,
+            "next": 3,
+            "oldGap": 3.2202997872777464,
+            "newGap": 2.188861089688442,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 6,
+            "at": 2.566666666666666,
+            "old": 11,
+            "next": 12,
+            "oldGap": 2.4675857164774393,
+            "newGap": 0.7284734021146877,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 5,
+            "at": 2.5833333333333326,
+            "old": 9,
+            "next": 12,
+            "oldGap": 2.1884655368371013,
+            "newGap": 1.067655957864316,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 13,
+            "at": 2.5833333333333326,
+            "old": 8,
+            "next": 10,
+            "oldGap": 3.267764157989656,
+            "newGap": 3.636291359923291,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 19,
+            "at": 2.599999999999999,
+            "old": 3,
+            "next": 5,
+            "oldGap": 1.8311831065920836,
+            "newGap": 2.1795763015424354,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 10,
+            "at": 2.616666666666666,
+            "old": 2,
+            "next": 3,
+            "oldGap": 2.5446500850492617,
+            "newGap": 1.1641424225780435,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 11,
+            "at": 2.699999999999999,
+            "old": 3,
+            "next": 2,
+            "oldGap": 1.9747099325494306,
+            "newGap": 2.886353321214913,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 4,
+            "at": 2.7999999999999985,
+            "old": 8,
+            "next": 9,
+            "oldGap": 1.472964641012652,
+            "newGap": 1.1581928118355238,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 2,
+            "at": 2.816666666666665,
+            "old": 10,
+            "next": 8,
+            "oldGap": 1.7114334678821728,
+            "newGap": 1.3326200860226358,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 10,
+            "at": 2.816666666666665,
+            "old": 3,
+            "next": 4,
+            "oldGap": 1.7322639896019085,
+            "newGap": 1.188056651268886,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 18,
+            "at": 2.899999999999998,
+            "old": 3,
+            "next": 2,
+            "oldGap": 2.2745426177213526,
+            "newGap": 1.004696455103427,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 2,
+            "at": 2.9166666666666647,
+            "old": 8,
+            "next": 18,
+            "oldGap": 1.57322855946223,
+            "newGap": 0.9423232750882529,
+            "oldRetreat": false,
+            "windup": true,
+            "legalOld": false
+          }
+        ],
+        "bracedTravel": 30.057492758507518,
+        "bracedKnockTravel": 16.198254194712693,
+        "bracedCrowdTravel": 13.704410797511693,
+        "bracedLargeCrowd": 6,
+        "crowdExamples": [
+          {
+            "id": 2,
+            "travel": 0.1105037545220528,
+            "crowd": 6.630225271322943,
+            "knock": 0
+          },
+          {
+            "id": 2,
+            "travel": 0.07339131884471076,
+            "crowd": 4.403479130682822,
+            "knock": 0
+          },
+          {
+            "id": 19,
+            "travel": 0.10321171441111926,
+            "crowd": 6.192702864667287,
+            "knock": 0
+          },
+          {
+            "id": 19,
+            "travel": 0.10535648457834959,
+            "crowd": 6.321389074700741,
+            "knock": 0
+          },
+          {
+            "id": 19,
+            "travel": 0.07225673742055075,
+            "crowd": 4.33540424523287,
+            "knock": 0
+          },
+          {
+            "id": 9,
+            "travel": 0.06692312634403107,
+            "crowd": 4.015387580642059,
+            "knock": 0
+          }
+        ]
+      },
+      "hits": 361,
+      "shots": 160,
+      "hp": [
+        [
+          189,
+          240,
+          241,
+          284,
+          273,
+          283,
+          271,
+          300,
+          300,
+          300
+        ],
+        [
+          219,
+          300,
+          252,
+          249,
+          140,
+          273,
+          266,
+          300,
+          300,
+          300
+        ]
+      ]
+    },
+    {
+      "shape": "narrow",
+      "initial": "74880:3556405435",
+      "final": "84322:1599506094",
+      "sample": {
+        "total": 3840,
+        "eligible": 1674,
+        "violations": 0,
+        "braced": 1674,
+        "meleeDrive": 1010,
+        "driveRetreat": 0,
+        "driveBurst": 184,
+        "driveRoute": 80,
+        "driveObstructed": 0,
+        "drivePursuit": 0,
+        "driveApproach": 746,
+        "driveInRange": 0,
+        "driveExamples": [],
+        "switches": 102,
+        "switchValid": 0,
+        "switchExamples": [
+          {
+            "id": 5,
+            "at": 2.4666666666666663,
+            "old": 8,
+            "next": 10,
+            "oldGap": 3.637380213700871,
+            "newGap": 3.5234137930958904,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 12,
+            "at": 2.483333333333333,
+            "old": 2,
+            "next": 6,
+            "oldGap": 2.895918439956184,
+            "newGap": 1.97566272419497,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 3,
+            "at": 2.4999999999999996,
+            "old": 8,
+            "next": 12,
+            "oldGap": 2.9981733690319916,
+            "newGap": 1.8353726985550016,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 9,
+            "at": 2.5333333333333328,
+            "old": 2,
+            "next": 6,
+            "oldGap": 3.41514343433194,
+            "newGap": 2.0370343937661977,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 8,
+            "at": 2.5499999999999994,
+            "old": 2,
+            "next": 6,
+            "oldGap": 3.0188352802720617,
+            "newGap": 1.7229421457792886,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 6,
+            "at": 2.566666666666666,
+            "old": 8,
+            "next": 12,
+            "oldGap": 1.5330395780452928,
+            "newGap": 0.32070376377920823,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 14,
+            "at": 2.566666666666666,
+            "old": 8,
+            "next": 12,
+            "oldGap": 3.677391093115474,
+            "newGap": 2.2979878268916463,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 5,
+            "at": 2.5833333333333326,
+            "old": 10,
+            "next": 11,
+            "oldGap": 1.6329398635520587,
+            "newGap": 1.14726304717159,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 4,
+            "at": 2.599999999999999,
+            "old": 8,
+            "next": 12,
+            "oldGap": 2.6992238941639553,
+            "newGap": 0.8202065838448513,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 19,
+            "at": 2.599999999999999,
+            "old": 2,
+            "next": 6,
+            "oldGap": 3.3712509820466363,
+            "newGap": 1.33294727931653,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 11,
+            "at": 2.616666666666666,
+            "old": 2,
+            "next": 3,
+            "oldGap": 2.857655538210059,
+            "newGap": 1.056471573623632,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          },
+          {
+            "id": 13,
+            "at": 2.616666666666666,
+            "old": 10,
+            "next": 12,
+            "oldGap": 2.4843765721937627,
+            "newGap": 1.099746289801737,
+            "oldRetreat": false,
+            "windup": false,
+            "legalOld": false
+          }
+        ],
+        "bracedTravel": 42.6903349091911,
+        "bracedKnockTravel": 17.307271288031938,
+        "bracedCrowdTravel": 25.379340566921964,
+        "bracedLargeCrowd": 3,
+        "crowdExamples": [
+          {
+            "id": 6,
+            "travel": 0.0699504484861936,
+            "crowd": 4.197026909171645,
+            "knock": 0
+          },
+          {
+            "id": 14,
+            "travel": 0.07370460567746184,
+            "crowd": 4.422276340647812,
+            "knock": 0
+          },
+          {
+            "id": 9,
+            "travel": 0.060435322675482725,
+            "crowd": 3.626119360528952,
+            "knock": 0
+          }
+        ]
+      },
+      "hits": 425,
+      "shots": 156,
+      "hp": [
+        [
+          252,
+          214,
+          223,
+          202,
+          196,
+          300,
+          235,
+          300,
+          300,
+          300
+        ],
+        [
+          266,
+          300,
+          190,
+          284,
+          171,
+          250,
+          224,
+          300,
+          300,
+          300
+        ]
+      ]
+    }
+  ],
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
