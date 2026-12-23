@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "enabled": false,
+  "natural": "78600:3330212700",
+  "who": 13,
+  "name": "巴加特·辛格",
+  "entry": {
+    "tick": 12,
+    "type": "投放",
+    "message": "巴加特·辛格来到山河。",
+    "at": 6627,
+    "unit": 13,
+    "kingdom": false,
+    "favorite": true,
+    "sequence": 35
+  },
+  "death": {
+    "tick": 12,
+    "type": "逝世",
+    "message": "巴加特·辛格走完了一生。",
+    "at": 6630,
+    "unit": 13,
+    "kingdom": false,
+    "favorite": true,
+    "sequence": 36
+  },
+  "current": 6630,
+  "alive": "79862:2183184339",
+  "dead": "80060:3092272571",
+  "checks": {
+    "favoriteText": "维拉丘 · 国王\n安娜·阿赫玛托娃\n贝尔岭 · 国王\n齐内丁·齐达内"
+  },
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}

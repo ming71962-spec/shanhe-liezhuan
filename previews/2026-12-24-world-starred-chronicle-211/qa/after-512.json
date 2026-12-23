@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "enabled": true,
+  "natural": "78600:3330212700",
+  "who": 13,
+  "name": "巴加特·辛格",
+  "entry": {
+    "tick": 12,
+    "type": "投放",
+    "message": "巴加特·辛格来到山河。",
+    "at": 6627,
+    "unit": 13,
+    "kingdom": false,
+    "favorite": true,
+    "sequence": 35
+  },
+  "death": {
+    "tick": 12,
+    "type": "逝世",
+    "message": "巴加特·辛格走完了一生。",
+    "at": 6630,
+    "unit": 13,
+    "kingdom": false,
+    "favorite": true,
+    "sequence": 36
+  },
+  "current": 6630,
+  "alive": "79862:2183184339",
+  "dead": "80060:3092272571",
+  "checks": {
+    "site": {
+      "p": 6627,
+      "pins": [
+        {
+          "key": "history:35",
+          "p": 6627,
+          "ink": "#f6d783",
+          "caption": "史迹 · 投放",
+          "historical": true
+        }
+      ],
+      "trace": [
+        {
+          "p": 6627,
+          "caption": "史迹 · 投放",
+          "x": 256,
+          "y": 425
+        }
+      ]
+    },
+    "return": true,
+    "dead": true,
+    "deathSite": 6630,
+    "restore": true,
+    "favoriteText": "在世 · 2 人\n安娜·阿赫玛托娃\n维拉丘 · 国王 · 在世 · 跟随\n齐内丁·齐达内\n贝尔岭 · 国王 · 在世 · 跟随\n故人列传 · 1 人\n巴加特·辛格 · 生平\n已故 · 享年 18 岁 · 第 1 年 2 月"
+  },
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
