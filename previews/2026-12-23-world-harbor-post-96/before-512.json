@@ -1,0 +1,430 @@
+{
+  "ok": true,
+  "natural": "78440:186337209",
+  "raw": "70240:241398661",
+  "cards": 2176,
+  "version": 13,
+  "fixed": false,
+  "connected": false,
+  "hasPost": false,
+  "pulses": 25,
+  "boatTicks": 23,
+  "results": {
+    "cross": {
+      "mode": "cross",
+      "stage": "approaching",
+      "weapon": "sword",
+      "order": {
+        "goal": 8055,
+        "hold": false,
+        "leash": 2,
+        "boarding": true
+      },
+      "contact": 8,
+      "target": 8,
+      "ownRetreat": false,
+      "dx": 0,
+      "dy": 0.009000000000000341,
+      "crossed": {
+        "chase": true,
+        "goal": {
+          "x": 51.5,
+          "y": 50.5
+        }
+      },
+      "backstep": false,
+      "cost": 0,
+      "randomDelta": 0,
+      "end": {
+        "x": 54.5,
+        "y": 50.5
+      },
+      "postDistance": 1,
+      "events": [],
+      "targetHp": 98
+    },
+    "outside": {
+      "mode": "outside",
+      "stage": "approaching",
+      "weapon": "sword",
+      "order": {
+        "goal": 8055,
+        "hold": false,
+        "leash": 2,
+        "boarding": true
+      },
+      "contact": null,
+      "target": 8,
+      "ownRetreat": false,
+      "dx": 0,
+      "dy": 0,
+      "crossed": null,
+      "backstep": false,
+      "cost": 0,
+      "randomDelta": 0,
+      "end": {
+        "x": 54.5,
+        "y": 50.5
+      },
+      "postDistance": 1,
+      "events": [],
+      "targetHp": 98
+    },
+    "immediate": {
+      "mode": "immediate",
+      "stage": "approaching",
+      "weapon": "sword",
+      "order": {
+        "goal": 8055,
+        "hold": false,
+        "leash": 2,
+        "boarding": true
+      },
+      "contact": null,
+      "target": 8,
+      "ownRetreat": false,
+      "dx": 0.03723333333333301,
+      "dy": 0,
+      "crossed": null,
+      "backstep": false,
+      "cost": 0,
+      "randomDelta": 0,
+      "end": {
+        "x": 53.5,
+        "y": 50.5
+      },
+      "postDistance": 2,
+      "events": [],
+      "targetHp": 98
+    },
+    "manual": {
+      "mode": "manual",
+      "stage": "approaching",
+      "weapon": "sword",
+      "order": {
+        "goal": 8055,
+        "hold": false,
+        "leash": 2,
+        "boarding": true
+      },
+      "contact": 8,
+      "target": 8,
+      "ownRetreat": false,
+      "dx": 0,
+      "dy": 0.009000000000000341,
+      "crossed": {
+        "chase": true,
+        "goal": {
+          "x": 51.5,
+          "y": 50.5
+        }
+      },
+      "backstep": false,
+      "cost": 0,
+      "randomDelta": 0,
+      "end": {
+        "x": 54.5,
+        "y": 50.5
+      },
+      "postDistance": 1,
+      "events": [],
+      "targetHp": 98
+    },
+    "bow": {
+      "mode": "bow",
+      "stage": "approaching",
+      "weapon": "bow",
+      "order": {
+        "goal": 8055,
+        "hold": false,
+        "leash": 2,
+        "boarding": true
+      },
+      "contact": 8,
+      "target": 8,
+      "ownRetreat": false,
+      "dx": -0.009000000000000341,
+      "dy": 0,
+      "crossed": {
+        "chase": true,
+        "goal": {
+          "x": 51.5,
+          "y": 50.5
+        }
+      },
+      "backstep": false,
+      "cost": 0,
+      "randomDelta": 0,
+      "end": {
+        "x": 54.5,
+        "y": 50.5
+      },
+      "postDistance": 1,
+      "events": [],
+      "targetHp": 98
+    },
+    "backstep": {
+      "mode": "backstep",
+      "stage": "approaching",
+      "weapon": "bow",
+      "order": {
+        "goal": 8055,
+        "hold": false,
+        "leash": 2,
+        "boarding": true
+      },
+      "contact": 8,
+      "target": 8,
+      "ownRetreat": false,
+      "dx": -0.15066666666666606,
+      "dy": 0,
+      "crossed": null,
+      "backstep": true,
+      "cost": 16,
+      "randomDelta": 1,
+      "end": {
+        "x": 51.715,
+        "y": 50.5
+      },
+      "postDistance": 3.7849999999999966,
+      "events": [
+        "backstep"
+      ],
+      "targetHp": 98
+    },
+    "backstepSafe": {
+      "mode": "backstepSafe",
+      "stage": "approaching",
+      "weapon": "bow",
+      "order": {
+        "goal": 8055,
+        "hold": false,
+        "leash": 2,
+        "boarding": true
+      },
+      "contact": 8,
+      "target": 8,
+      "ownRetreat": false,
+      "dx": 0.10917346066809586,
+      "dy": -0.10017346066809552,
+      "crossed": null,
+      "backstep": true,
+      "cost": 16,
+      "randomDelta": 1,
+      "end": {
+        "x": 55.762185604417986,
+        "y": 49.237814395582014
+      },
+      "postDistance": 1.2891290824289174,
+      "events": [
+        "backstep"
+      ],
+      "targetHp": 98
+    },
+    "boarding": {
+      "mode": "boarding",
+      "stage": "boarding",
+      "weapon": "sword",
+      "order": {
+        "goal": 8055,
+        "hold": true,
+        "leash": 0,
+        "boarding": true
+      },
+      "contact": null,
+      "target": 8,
+      "ownRetreat": false,
+      "dx": 0,
+      "dy": 0.009000000000000341,
+      "crossed": null,
+      "backstep": false,
+      "cost": 0,
+      "randomDelta": 0,
+      "end": {
+        "x": 54.5,
+        "y": 50.5
+      },
+      "postDistance": 1,
+      "events": [],
+      "targetHp": 98
+    },
+    "ownWithdraw": {
+      "mode": "ownWithdraw",
+      "stage": "approaching",
+      "weapon": "sword",
+      "order": {
+        "goal": 8055,
+        "hold": false,
+        "leash": 2,
+        "boarding": true
+      },
+      "contact": 8,
+      "target": 8,
+      "ownRetreat": true,
+      "dx": -0.023998333333331345,
+      "dy": 0.009000000000000341,
+      "crossed": null,
+      "backstep": false,
+      "cost": 0,
+      "randomDelta": 0,
+      "end": {
+        "x": 54.5,
+        "y": 50.5
+      },
+      "postDistance": 1,
+      "events": [],
+      "targetHp": 98
+    },
+    "strike": {
+      "mode": "strike",
+      "stage": "approaching",
+      "weapon": "sword",
+      "order": {
+        "goal": 8055,
+        "hold": false,
+        "leash": 2,
+        "boarding": true
+      },
+      "contact": null,
+      "target": 8,
+      "ownRetreat": false,
+      "dx": 1.1578927287916443,
+      "dy": -0.010536447269394955,
+      "crossed": null,
+      "backstep": false,
+      "cost": 0,
+      "randomDelta": 0,
+      "end": {
+        "x": 53.5,
+        "y": 50.5
+      },
+      "postDistance": 2,
+      "events": [],
+      "targetHp": 98
+    }
+  },
+  "voyages": {
+    "normal": {
+      "mode": "normal",
+      "initial": {
+        "stage": "sailing",
+        "captain": 7,
+        "follower": 7,
+        "manifest": [
+          2,
+          3
+        ]
+      },
+      "loaded": {
+        "stage": "sailing",
+        "captain": 7,
+        "follower": 7,
+        "manifest": [
+          2,
+          3
+        ]
+      },
+      "final": "idle",
+      "landed": 8065
+    },
+    "channel": {
+      "mode": "channel",
+      "initial": {
+        "stage": "sailing",
+        "captain": 7,
+        "follower": 7,
+        "manifest": [
+          2,
+          3
+        ]
+      },
+      "loaded": {
+        "stage": "sailing",
+        "captain": 7,
+        "follower": 7,
+        "manifest": [
+          2,
+          3
+        ]
+      },
+      "final": "sailing",
+      "landed": 8056
+    },
+    "transferred": {
+      "mode": "transferred",
+      "initial": {
+        "stage": "sailing",
+        "captain": 7,
+        "follower": 7,
+        "manifest": [
+          2,
+          3
+        ]
+      },
+      "loaded": {
+        "stage": "sailing",
+        "captain": 7,
+        "follower": 7,
+        "manifest": [
+          2,
+          3
+        ]
+      },
+      "final": "sailing",
+      "landed": 8056
+    },
+    "peace": {
+      "mode": "peace",
+      "initial": {
+        "stage": "sailing",
+        "captain": 7,
+        "follower": 7,
+        "manifest": [
+          2,
+          3
+        ]
+      },
+      "loaded": {
+        "stage": "sailing",
+        "captain": 7,
+        "follower": 7,
+        "manifest": [
+          2,
+          3
+        ]
+      },
+      "final": "idle",
+      "landed": 8055
+    }
+  },
+  "broad": {
+    "mode": "broad",
+    "stage": "approaching",
+    "order": {
+      "goal": 7894,
+      "boarding": false,
+      "intercept": true
+    },
+    "foeActor": true,
+    "contact": 8,
+    "post": null
+  },
+  "inner": {
+    "mode": "inner",
+    "stage": "approaching",
+    "order": {
+      "goal": 8051,
+      "boarding": false,
+      "intercept": true
+    },
+    "foeActor": true,
+    "contact": 8,
+    "post": null
+  },
+  "negatives": {},
+  "otherPosts": {},
+  "ui": null,
+  "roundtrip": true,
+  "finite": true,
+  "browserErrors": []
+}
