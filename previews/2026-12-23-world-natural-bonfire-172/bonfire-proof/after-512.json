@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "after": "78600:3330212700",
+  "camp": 1,
+  "p": 10128,
+  "samples": [
+    {
+      "now": 0,
+      "wood": 1104,
+      "flame": 5184,
+      "white": 176,
+      "solid": 8336,
+      "lower": 3776,
+      "colors": 23,
+      "hash": 773848756
+    },
+    {
+      "now": 180,
+      "wood": 1104,
+      "flame": 4544,
+      "white": 176,
+      "solid": 7696,
+      "lower": 3776,
+      "colors": 23,
+      "hash": 3085372421
+    },
+    {
+      "now": 360,
+      "wood": 1104,
+      "flame": 4688,
+      "white": 176,
+      "solid": 7840,
+      "lower": 3776,
+      "colors": 22,
+      "hash": 3100799901
+    },
+    {
+      "now": 540,
+      "wood": 1104,
+      "flame": 5088,
+      "white": 176,
+      "solid": 8240,
+      "lower": 3776,
+      "colors": 21,
+      "hash": 3706278453
+    }
+  ],
+  "version": 13,
+  "finite": true,
+  "catalogue": "994264:2088810448",
+  "cards": 2176,
+  "browserErrors": []
+}
