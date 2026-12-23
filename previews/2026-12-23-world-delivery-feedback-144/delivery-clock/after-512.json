@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "after": true,
+  "ticks": 25,
+  "food": 6,
+  "initial": [
+    {
+      "key": "4491:4335:37",
+      "part": 0,
+      "food": "fish"
+    }
+  ],
+  "mid": [
+    {
+      "key": "4491:4335:37",
+      "part": 0.4347826086956522,
+      "food": "fish"
+    }
+  ],
+  "paused": [
+    {
+      "key": "4491:4335:37",
+      "part": 0.4347826086956522,
+      "food": "fish"
+    }
+  ],
+  "resume": [
+    {
+      "key": "4491:4335:37",
+      "part": 0.6521739130434784,
+      "food": "fish"
+    }
+  ],
+  "expired": [],
+  "later": [],
+  "legacy": [
+    {
+      "key": "4491:4335:37",
+      "part": 0.5263157894736842,
+      "food": "unknown"
+    }
+  ],
+  "raw": "78733:2703133634",
+  "final": "81097:2967499373",
+  "natural": "78440:186337209",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}

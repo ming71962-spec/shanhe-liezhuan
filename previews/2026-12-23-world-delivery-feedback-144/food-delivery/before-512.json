@@ -1,0 +1,117 @@
+{
+  "ok": true,
+  "after": false,
+  "results": {
+    "fish": {
+      "cargo": 6,
+      "before": 0,
+      "arrival": 6,
+      "added": 6,
+      "ticks": 25,
+      "item": {
+        "from": 4491,
+        "to": 4335,
+        "kind": 1,
+        "at": 37
+      },
+      "raw": "78733:2703133634"
+    },
+    "berries": {
+      "cargo": 6.640000000000001,
+      "before": 46,
+      "arrival": 52.64,
+      "added": 6.640000000000001,
+      "ticks": 9,
+      "item": {
+        "from": 4492,
+        "to": 4335,
+        "kind": 1,
+        "at": 21
+      },
+      "raw": "78772:1509592152"
+    },
+    "wheat": {
+      "cargo": 9.94,
+      "before": 7,
+      "arrival": 16.939999999999998,
+      "added": 9.939999999999998,
+      "ticks": 10,
+      "item": {
+        "from": 4171,
+        "to": 4331,
+        "kind": 1,
+        "at": 22
+      },
+      "raw": "78804:2271643246"
+    }
+  },
+  "traces": {
+    "fish": {
+      "live": [
+        {
+          "from": 4491,
+          "to": 4335,
+          "kind": 1,
+          "part": 0.5263157894736842,
+          "food": null
+        }
+      ],
+      "rest": [
+        {
+          "from": 4491,
+          "to": 4335,
+          "kind": 1,
+          "part": 0.5263157894736842,
+          "food": null
+        }
+      ]
+    },
+    "berries": {
+      "live": [
+        {
+          "from": 4492,
+          "to": 4335,
+          "kind": 1,
+          "part": 0.5263157894736842,
+          "food": null
+        }
+      ],
+      "rest": [
+        {
+          "from": 4492,
+          "to": 4335,
+          "kind": 1,
+          "part": 0.5263157894736842,
+          "food": null
+        }
+      ]
+    },
+    "wheat": {
+      "live": [
+        {
+          "from": 4171,
+          "to": 4331,
+          "kind": 1,
+          "part": 0.5263157894736842,
+          "food": null
+        }
+      ],
+      "rest": [
+        {
+          "from": 4171,
+          "to": 4331,
+          "kind": 1,
+          "part": 0.5263157894736842,
+          "food": null
+        }
+      ]
+    }
+  },
+  "natural": "78440:186337209",
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "version": 13,
+  "finite": true,
+  "roundtrip": true,
+  "browserErrors": []
+}
