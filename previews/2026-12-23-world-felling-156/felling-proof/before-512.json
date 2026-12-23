@@ -1,0 +1,78 @@
+{
+  "ok": true,
+  "real": {
+    "p": 4179,
+    "stock": 4,
+    "cargo": 4.22,
+    "ticks": 5,
+    "event": {
+      "p": 4179,
+      "at": 12,
+      "dir": 1
+    },
+    "natural": "78440:2554573833",
+    "after": "78565:831150348",
+    "unit": 2
+  },
+  "start": {
+    "fell": [
+      {
+        "p": 4179,
+        "elapsed": 0
+      }
+    ],
+    "frags": []
+  },
+  "moving": {
+    "fell": [
+      {
+        "p": 4179,
+        "elapsed": 300
+      }
+    ],
+    "frags": []
+  },
+  "pausedAt": {
+    "fell": [
+      {
+        "p": 4179,
+        "elapsed": 400
+      }
+    ],
+    "frags": []
+  },
+  "pause": {
+    "fell": [],
+    "frags": []
+  },
+  "resumed": {
+    "fell": [],
+    "frags": []
+  },
+  "fall": {
+    "fell": [],
+    "frags": []
+  },
+  "expired": {
+    "fell": [],
+    "frags": []
+  },
+  "again": {
+    "fell": [],
+    "frags": []
+  },
+  "afterVisual": "78565:831150348",
+  "editRaw": "78538:110630195",
+  "edited": {
+    "fell": [
+      {
+        "p": 4179,
+        "elapsed": 400
+      }
+    ],
+    "frags": []
+  },
+  "cardCount": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
