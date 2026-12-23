@@ -1,0 +1,133 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "p": 1791,
+  "cases": {
+    "spear": {
+      "weapon": "spear",
+      "slash": {
+        "x": 29.5,
+        "y": 11.5,
+        "tx": 31.5,
+        "ty": 11.5,
+        "time": 2.5833333333333326
+      },
+      "hit": [
+        {
+          "target": "p:8",
+          "x": 31.5,
+          "y": 11.5,
+          "damage": 24
+        }
+      ],
+      "dodges": 0,
+      "hpBefore": 98,
+      "hpAfter": 74,
+      "hp2Before": null,
+      "hp2After": null,
+      "marks": [
+        {
+          "type": "spear",
+          "source": "p:13",
+          "tip": 7.3999999999999915,
+          "reach": 14.5
+        }
+      ],
+      "state": "79239:3916402349"
+    },
+    "hammerHit": {
+      "weapon": "hammer",
+      "slash": {
+        "x": 30.443786805398037,
+        "y": 11.5,
+        "tx": 31.556213194601963,
+        "ty": 11.5,
+        "time": 2.6833333333333322
+      },
+      "hit": [
+        {
+          "target": "p:8",
+          "x": 31.556213194601963,
+          "y": 11.5,
+          "damage": 24
+        }
+      ],
+      "dodges": 0,
+      "hpBefore": 98,
+      "hpAfter": 74,
+      "hp2Before": null,
+      "hp2After": null,
+      "marks": [
+        {
+          "type": "hammer-ring",
+          "source": "p:13",
+          "x": 31.556213194601963,
+          "y": 11.5
+        }
+      ],
+      "state": "79215:745205927"
+    },
+    "hammerDodge": {
+      "weapon": "hammer",
+      "slash": {
+        "x": 30.443786805398037,
+        "y": 11.5,
+        "tx": 31.556213194601963,
+        "ty": 11.5,
+        "time": 2.6833333333333322
+      },
+      "hit": [],
+      "dodges": 1,
+      "hpBefore": 98,
+      "hpAfter": 98,
+      "hp2Before": null,
+      "hp2After": null,
+      "marks": [
+        {
+          "type": "hammer-ring",
+          "source": "p:13",
+          "x": 31.556213194601963,
+          "y": 11.5
+        }
+      ],
+      "state": "79212:2716237460"
+    },
+    "hammerSweep": {
+      "weapon": "hammer",
+      "slash": {
+        "x": 30.44480606173753,
+        "y": 11.501322405944466,
+        "tx": 31.55651634420694,
+        "ty": 11.443483655793061,
+        "time": 2.6833333333333322
+      },
+      "hit": [
+        {
+          "target": "p:9",
+          "x": 31.49867759405554,
+          "y": 12.555193938262473,
+          "damage": 25
+        }
+      ],
+      "dodges": 1,
+      "hpBefore": 98,
+      "hpAfter": 98,
+      "hp2Before": 94,
+      "hp2After": 69,
+      "marks": [
+        {
+          "type": "hammer-ring",
+          "source": "p:13",
+          "x": 31.55651634420694,
+          "y": 11.443483655793061
+        }
+      ],
+      "state": "79727:1554298965"
+    }
+  },
+  "newer": false,
+  "version": 13,
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}

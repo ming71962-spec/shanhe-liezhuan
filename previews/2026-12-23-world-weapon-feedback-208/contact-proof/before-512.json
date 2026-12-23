@@ -1,0 +1,372 @@
+{
+  "ok": true,
+  "natural": "78600:3330212700",
+  "p": 1791,
+  "newer": false,
+  "cases": {
+    "hit": {
+      "event": {
+        "x": 31.5,
+        "y": 11.5,
+        "time": 2.4,
+        "type": "hit",
+        "damage": 11,
+        "key": "p:8"
+      },
+      "hpBefore": 98,
+      "hpAfter": 87,
+      "staminaBefore": 55.088,
+      "defense": {
+        "block": 0,
+        "parry": 0
+      },
+      "firstState": "78132:4162198706",
+      "state": "78137:1753256156",
+      "normal": {
+        "records": [
+          {
+            "key": "p:8",
+            "time": 2.4,
+            "type": "hit",
+            "x": 31.5,
+            "y": 11.5,
+            "age": 0.0019999999999997797,
+            "residue": false
+          }
+        ],
+        "bodyPose": true,
+        "actor": {
+          "x": 32.26761256723623,
+          "y": 11.5,
+          "hp": 87
+        }
+      },
+      "fastFirst": {
+        "records": [
+          {
+            "key": "p:8",
+            "time": 2.4,
+            "type": "hit",
+            "x": 31.5,
+            "y": 11.5,
+            "age": 0.1999999999999993,
+            "residue": false
+          }
+        ],
+        "bodyPose": true,
+        "actor": {
+          "x": 32.26761256723623,
+          "y": 11.5,
+          "hp": 87
+        }
+      },
+      "next": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 32.52571402415919,
+          "y": 11.5,
+          "hp": 87
+        }
+      },
+      "paused": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 32.52571402415919,
+          "y": 11.5,
+          "hp": 87
+        }
+      },
+      "paused2": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 32.52571402415919,
+          "y": 11.5,
+          "hp": 87
+        }
+      },
+      "resume": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 32.52571402415919,
+          "y": 11.5,
+          "hp": 87
+        }
+      },
+      "expired": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 32.52571402415919,
+          "y": 11.5,
+          "hp": 87
+        }
+      },
+      "afterExpired": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 32.52571402415919,
+          "y": 11.5,
+          "hp": 87
+        }
+      },
+      "restored": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 32.52571402415919,
+          "y": 11.5,
+          "hp": 87
+        }
+      }
+    },
+    "block": {
+      "event": {
+        "x": 31.5,
+        "y": 11.5,
+        "time": 2.4999999999999996,
+        "type": "block",
+        "damage": 0,
+        "key": "p:8"
+      },
+      "hpBefore": 98,
+      "hpAfter": 98,
+      "staminaBefore": 55.088,
+      "defense": {
+        "block": 0.23,
+        "parry": 0
+      },
+      "firstState": "78215:4054949858",
+      "state": "78235:2770295638",
+      "normal": {
+        "records": [
+          {
+            "key": "p:8",
+            "time": 2.4999999999999996,
+            "type": "block",
+            "x": 31.5,
+            "y": 11.5,
+            "age": 0.0019999999999997797,
+            "residue": false
+          }
+        ],
+        "bodyPose": true,
+        "actor": {
+          "x": 31.15603164233728,
+          "y": 11.5,
+          "hp": 98
+        }
+      },
+      "fastFirst": {
+        "records": [
+          {
+            "key": "p:8",
+            "time": 2.4999999999999996,
+            "type": "block",
+            "x": 31.5,
+            "y": 11.5,
+            "age": 0.09999999999999964,
+            "residue": false
+          }
+        ],
+        "bodyPose": true,
+        "actor": {
+          "x": 31.15603164233728,
+          "y": 11.5,
+          "hp": 98
+        }
+      },
+      "next": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.008559171277227,
+          "y": 11.5,
+          "hp": 98
+        }
+      },
+      "paused": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.008559171277227,
+          "y": 11.5,
+          "hp": 98
+        }
+      },
+      "paused2": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.008559171277227,
+          "y": 11.5,
+          "hp": 98
+        }
+      },
+      "resume": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.008559171277227,
+          "y": 11.5,
+          "hp": 98
+        }
+      },
+      "expired": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.008559171277227,
+          "y": 11.5,
+          "hp": 98
+        }
+      },
+      "afterExpired": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.008559171277227,
+          "y": 11.5,
+          "hp": 98
+        }
+      },
+      "restored": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.008559171277227,
+          "y": 11.5,
+          "hp": 98
+        }
+      }
+    },
+    "parry": {
+      "event": {
+        "x": 31.5,
+        "y": 11.5,
+        "time": 2.4999999999999996,
+        "type": "parry",
+        "damage": 0,
+        "key": "p:13"
+      },
+      "hpBefore": 136,
+      "hpAfter": 136,
+      "staminaBefore": 110.044,
+      "defense": {
+        "block": 0.276,
+        "parry": 0.136
+      },
+      "firstState": "79935:60640676",
+      "state": "79675:1127280124",
+      "normal": {
+        "records": [
+          {
+            "key": "p:13",
+            "time": 2.4999999999999996,
+            "type": "parry",
+            "x": 31.5,
+            "y": 11.5,
+            "age": 0.0019999999999997797,
+            "residue": false
+          }
+        ],
+        "bodyPose": true,
+        "actor": {
+          "x": 30.999825828536316,
+          "y": 11.5,
+          "hp": 136
+        }
+      },
+      "fastFirst": {
+        "records": [
+          {
+            "key": "p:13",
+            "time": 2.4999999999999996,
+            "type": "parry",
+            "x": 31.5,
+            "y": 11.5,
+            "age": 0.09999999999999964,
+            "residue": false
+          }
+        ],
+        "bodyPose": true,
+        "actor": {
+          "x": 30.999825828536316,
+          "y": 11.5,
+          "hp": 136
+        }
+      },
+      "next": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.170047019031134,
+          "y": 12.748817727812524,
+          "hp": 136
+        }
+      },
+      "paused": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.170047019031134,
+          "y": 12.748817727812524,
+          "hp": 136
+        }
+      },
+      "paused2": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.170047019031134,
+          "y": 12.748817727812524,
+          "hp": 136
+        }
+      },
+      "resume": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.170047019031134,
+          "y": 12.748817727812524,
+          "hp": 136
+        }
+      },
+      "expired": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.170047019031134,
+          "y": 12.748817727812524,
+          "hp": 136
+        }
+      },
+      "afterExpired": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.170047019031134,
+          "y": 12.748817727812524,
+          "hp": 136
+        }
+      },
+      "restored": {
+        "records": [],
+        "bodyPose": false,
+        "actor": {
+          "x": 29.170047019031134,
+          "y": 12.748817727812524,
+          "hp": 136
+        }
+      }
+    }
+  },
+  "version": 13,
+  "cards": 2176,
+  "catalogue": "994264:2088810448",
+  "browserErrors": []
+}
