@@ -8,7 +8,7 @@
   const habitats=[T.grass,T.meadow,T.forest];
   const openHabitats=[T.grass,T.meadow];
   const ground=(map,p)=>S.isWalkable(map,p)&&!S.isWater(map.tiles[p]);
-  const roadGround=(map,p)=>ground(map,p) && map.tiles[p]!==T.sand;
+  const roadGround=(map,p)=>ground(map,p) && map.tiles[p]!==T.sand && W.fortificationAt(map,p)?.building.type!=='rampart';
   const roadBuildings=new Set(['hall','capital','windmill','granary','mine','quarry','workshop','forge','barracks','well']);
   const EDGE=W.neighbors;
   const size=WIDTH*HEIGHT;
@@ -131,9 +131,9 @@
   }
 
   function spawn(world,kind,p,count=1,herd=null){
-    if(!Object.hasOwn(caps,kind) || !ground(world.map,p) || world.map.fire?.[p])return [];
+    if(!Object.hasOwn(caps,kind) || !dryHunt(world.map,p))return [];
     const available=caps[kind]-world.animals.filter(a=>a.kind===kind&&a.hp>0).length, animals=[];
-    const ring=[p,...EDGE(p).filter(q=>ground(world.map,q) && !world.map.fire?.[q])];
+    const ring=[p,...EDGE(p).filter(q=>dryHunt(world.map,q))];
     herd??=world.nextAnimal;
     for(let i=0;i<Math.min(count,available);i++){
       const tile=ring[i%ring.length],id=world.nextAnimal++;
@@ -180,7 +180,7 @@
 
   function stepToward(world,from,goal){
     if(from===goal)return from;
-    const options=EDGE(from).filter(p=>ground(world.map,p)&&!world.map.fire?.[p]);
+    const options=EDGE(from).filter(p=>dryHunt(world.map,p));
     options.sort((a,b)=>S.distance(a,goal)-S.distance(b,goal));
     return options[0]??from;
   }
@@ -190,6 +190,28 @@
     const kind=unit.gear?.weapon?.kind;
     return wildlifeWeapons[kind] ?? kind ?? root.ShanheCombat?.combatProfile(unit.card).weapon;
   };
+  const huntLine=(world,from,to)=>root.ShanheWorldConflict.clearWildlifeShot(world,from,to);
+  function huntBand(world,from,target){
+    const gap=S.distance(from,target);
+    return gap>=3&&gap<=5&&huntLine(world,from,target);
+  }
+  // Search only a local land route when a wildlife archer cannot fire.
+  // Among equally reachable positions prefer the middle of the real
+  // three-to-five tile hunting band, avoiding a needless approach to melee.
+  function huntFiringPath(world,from,target){
+    const route=W.routes(world.map,from,10,null,dryHunt);
+    let best=-1,bestSteps=Infinity,bestGap=Infinity;
+    for(let i=0;i<route.size;i++){
+      const p=route.queue[i],steps=route.steps[p];
+      if(steps>bestSteps)break;
+      if(!steps||!dryHunt(world.map,p)||!huntBand(world,p,target))continue;
+      const gap=Math.abs(S.distance(p,target)-4);
+      if(steps<bestSteps||gap<bestGap||gap===bestGap&&p<best){best=p;bestSteps=steps;bestGap=gap;}
+    }
+    if(best<0)return null;
+    const path=[];for(let at=best;at!==from;at=route.previous[at])path.push(at);
+    path.reverse();return path;
+  }
   const alarmAt=new WeakMap();
   function wildlifeEffect(world,type,from,to,source=null,target=null){
     (world.wildlifeEffects ??= []).push({type,from,to,at:world.tick,source,target});
@@ -204,6 +226,7 @@
 
   function huntStrike(world,unit,a,home){
     const bow=huntWeapon(unit)==='bow' && S.distance(unit.p,a.p)>=3;
+    if(bow&&!huntLine(world,unit.p,a.p))return;
     wildlifeEffect(world,bow?'arrow':'slash',unit.p,a.p,unit.id,a.id);
     hitAnimal(world,a,10+unit.attrs[0]*2,unit.p);
     unit.huntReady=world.tick+(bow?5:4);
@@ -274,12 +297,13 @@
           !['fruit','flee'].includes(u.task?.type));
         if(guard){
           if(guard.insideBuilding!=null)W.interrupt(world,guard);
-          const distance=S.distance(guard.p,a.p);
-          const inRange=distance<=1 || huntWeapon(guard)==='bow' && distance>=3 && distance<=5;
+          const distance=S.distance(guard.p,a.p),bow=huntWeapon(guard)==='bow';
+          const inRange=distance<=1 || bow && huntBand(world,guard.p,a.p);
           if(inRange && !(guard.huntReady>world.tick))huntStrike(world,guard,a,camp);
           else if(!inRange){
             const from=guard.p;
-            guard.p=stepToward(world,from,a.p);
+            const route=bow&&distance>=3&&distance<=7?huntFiringPath(world,from,a.p):null;
+            guard.p=route?.[0]??stepToward(world,from,a.p);
             if(guard.p!==from)W.resumeTaskAfterFight(world,guard,from);
           }
           handled.add(guard.id);
@@ -292,13 +316,12 @@
     }
     if(target){
       a.state=raid?'raid':'hunt';
-      const from=a.p;
       if(S.distance(a.p,target.p)>1)pursueAnimal(world,a,target);
       if(S.distance(a.p,target.p)>1 && (world.tick+a.id)%3===0)pursueAnimal(world,a,target);
       if(S.distance(a.p,target.p)<=1 && a.ready<=world.tick){
         a.ready=world.tick+4;
         a.threat=target.p;
-        wildlifeEffect(world,raid?'biteHuman':'bite',from,target.p,a.id,target.id);
+        wildlifeEffect(world,raid?'biteHuman':'bite',a.p,target.p,a.id,target.id);
         (world.sceneSounds ??= new Set()).add('wolfBite');
         if(!raid){
           hitAnimal(world,target,a.attack,a.p);
@@ -322,6 +345,18 @@
     }
   }
 
+  const onRampart=(world,a)=>W.fortificationAt(world.map,a.p)?.building.type==='rampart';
+  function displaceWallAnimals(world,p=null){
+    for(const a of world.animals)if(a.hp>0&&(p==null||a.p===p)&&onRampart(world,a)){
+      const exits=EDGE(a.p).filter(q=>dryHunt(world.map,q));
+      // Prefer the same side the animal approached from, when available.
+      const exit=exits.includes(a.previous)?a.previous:exits[0];
+      if(exit!=null){
+        a.p=a.previous=exit;a.state='roam';
+      }
+    }
+  }
+
   function livingTick(world, fighters){
     const conflict=root.ShanheWorldConflict;
     for(const camp of world.camps){
@@ -332,7 +367,8 @@
       }
     }
     if(world.wildlifeEffects?.length)world.wildlifeEffects=world.wildlifeEffects.filter(e=>world.tick-e.at<2);
-    const animals=world.animals.filter(a=>a.hp>0),deer=animals.filter(prey),wolves=animals.filter(a=>!prey(a));
+    if(W.fortificationHas(world.map))displaceWallAnimals(world);
+    const animals=world.animals.filter(a=>a.hp>0),deer=animals.filter(a=>prey(a)&&!onRampart(world,a)),wolves=animals.filter(a=>!prey(a)&&!onRampart(world,a));
     const alive=S.aliveUnits ? S.aliveUnits(world) : world.units.filter(u=>u.alive);
     const eligible=alive.filter(u=>!u.embarked&&ground(world.map,u.p));
     const handled=new Set();
@@ -350,12 +386,12 @@
     const hunting=eligible.filter(u=>!u.militia && !u.guard && !u.cargo && u.insideBuilding==null &&
       S.ageOf(world,u)>=18 && (u.task?.type==='hunt' || world.laws.hunger && S.reportCamp(world,u.camp)?.low));
     for(const a of deer){
-      if(!a.hp)continue;
+      if(!a.hp||onRampart(world,a))continue;
       const hunter=nearest(hunting,a.p,5,u=>{
         if(!available(u) || u.huntReady>world.tick)return false;
         const home=S.reportCamp(world,u.camp),dist=S.distance(u.p,a.p);
         return home?.formed && home.leader!==u.id && home.project?.worker!==u.id && S.distance(home.p,u.p)<=25 &&
-          (huntWeapon(u)==='bow'?dist>=3:dist<=1) &&
+          (huntWeapon(u)==='bow'?dist>=3&&huntLine(world,u.p,a.p):dist<=1) &&
           (u.task?.type==='hunt' ? u.task.animal===a.id : u.task?.type!=='flee' && home.low && world.laws.hunger);
       });
       if(hunter){
@@ -376,11 +412,11 @@
         if(a.p!==a.previous)a.state='roam';
       }
     }
-    for(const a of wolves)if(a.hp)
+    for(const a of wolves)if(a.hp&&!onRampart(world,a))
       wolfTick(world,a,deer,wolves,eligible,available,handled,S.reportCamp(world,world.zoneCamps[B.zoneAt(a.p)]));
     for(const a of animals)a.facing=Math.sign(S.xOf(a.p)-S.xOf(a.previous))||a.facing;
     for(const u of eligible)if(u.task?.type==='hunt' && available(u) && !u.inCombat){
-      const task=u.task, quarry=animals.find(a=>a.id===task.animal && a.hp>0);
+      const task=u.task, quarry=animals.find(a=>a.id===task.animal && a.hp>0&&!onRampart(world,a));
       const home=S.reportCamp(world,u.camp);
       if(!quarry || !home || S.distance(home.p,quarry.p)>27 || S.distance(u.p,quarry.p)>20 || world.tick>=task.ends){
         W.setTask(world,u,null);
@@ -388,12 +424,25 @@
       }
       handled.add(u.id);
       const dist=S.distance(u.p,quarry.p), bow=huntWeapon(u)==='bow';
+      if(bow&&huntBand(world,u.p,quarry.p))continue;
+      if(bow&&dist<=7){
+        // Retain a still valid route to a firing site while the quarry
+        // remains in its band; replan only when the actual endpoint fails.
+        const end=task.path.at(-1),next=task.path[task.cursor];
+        let usable=Number.isInteger(end)&&Number.isInteger(next)&&
+          S.distance(u.p,next)<=1&&dryHunt(world.map,next)&&dryHunt(world.map,end)&&huntBand(world,end,quarry.p);
+        if(!usable){
+          const path=huntFiringPath(world,u.p,quarry.p);
+          if(path?.length){task.target=quarry.p;task.path=path;task.cursor=0;usable=true;}
+        }
+        if(usable){u.p=task.path[task.cursor++];continue;}
+      }
       if(bow && dist<3){
         const back=EDGE(u.p).filter(p=>dryHunt(world.map,p)).sort((a,b)=>S.distance(b,quarry.p)-S.distance(a,quarry.p))[0];
         if(back!=null && S.distance(back,quarry.p)>dist)u.p=back;
         continue;
       }
-      if(dist<=(bow?5:1))continue;
+      if(!bow&&dist<=1)continue;
       if(task.cursor>=task.path.length || task.target!==quarry.p && (world.tick+u.id)%3===0){
         const route=W.routes(world.map,u.p,24,quarry.p,dryHunt);
         task.target=quarry.p;task.cursor=0;task.path=[];
@@ -413,7 +462,7 @@
   }
 
   function wander(world,animal,town){
-    const steps=EDGE(animal.p).filter(p=>ground(world.map,p)&&!world.map.fire?.[p] &&
+    const steps=EDGE(animal.p).filter(p=>dryHunt(world.map,p) &&
       (town || !world.zones[B.zoneAt(p)] || !prey(animal)));
     if(!steps.length)return;
     if(animal.kind==='sheep'){
@@ -469,10 +518,10 @@
     }
   }
 
-  const dryHunt=(map,p)=>ground(map,p)&&!map.fire?.[p];
+  const dryHunt=(map,p)=>ground(map,p)&&W.safeWalk(map,p);
   function assignHunt(world,unit,camp){
     if(unit.militia || S.ageOf(world,unit)<18 || unit.huntReady>world.tick || !world.laws.hunger || !ground(world.map,unit.p))return false;
-    const quarry=nearest(world.animals,unit.p,16,a=>a.hp>0&&prey(a)&&S.distance(a.p,camp.p)<=24);
+    const quarry=nearest(world.animals,unit.p,16,a=>a.hp>0&&prey(a)&&!onRampart(world,a)&&S.distance(a.p,camp.p)<=24);
     if(!quarry)return false;
     const path=W.routes(world.map,unit.p,24,quarry.p,dryHunt);
     if(path.steps[quarry.p]<0)return false;
@@ -521,7 +570,7 @@
     if(west<0 || east<0)return null;
     const cards=S.cardCatalog(), leaders=cards.filter(card=>card.tier>=3);
     const founders=[west,east].map((p,side)=>{
-      const camp=W.makeCamp(world,p);camp.formed=true;camp.deposits=2;
+      const camp=W.makeCamp(world,p,null,leaders[side%leaders.length]??null);camp.formed=true;camp.deposits=2;
       Object.assign(camp.store,{food:52,wood:54,stone:20});
       const at=W.routes(world.map,p,3,null,ground);
       for(let i=0;i<6;i++){
@@ -571,5 +620,5 @@
         ['food','born','herd','ready'].every(key=>Number.isFinite(a[key])));
   }
 
-  root.ShanheLiving={connect,connectTown,repairRoads,trimRoadEnd,populate,spawn,livingTick,assignHunt,quickStart,canStart,validAnimals,normalizeAnimal,animalProfile,huntWeapon};
+  root.ShanheLiving={connect,connectTown,repairRoads,trimRoadEnd,populate,spawn,livingTick,assignHunt,quickStart,canStart,validAnimals,normalizeAnimal,animalProfile,huntWeapon,displaceWallAnimals};
 })(globalThis);

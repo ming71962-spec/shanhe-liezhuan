@@ -41,7 +41,7 @@
       get(){return this.passengers;},set(ids){this.passengers=ids;}});
     return boat;
   }
-  const land = (world,p) => S.isWalkable(world.map,p) && !water(world.map,p) && world.map.tiles[p] !== S.T.ford;
+  const land = (world,p) => S.isWalkable(world.map,p) && !water(world.map,p) && world.map.tiles[p] !== S.T.ford && !W.fortificationAt(world.map,p);
   const siegeTowers = camp => camp.buildings.filter(building =>
     ['watchtower','cannon','frost'].includes(building.type) && (building.hp ?? S.structures[building.type].hp)>0);
   const city = (world,id) => S.reportCamp(world,id);
@@ -111,23 +111,52 @@
     const common = adults.filter(unit=>unit.id!==camp.leader);
     const pool = common.length ? common : adults;
     const open = pool.filter(unit=>unit.task?.type!=='forgeHaul' && !unit.trip && !unit.expeditionBoat && !unit.embarked && !unit.guard && !unit.quarrel && unit.hp>unit.maxHp*.35 && unit.hungry<2);
+    // A new recruit must have finished a real recovery or escape task.
+    // Otherwise changing militia status below interrupts the task mid-recovery.
+    // Keep the existing roster's retention rules (including wartime casualties).
+    const newEligible=unit=>open.includes(unit)&&!['withdraw','flee'].includes(unit.task?.type)&&
+      !militaryPanic(world,unit)&&!world.warState?.actors?.['p:'+unit.id]?.retreat;
     const barracks=camp.buildings.some(building=>building.type==='barracks');
     const reserve=adults.length<4?0:Math.min(18,Math.max(2,Math.floor(adults.length*.32))+Number(barracks && adults.length>=9)*2);
     const limit = common.length ? Math.min(reserve,Math.max(0,common.length-2)) : 0;
     const mobilized = Object.values(world.relations).some(pair=>war(pair)&&pair.tribes.includes(camp.tribe));
+    // Preserve the dispatched return party until the fleet reaches its own dock.
+    // Peacetime enlistment can otherwise replace a waiting or already embarked soldier.
+    const returningBoat= !mobilized && world.boats.find(boat=>boat.camp===camp.id &&
+      boat.mode==='army' && boat.armyReturning &&
+      ['approaching','boarding','sailing'].includes(boat.stage));
+    if(returningBoat){
+      const passengers=new Set(returningBoat.people);
+      const returning=people.filter(unit=>unit.alive && unit.camp===camp.id &&
+        passengers.has(unit.id) && (unit.militia || unit.embarked===returningBoat.id));
+      if(returning.length){
+        army.soldiers=returning.map(unit=>unit.id);
+        if(!army.soldiers.includes(army.captain))army.captain=army.soldiers[0];
+        army.max=Math.max(limit,returning.length);
+        return;
+      }
+    }
+    // A regiment that genuinely lost its flag cannot appoint an absent
+    // civilian or a fleeing survivor as if they had reached its muster.
+    // Ordinary new enlistment and peacetime recruitment are unchanged.
+    const reforming=mobilized&&army.captain==null&&army.stage==='muster'&&army.regroupUntil!=null;
+    const readyAtHome=unit=>nearby(world,unit,camp.p,6)&&B.landConnected(world,unit.p,camp.p)&&
+      !unit.attackTarget&&!unit.inCombat&&!militaryPanic(world,unit)&&
+      !['withdraw','flee'].includes(unit.task?.type)&&!world.warState?.actors?.['p:'+unit.id]?.retreat;
     const serving = new Set(army.soldiers);
     const retained = mobilized ? pool.filter(unit=>serving.has(unit.id)) :
       pool.filter(unit=>serving.has(unit.id) && open.includes(unit)).slice(0,limit);
     army.max=Math.max(limit,retained.length);
-    let captain = pool.find(unit=>unit.id===army.captain && (retained.includes(unit) || open.includes(unit)));
-    if (!captain) for (const unit of open) {
+    let captain = pool.find(unit=>unit.id===army.captain && (retained.includes(unit) || newEligible(unit)));
+    if (!captain) for (const unit of open.filter(newEligible)) {
+      if(reforming&&!readyAtHome(unit))continue;
       if (!captain || (Number(captain.card.tier>=2)-Number(unit.card.tier>=2) ||
           (unit.card.tier>=2?captain.card.tier-unit.card.tier:0) || score(captain)-score(unit) || unit.id-captain.id)<0) captain=unit;
     }
     if(captain && limit && !retained.includes(captain))retained.unshift(captain);
     if (retained.length<limit) {
-      const eligible=open.filter(unit=>unit!==captain && !retained.includes(unit) &&
-        (!mobilized || nearby(world,unit,camp.p,8) || !army.captain));
+      const eligible=open.filter(unit=>newEligible(unit) && unit!==captain && !retained.includes(unit) &&
+        (reforming?readyAtHome(unit):!mobilized || nearby(world,unit,camp.p,8) || !army.captain));
       eligible.sort((a,b)=>enlistScore(b)-enlistScore(a) || Number(serving.has(b.id))-Number(serving.has(a.id)) || a.id-b.id);
       for (const unit of eligible) {
         retained.push(unit);
@@ -137,6 +166,13 @@
     army.soldiers = retained.map(unit=>unit.id);
     army.captain = captain && army.soldiers.includes(captain.id)?captain.id:null;
     army.tactic = tacticsOf(army.captain?captain:null);
+    if(reforming&&army.captain!=null){
+      army.max=Math.max(army.max,army.soldiers.length);
+      const foe=city(world,army.target);
+      const enemy=foe?.formed&&enemies(world,camp.tribe,foe.tribe)?foe.tribe:null;
+      W.log(world,'接旗',captain.card.name+'在'+camp.name+'营地接旗，整顿失去主将的军团。',captain.p,captain.id,false,
+        enemy!=null?defenseWarRecord(world,camp.tribe,enemy):null);
+    }
     const soldiers = new Set(army.soldiers);
     for(const unit of people)if(Boolean(unit.militia)!==soldiers.has(unit.id)){
       unit.militia = soldiers.has(unit.id);
@@ -485,16 +521,86 @@
     }
   }
 
-  function onDeath(world,unit,killer) {
+  function resetEmptyArmy(army) {
+    army.soldiers=[];
+    army.captain=null;
+    army.stage='patrol';
+    army.target=null;
+    army.flankPoint=null;
+    delete army.musterSince;
+    delete army.departed;
+    delete army.battleCommand;
+    delete army.regroupUntil;
+    delete army.sortieStrength;
+  }
+
+  function postwarArmyStage(world,camp,army,soldiers) {
+    // A settled patrol may legitimately circle the actual military center, not the town center.
+    if(army.stage==='patrol')return 'patrol';
+    const returning=soldiers.some(unit=>!nearby(world,unit,camp.p,6));
+    if(!returning && army.stage==='return'){
+      for(const unit of soldiers){
+        if(unit.task?.type==='patrol' && !unit.inCombat && !unit.attackTarget)
+          W.interrupt(world,unit);
+      }
+    }
+    return returning?'return':'patrol';
+  }
+
+  // A battlefield handover uses actual surviving, reachable soldiers, not
+  // the nearest roster ID even if that person is wounded, fleeing or at sea.
+  // Leadership and judgement distinguish viable local candidates. This is
+  // runtime-only and does not add a succession field to v13.
+  function fieldCaptain(world,camp,army,context){
+    const candidates=[];
+    for(const id of army.soldiers){
+      const person=S.personAt(world,id),actor=context.members.get(id);
+      if(!person?.alive||person.camp!==camp.id||!person.militia||!actor?.field||
+         !actor.hp||actor.retreat||person.embarked||
+         person.insideBuilding!=null||person.trip||person.guard||person.quarrel||
+         person.expeditionBoat||person.attackTarget||militaryPanic(world,person)||
+         ['withdraw','flee'].includes(person.task?.type)||!adult(world,person))continue;
+      const d=Math.hypot(actor.x-context.x,actor.y-context.y);
+      if(d>12||!B.landConnected(world,context.p,actor.p))continue;
+      const traits=person.card.temper??[];
+      const leadership=person.attrs[5]*1.6+person.attrs[3]*.9+(person.level??1)*.2+
+        (person.lineage?.trait==='command'?2:0)+Number(traits.includes('忠诚'))+
+        Number(traits.includes('沉着'))-.45*d;
+      candidates.push({person,actor,d,leadership,healthy:actor.hp>=actor.maxHp*.35});
+    }
+    candidates.sort((a,b)=>Number(b.d<=8)-Number(a.d<=8)||Number(b.healthy)-Number(a.healthy)||b.leadership-a.leadership||a.d-b.d||a.person.id-b.person.id);
+    return candidates[0]??null;
+  }
+
+  function onDeath(world,unit,killer,commandContext=null) {
     const camp = city(world,unit.camp), army = camp?.army;
     if(army?.soldiers.includes(unit.id)){
       army.soldiers = army.soldiers.filter(id=>id!==unit.id);
+      if(!army.soldiers.some(id=>S.personAt(world,id)?.alive))resetEmptyArmy(army);
       if(army.captain===unit.id){
-        const successor = army.soldiers.map(id=>S.personAt(world,id)).filter(person=>person?.alive).sort((a,b)=>
+        const field=commandContext?fieldCaptain(world,camp,army,commandContext):null;
+        const successor = commandContext?field?.person:army.soldiers.map(id=>S.personAt(world,id)).filter(person=>person?.alive&&!militaryPanic(world,person)).sort((a,b)=>
           S.distance(a.p,unit.p)-S.distance(b.p,unit.p) || a.id-b.id)[0];
         army.captain = successor?.id ?? null;
         army.tactic = tacticsOf(successor);
-        if(successor)W.log(world,'接旗',successor.card.name+'接过'+camp.name+'军旗。',successor.p,successor.id);
+        if(commandContext){
+          // A new order must come from the actual next commander at the next
+          // world pulse; a dead officer cannot keep issuing the old one.
+          delete army.battleCommand;
+          if(!successor&&army.soldiers.length){
+            army.stage='muster';army.musterSince=S.dayOf(world);army.flankPoint=null;
+            army.regroupUntil=world.tick+S.DAY*2;
+            const foe=killer?.id!=null&&killer!==unit?city(world,killer.camp):null;
+            const record=foe?.formed&&camp.formed&&foe.tribe!==camp.tribe?defenseWarRecord(world,camp.tribe,foe.tribe):null;
+            W.log(world,'军旗失落',camp.name+'军团主将阵亡，附近无人可接旗，暂待整军。',commandContext.p,null,false,record);
+          }
+        }
+        if(successor){
+          const foe=killer?.id!=null && killer!==unit ? city(world,killer.camp) : null;
+          const activeWar=foe?.formed && camp.formed && foe.tribe!==camp.tribe ?
+            defenseWarRecord(world,camp.tribe,foe.tribe) : null;
+          W.log(world,'接旗',successor.card.name+'接过'+camp.name+'军旗。',field?.actor.p??successor.p,successor.id,false,activeWar);
+        }
       }
     }
     if(!killer?.id || killer===unit)return;
@@ -574,7 +680,8 @@
   const captureCenters=new WeakMap();
   function captureCenterTiles(world,camps) {
     let cache=captureCenters.get(world);
-    if (!cache || cache.camps.length!==camps.length ||
+    const terrain=W.traversalRevision(world.map);
+    if (!cache || cache.terrain!==terrain || cache.camps.length!==camps.length ||
         camps.some((camp,i)=>camp!==cache.camps[i] || camp.p!==cache.positions[i])) {
       const tiles=new Int32Array(S.WIDTH*S.HEIGHT);
       for (const camp of camps) {
@@ -582,13 +689,64 @@
         for (let dy=-4;dy<=4;dy++) for (let dx=-4;dx<=4;dx++) {
           if (dx*dx+dy*dy>16 || x+dx<0 || y+dy<0 || x+dx>=S.WIDTH || y+dy>=S.HEIGHT) continue;
           const p=S.index(x+dx,y+dy);
-          tiles[p] ||= camp.id;
+          if(B.landConnected(world,camp.p,p))tiles[p] ||= camp.id;
         }
       }
-      cache={camps,positions:camps.map(camp=>camp.p),tiles};
+      cache={terrain,camps,positions:camps.map(camp=>camp.p),tiles};
       captureCenters.set(world,cache);
     }
     return cache.tiles;
+  }
+
+  // An actual deserter keeps their military identity but is temporarily
+  // unavailable for command and occupation until the retreat has ended.
+  function militaryPanic(world,unit) {
+    return Boolean(unit?.militia && !unit.attackTarget &&
+      unit.brainCooldowns?.regimentPanicCamp===unit.camp &&
+      (unit.brainCooldowns?.regimentPanic>world.tick ||
+        unit.task?.type==='flee' && unit.task.reason==='regimentPanic'));
+  }
+
+  // Both an actual ordered withdrawal and a leaderless fall-back have
+  // abandoned the assault. A player-issued manual attack stays independent.
+  function regimentDisengaging(world,unit){
+    if(!unit?.militia||unit.attackTarget)return false;
+    const army=city(world,unit.camp)?.army;
+    return Boolean(army?.stage==='muster'&&army.regroupUntil!=null&&
+      army.soldiers.includes(unit.id)&&(army.captain==null||army.battleCommand==='regroup'));
+  }
+
+  // A roster member still counts for recruitment, but not for control while leaving a fight.
+  function canContestCity(world,unit) {
+    if(unit.embarked || unit.insideBuilding!=null || (!unit.militia && !unit.inCombat) || !adult(world,unit))return false;
+    if(unit.task?.type==='withdraw' || unit.task?.type==='flee'||militaryPanic(world,unit))return false;
+    if(regimentDisengaging(world,unit))return false;
+    return !world.warState?.actors?.['p:'+unit.id]?.retreat;
+  }
+
+  function rivalOccupationPower(world,power,cityTribe,attacker){
+    if(!attacker)return 0;
+    let strength=0;
+    for(const [id,present] of power){
+      if(id!==cityTribe && id!==attacker[0] && enemies(world,id,cityTribe)
+          && enemies(world,id,attacker[0]))strength+=present;
+    }
+    return strength;
+  }
+
+  // The inspector uses the same occupation eligibility and tile precedence as capture().
+  const occupationCampId=(world,p,centers)=>centers[p]||world.zoneCamps[B.zoneAt(p)];
+
+  function armyContestingTarget(world,camp){
+    const army=camp.army, target=S.reportCamp(world,army?.target);
+    if(!target?.formed || !(target.capture>0) || target.captureBy!==camp.tribe ||
+       !enemies(world,camp.tribe,target.tribe))return false;
+    const centers=captureCenterTiles(world,world.camps.filter(site=>site.formed));
+    return army.soldiers.some(id=>{
+      const unit=S.personAt(world,id);
+      return unit?.alive && unit.camp===camp.id && canContestCity(world,unit) &&
+        occupationCampId(world,unit.p,centers)===target.id && W.insideFortification(target,unit.p) && B.landConnected(world,target.p,unit.p);
+    });
   }
 
   function capture(world) {
@@ -604,7 +762,7 @@
     const zonePowers=world.laws.borderStealing?new Map():null;
     for(const camp of camps)powers.set(camp.id,new Map());
     const alive = S.aliveUnits ? S.aliveUnits(world) : world.units.filter(u => u.alive);
-    for(const unit of alive)if(!unit.embarked && (unit.militia||unit.inCombat) && adult(world,unit)){
+    for(const unit of alive)if(canContestCity(world,unit)){
       const home=byId.get(unit.camp);
       if(!home)continue;
       const z=B.zoneAt(unit.p);
@@ -616,9 +774,10 @@
         if(prev)prev.power+=strength;
         else zp.set(home.tribe,{ power:strength,unit });
       }
-      const district=byId.get(world.zoneCamps[z]);
-      const local=byId.get(centers[unit.p]) ?? district;
-      if(!local || local.tribe!==home.tribe && !enemies(world,local.tribe,home.tribe))continue;
+      const local=byId.get(occupationCampId(world,unit.p,centers));
+      if(!local || local.tribe!==home.tribe && !enemies(world,local.tribe,home.tribe) ||
+          !B.landConnected(world,local.p,unit.p))continue;
+      if(local.tribe!==home.tribe&&!W.insideFortification(local,unit.p))continue;
       const sides=powers.get(local.id);
       sides.set(home.tribe,(sides.get(home.tribe)??0)+strength);
     }
@@ -674,7 +833,7 @@
         continue;
       }
       const defense=(power.get(camp.tribe)??0)+2*towers.length;
-      const difference=(attack?.[1]??0)-defense;
+      const difference=(attack?.[1]??0)-defense-rivalOccupationPower(world,power,camp.tribe,attack);
       const move=attack?Math.max(-1.25,Math.min(4,difference*.24)):-1;
       camp.capture=Math.max(0,Math.min(towers.length?95:100,current+move));
       if(!camp.capture && !attack){camp.captureBy=null;camp.captureLocked=false;}
@@ -703,6 +862,8 @@
     W.moveMember(world,unit,camp.id);
     Object.assign(unit,{ p,previous:p,joinedDay:S.dayOf(world),militia:false });
   }
+
+  function defenseWarRecord(world,a,b){return warMark(world,world.relations[keyFor(a,b)] ?? {});}
 
   function warMark(world,pair,ending=null){
     if(!war(pair))return null;
@@ -757,7 +918,8 @@
       siegeCache.set(world,cache);
     }
     if(!cache.camps.has(camp.id)){
-      const hostile=cache.fighters.some(f=>enemies(world,camp.tribe,f.tribe) && S.distance(f.p,camp.p)<=8) ||
+      const hostile=cache.fighters.some(f=>enemies(world,camp.tribe,f.tribe) && S.distance(f.p,camp.p)<=8 &&
+        B.landConnected(world,camp.p,f.p)) ||
         world.raids.some(r=>r.camp===camp.id && S.dayOf(world)>=r.breakthrough && r.people.some(u=>u.hp>0 && S.distance(u.p,camp.p)<=8));
       cache.camps.set(camp.id,hostile);
     }
@@ -817,14 +979,15 @@
       camp.leader=leader.id;
     }
     let faction=id;
-    while(world.tribes[faction])faction=world.nextCamp++;
-    world.tribes[faction]={ seat:id,level:Math.max(1,realm.level-1),name:camp.name,maxCities:2,founded:S.dayOf(world),colorIndex:S.newRealmColor(world,faction,camp.p,camp.id) };
+    while(world.tribes[faction]||world.royalArchive?.[faction]||world.discoveries.kingdoms.includes(faction))faction=world.nextCamp++;
+    const style=S.royalNamingStyle(world,camp,leader,false);
+    world.tribes[faction]={ seat:id,level:Math.max(1,realm.level-1),name:S.newRealmName(world,faction,camp.p,camp.name,style),nameStyle:style,maxCities:2,founded:S.dayOf(world),colorIndex:S.newRealmColor(world,faction,camp.p,camp.id) };
     Object.assign(camp,{ tribe:faction,zoneFounded:faction,loyalty:1000,capture:0,captureBy:null,captureLocked:false });
     camp.rebellionAfter=S.dayOf(world)+36;
     W.moodEvent(world,leader,45,'登基称王','happy');
     B.transferZones(world,camp,parent);
     delete world.plots['city:'+id];
-    W.log(world,'独立',leader.card.name+'率'+camp.name+'脱离'+name(world,parent)+'，加冕称王。',camp.p,leader.id);
+    W.log(world,'独立',leader.card.name+'率'+camp.name+'脱离'+name(world,parent)+'国，建立'+name(world,faction)+'国。',camp.p,leader.id);
     if(forced || world.laws.diplomacy)startWar(world,faction,parent,camp.p,forced);
     return null;
   }
@@ -870,8 +1033,8 @@
 
       if (formedCamps.length > 0 && realmAlive) {
         if (!formedCamps.some(c => c.id === realm.seat)) {
-          const next=replaceCapital(world,id);
-          if (next) realm.name=next.name;
+          // The polity survives a capital transfer; retain its historical title.
+          replaceCapital(world,id);
         }
         continue;
       }
@@ -1020,7 +1183,7 @@
       return score;
     };
     return shoreline(world,search(world,camp.p),35)
-      .filter(site=>(world.zones[B.zoneAt(site.p)]===camp.tribe || site.distance<=10) && !occupied.has(site.p) && !S.treeAltarContains(world,site.p))
+      .filter(site=>(world.zones[B.zoneAt(site.p)]===camp.tribe || site.distance<=10) && !occupied.has(site.p) && !world.camps.some(c=>W.reservedWall(c,site.p,world)) && !S.treeAltarContains(world,site.p))
       .map(site=>({...site,space:clearance(site.p)}))
       .filter(site=>site.space>=2)
       .sort((a,b)=>Number(b.space>=3)-Number(a.space>=3) || a.distance-b.distance || b.space-a.space ||
@@ -1053,6 +1216,7 @@
     Object.assign(boat,{ people:[],mode:null,path:[],stage:'idle',loading:null,landing:null,settlement:null,target:null });
     delete boat.armyReturning;
     delete boat.targetRealm;
+    delete boat.targetCamp;
     delete boat.colonyReturning;
     delete boat.colonyFood;
     delete boat.colonyWood;
@@ -1400,15 +1564,41 @@
     const shore=returning && nav.steps[dock.sea]>=0?dock:bestPort(world,destination.p,nav);
     if(!shore || !launch(world,boat,where,shore,army.soldiers.filter(id=>{
       const unit=S.personAt(world,id);
-      return unit?.alive && source.steps[unit.p]>=0;
+      return unit?.alive && !militaryPanic(world,unit) && source.steps[unit.p]>=0;
     }),'army'))return null;
     boat.armyReturning=returning;
-    if (!returning) boat.targetRealm=destination.tribe;
+    if (!returning){boat.targetRealm=destination.tribe;boat.targetCamp=destination.id;}
     return boat;
   }
 
+  const visualLandings=new WeakMap();
+  function confirmedLanding(world,id,started,sequence) {
+    const batch=visualLandings.get(world);
+    if(batch?.tick!==world.tick)return null;
+    const landing=batch.byBoat.get(id);
+    return landing && landing.started===started && landing.event.sequence>sequence?landing.event:null;
+  }
+
+  function redirectFortifiedLanding(world,boat,dock){
+    const nav=search(world,boat.p,true),old=boat.landing?.p;
+    const shore=Number.isInteger(old)?bestPort(world,old,nav,32):null;
+    if(shore&&land(world,shore.p)){
+      Object.assign(boat,{landing:{p:shore.p,sea:shore.sea},target:shore.p,path:stepsTo(nav,shore.sea),revision:W.traversalRevision(world.map)});
+      return true;
+    }
+    if(turnBoatHome(world,boat,dock)){
+      if(boat.mode==='army')boat.armyReturning=true;
+      else if(boat.mode==='colony'){boat.colonyReturning=true;boat.settlement=null;}
+      return true;
+    }
+    return false;
+  }
   function finishVoyage(world,boat) {
     const camp=city(world,boat.camp), { landing,mode,settlement }=boat;
+    if(W.fortificationHas(world.map)&&(!landing||!land(world,landing.p)||!W.neighbors(boat.p).includes(landing.p))){
+      if(!redirectFortifiedLanding(world,boat,dockFor(camp,boat)))abortBoat(world,boat);
+      return;
+    }
     const party=boat.people.map(id=>S.personAt(world,id)).filter(unit=>unit?.alive&&unit.embarked===boat.id);
     let colony=null;
     if(mode==='colony' && world.laws.expansion && !boat.colonyReturning && settlement!=null && camp?.formed && party.length>=2 && W.viableFrontier(world,settlement) &&
@@ -1432,9 +1622,16 @@
     if(colony){
       B.updateZones(world);
       W.log(world,'拓荒',party.length+' 名拓荒者跨海登陆，建立分城'+colony.name+'。',settlement,colony.leader);
-    }else if(mode==='army'){
+    }else if(mode==='army' && party.length){
       if(camp?.army){camp.army.stage=boat.armyReturning?'return':'march';camp.army.landedDay=S.dayOf(world);}
-      W.log(world,'登陆',camp.name+'的军团在海岸登陆，兵力 '+party.length+'。',landing.p,camp.army?.captain);
+      if(boat.armyReturning){
+        W.log(world,'归港',camp.name+'的军团返回本港，'+party.length+' 人上岸。',landing.p,camp.army?.captain);
+      }else{
+        W.log(world,'登陆',camp.name+'的军团在海岸登陆，兵力 '+party.length+'。',landing.p,camp.army?.captain);
+        let batch=visualLandings.get(world);
+        if(batch?.tick!==world.tick)visualLandings.set(world,batch={tick:world.tick,byBoat:new Map()});
+        batch.byBoat.set(boat.id,{started:boat.started,event:world.events[0]});
+      }
     }else if(party.length){
       if(boat.colonyReturning)refundColony(camp,boat);
       for(const unit of party){
@@ -1444,6 +1641,37 @@
       }
     }
     abortBoat(world,boat);
+  }
+
+  function armyVoyageEnded(world,boat) {
+    const camp=city(world,boat.camp);
+    if(!world.laws.armies || !camp?.formed)return true;
+    if(boat.targetRealm==null)return false;
+    if(!enemies(world,camp.tribe,boat.targetRealm))return true;
+    // Existing v13 files stored the order on the regiment, not on the ship.
+    const siteId=boat.targetCamp ?? camp.army?.target;
+    if(siteId==null)return false;
+    const site=city(world,siteId);
+    return !site?.formed || site.tribe!==boat.targetRealm;
+  }
+
+  // Boarding is a local land approach, not an arbitrary shortcut within
+  // a continent. A radius-two candidate can reach the quay within four
+  // orthogonal walkable steps (small detours allowed).
+  function boardingReach(world,at,faction) {
+    const seen=new Set();
+    const allowed=p=>S.isWalkable(world.map,p)&&!W.militaryWallBlocks(world,p,faction);
+    if(!allowed(at))return seen;
+    seen.add(at);let edge=[at];
+    for(let depth=0;depth<4&&edge.length;depth++){
+      const next=[];
+      for(const p of edge)for(const q of W.neighbors(p)){
+        if(seen.has(q)||!allowed(q))continue;
+        seen.add(q);next.push(q);
+      }
+      edge=next;
+    }
+    return seen;
   }
 
   function boatsTick(world) {
@@ -1463,8 +1691,12 @@
         commercialTick(world,boat,camp,dock);
         continue;
       }
-      if (boat.mode==='army' && !boat.armyReturning &&
-          (!world.laws.armies || (boat.targetRealm!=null && !enemies(world,camp.tribe,boat.targetRealm)))) {
+      // Without embarked survivors this is an empty hull, not an active expedition.
+      if(boat.mode==='army' && boat.stage==='sailing' && !boat.people.some(id=>{
+        const unit=S.personAt(world,id);
+        return unit?.alive && unit.embarked===boat.id;
+      }))abortBoat(world,boat);
+      if (boat.mode==='army' && !boat.armyReturning && armyVoyageEnded(world,boat)) {
         if (boat.stage==='sailing' && turnBoatHome(world,boat,dock)) boat.armyReturning=true;
         else abortBoat(world,boat);
       }
@@ -1473,6 +1705,10 @@
         if(home.steps[dock.sea]>=0){
           boat.path=stepsTo(home,dock.sea);boat.stage='returning';boat.revision=W.traversalRevision(world.map);
         }
+      }
+      if(boat.stage==='sailing'&&W.fortificationHas(world.map)&&boat.landing&&!land(world,boat.landing.p)){
+        if(!redirectFortifiedLanding(world,boat,dock))abortBoat(world,boat);
+        continue;
       }
       if(boat.revision!==W.traversalRevision(world.map) && boat.stage!=='idle'){
         const sea=boat.stage==='returning'?dock.sea:boat.stage==='sailing'?boat.landing.sea:boat.loading.sea;
@@ -1490,8 +1726,18 @@
         }
       }
       if(boat.stage==='boarding'){
-        boat.people=boat.people.filter(id=>S.personAt(world,id)?.alive);
-        const ready=boat.people.map(id=>S.personAt(world,id)).filter(unit=>nearby(world,unit,boat.loading.p,2));
+        // A nearby silhouette across a water channel is not on the boarding
+        // shore. Keep same-city soldiers on the roster; require actual land
+        // connection at the time of boarding (after terrain/ownership edits).
+        boat.people=boat.people.filter(id=>{
+          const unit=S.personAt(world,id);
+          return unit?.alive && (boat.mode!=='army' || unit.camp===camp.id &&
+            (boat.armyReturning || unit.militia && camp.army?.soldiers.includes(id)) && !militaryPanic(world,unit));
+        });
+        const reach=boardingReach(world,boat.loading.p,camp.tribe);
+        const ready=boat.people.map(id=>S.personAt(world,id)).filter(unit=>
+          nearby(world,unit,boat.loading.p,2) && reach.has(unit.p) &&
+          (boat.mode!=='army' || !unit.attackTarget && !unit.guard && !unit.trip && !unit.quarrel && !militaryPanic(world,unit)));
         const captain=camp.army?.captain;
         const wait=world.tick-boat.started;
         const enough=boat.mode==='army'
@@ -1507,7 +1753,7 @@
       }
       if(boat.stage==='sailing')for(const id of boat.people){
         const unit=S.personAt(world,id);
-        if(unit?.alive){unit.p=boat.p;busy.add(id);}
+        if(unit?.alive && unit.embarked===boat.id){unit.p=boat.p;busy.add(id);}
       }
     }
     return busy;
@@ -1515,15 +1761,21 @@
 
   function chooseTarget(world,camp,army,hostiles) {
     const current=city(world,army.target);
-    if(current?.formed && hostiles.includes(current.tribe))return current;
+    const retaining=current?.formed && hostiles.includes(current.tribe);
+    const boat=transports(world,camp.id);
+    // Active crossings are validated by the fleet; never cancel passengers here.
+    if(retaining && boat?.mode==='army' && !boat.armyReturning
+      && ['approaching','boarding','sailing'].includes(boat.stage))return current;
     const targets=world.camps.filter(other=>other.formed && hostiles.includes(other.tribe));
-    const reachable=search(world,camp.p), boat=transports(world,camp.id),
-      dock=camp.buildings.find(building=>building.type==='dock');
-    const naval=boat && dock && water(world.map,dock.sea)?search(world,dock.sea,true):null;
+    const reachable=search(world,camp.p), dock=boat && dockFor(camp,boat);
+    if(retaining && reachable.steps[current.p]>=0)return current;
+    const naval=dock && reachable.steps[dock.p]>=0 && water(world.map,dock.sea)
+      ?search(world,dock.sea,true):null;
     const ranked=[];
     for(const target of targets){
       const steps=reachable.steps[target.p], sea=steps<0 && naval?bestPort(world,target.p,naval):null;
       if(steps<0 && !sea)continue;
+      if(retaining && current===target)return current;
       let value=steps>=0?steps:naval.steps[sea.sea]*.72+sea.distance+14;
       if(army.tactic==='flank'){
         value+=(target.army?.soldiers.length??0)*3+siegeTowers(target).length*13;
@@ -1551,8 +1803,103 @@
     return waypoints.sort((a,b)=>a[1]-b[1])[0]?.[0] ?? -1;
   }
 
+  function reachableSiegeTower(camp,steps){
+    // Select the first actual reachable obstacle on the army's route, not the
+    // first tower in the town's construction history. Stable tile tie-break.
+    let best=null, cost=Infinity;
+    for(const tower of siegeTowers(camp)){
+      const d=steps[tower.p];
+      if(d>=0 && (d<cost || d===cost && tower.p<best)){
+        best=tower.p;cost=d;
+      }
+    }
+    return best;
+  }
+
+  // A wounded captain stays on the roster. Use the front-line member's
+  // position to finish a land flanking order while the captain withdraws.
+  function flankReference(world,captain,soldiers,point,target,route){
+    if(canContestCity(world,captain))return captain;
+    const withdrawing=captain.task?.type==='withdraw'||world.warState?.actors?.['p:'+captain.id]?.retreat;
+    if(!withdrawing)return captain;
+    let front=null, best=Infinity;
+    for(const unit of soldiers){
+      if(unit===captain || !unit.alive || unit.attackTarget || unit.guard || unit.expeditionBoat ||
+         !canContestCity(world,unit) || route.steps[unit.p]<0)continue;
+      const distance=Math.min(S.distance(unit.p,point)-2,S.distance(unit.p,target.p)-4);
+      if(distance<best || distance===best && unit.id<front?.id){front=unit;best=distance;}
+    }
+    return front??captain;
+  }
+
+  // The last resolved actual battle snapshot is sufficient to identify
+  // nearby fighting soldiers when the living commander has begun withdrawing.
+  // HP alone is not withdrawal: a loyal low-HP defender who stays is untouched.
+  function retreatHandoverContext(world,camp,army,captain){
+    const saved=world.warState?.actors;
+    if(!saved)return null;
+    const members=new Map();
+    const pos=p=>({x:S.xOf(p)+.5,y:S.yOf(p)+.5});
+    const actual=(person,model)=>model&&Number.isFinite(model.x)&&Number.isFinite(model.y)&&
+      model.x>=0&&model.y>=0&&model.x<S.WIDTH&&model.y<S.HEIGHT&&
+      S.index(Math.floor(model.x),Math.floor(model.y))===person.p;
+    for(const id of army.soldiers){
+      const u=S.personAt(world,id),a=saved['p:'+id];
+      if(!u?.alive||!actual(u,a)||a.treeFight||!(u.inCombat||a.wasEngaged))continue;
+      members.set(id,{p:u.p,x:a.x,y:a.y,hp:u.hp,maxHp:u.maxHp,retreat:Boolean(a.retreat),field:true});
+    }
+    if(!members.size)return null;
+    const model=saved['p:'+captain.id],at=actual(captain,model)?model:pos(captain.p);
+    return {p:captain.p,x:at.x,y:at.y,members};
+  }
+
+  // Without a field commander, surviving land troops can physically fall
+  // back to their own muster. This is a fallback route, not a new command
+  // issued by the dead or wounded captain; manual/shelter/sea tasks keep
+  // their existing priorities and disconnected troops are not teleported.
+  function returnUncommanded(world,camp,army,people,missions){
+    const home=search(world,camp.p),troops=new Set(army.soldiers);
+    for(const unit of people){
+      if(!troops.has(unit.id)||!unit.alive||!unit.militia||!adult(world,unit)||
+         unit.embarked||unit.expeditionBoat||unit.trip||unit.guard||unit.quarrel||unit.attackTarget||
+         militaryPanic(world,unit)||world.map.tiles[unit.p]===S.T.shallow||home.steps[unit.p]<0)continue;
+      missions.set(unit.id,{goal:camp.p,camp,assault:false,army:true,leash:3,tactic:'standard',uncommanded:true});
+    }
+  }
+
+  // The roster is not the muster. A person cannot count toward departure
+  // merely because their tile is near the city: guard/manual tasks, indoor
+  // recovery, open water, disconnected banks and an absent commander do not
+  // provide a ready formation. Use the same predicate for the city panel.
+  function musterStatus(world,camp,homeland=search(world,camp.p)){
+    const army=camp?.army;
+    if(!army)return null;
+    const ready=unit=>Boolean(unit?.alive&&unit.hp>unit.maxHp*.35&&unit.camp===camp.id&&unit.militia&&
+      adult(world,unit)&&!unit.embarked&&!unit.expeditionBoat&&!unit.trip&&!unit.guard&&!unit.quarrel&&
+      !unit.attackTarget&&unit.insideBuilding==null&&!militaryPanic(world,unit)&&
+      !['withdraw','flee'].includes(unit.task?.type)&&!world.warState?.actors?.['p:'+unit.id]?.retreat&&
+      W.safeWalk(world.map,unit.p)&&homeland.steps[unit.p]>=0&&nearby(world,unit,camp.p,6));
+    const ids=[...new Set(army.soldiers)].filter(id=>ready(S.personAt(world,id)));
+    const required=Math.max(1,Math.ceil(army.max*.70));
+    const captainReady=ids.includes(army.captain);
+    const elapsed=army.musterSince!=null&&S.dayOf(world)-army.musterSince>=12;
+    const regrouping=army.regroupUntil!=null;
+    return {ids,ready:ids.length,required,captainReady,elapsed,regrouping,
+      regroupRemaining:regrouping?Math.max(0,army.regroupUntil-world.tick):0,
+      canDepart:captainReady&&(regrouping?army.regroupUntil<=world.tick&&ids.length>=required:
+        ids.length>=required||elapsed&&ids.length>0)};
+  }
+
   function armyOrders(world,missions,byCamp,warSides) {
-    const camps=world.camps.filter(camp=>camp.formed && camp.army?.captain);
+    const camps=world.camps.filter(camp=>{
+      if(!camp.formed || !camp.army)return false;
+      const army=camp.army;
+      if(!army.soldiers.some(id=>S.personAt(world,id)?.alive)){
+        if(army.soldiers.length || army.captain!=null || army.target!=null || army.stage!=='patrol')resetEmptyArmy(army);
+        return false;
+      }
+      return Boolean(army.captain)||army.stage==='muster'&&army.regroupUntil!=null;
+    });
     const troopByTribe=new Map();
     for(const camp of camps){
       const troops=camp.army.soldiers.map(id=>S.personAt(world,id)).filter(unit=>unit?.alive && !unit.embarked);
@@ -1560,21 +1907,58 @@
       troopByTribe.get(camp.tribe).push(...troops);
     }
     for(const camp of camps){
-      const army=camp.army, captain=S.personAt(world,army.captain);
-      if(!captain?.alive)continue;
-      const soldiers=(byCamp.get(camp.id)??[]).filter(unit=>army.soldiers.includes(unit.id) && !unit.trip && !unit.quarrel);
+      const army=camp.army;let captain=S.personAt(world,army.captain);
+      if(!captain?.alive&&army.captain==null&&army.stage==='muster'&&army.regroupUntil!=null){
+        delete army.battleCommand;
+        returnUncommanded(world,camp,army,byCamp.get(camp.id)??[],missions);
+        continue;
+      }
+      if(!captain?.alive||militaryPanic(world,captain)){delete army.battleCommand;delete army.regroupUntil;delete army.sortieStrength;continue;}
+      const soldiers=(byCamp.get(camp.id)??[]).filter(unit=>army.soldiers.includes(unit.id) && !unit.trip && !unit.quarrel && !militaryPanic(world,unit));
       const hostiles=warSides ? [...(warSides.get(camp.tribe) ?? [])] :
         Object.values(world.relations).filter(pair=>war(pair)&&pair.tribes.includes(camp.tribe))
           .map(pair=>pair.tribes.find(id=>id!==camp.tribe));
       const fleet=world.boats.find(boat=>boat.camp===camp.id && boat.mode==='army');
+      let commandUnavailable=false;
+      if(!fleet&&world.laws.armies&&hostiles.length&&['march','besiege','defend'].includes(army.stage)&&
+         !captain.embarked&&!captain.attackTarget&&(captain.task?.type==='withdraw'||captain.task?.type==='flee'||
+         world.warState?.actors?.['p:'+captain.id]?.retreat)){
+        const context=retreatHandoverContext(world,camp,army,captain);
+        commandUnavailable=true;
+        if(context){
+          const next=fieldCaptain(world,camp,army,context);
+          if(next&&next.person!==captain){
+            const previous=captain;captain=next.person;army.captain=captain.id;army.tactic=tacticsOf(captain);
+            delete army.battleCommand;commandUnavailable=false;
+            const target=city(world,army.target),enemy=target?.formed&&hostiles.includes(target.tribe)?target.tribe:hostiles.length===1?hostiles[0]:null;
+            W.log(world,'接旗',previous.card.name+'撤离前线，'+captain.card.name+'接过'+camp.name+'军旗。',next.actor.p,captain.id,false,
+              enemy!=null?defenseWarRecord(world,camp.tribe,enemy):null);
+          }
+        }
+        if(commandUnavailable){
+          delete army.battleCommand;
+          if(B.landConnected(world,captain.p,camp.p)){
+            const target=city(world,army.target),enemy=target?.formed&&hostiles.includes(target.tribe)?target.tribe:hostiles.length===1?hostiles[0]:null;
+            army.captain=null;army.tactic='standard';army.stage='muster';
+            army.regroupUntil=world.tick+S.DAY*2;army.musterSince=S.dayOf(world);army.flankPoint=null;
+            const departure=captain.hp<captain.maxHp*.45?'伤退':'脱离前线';
+            W.log(world,'军旗失落',captain.card.name+departure+'，附近无人能接旗，'+camp.name+'军团暂归营整军。',captain.p,null,false,
+              enemy!=null?defenseWarRecord(world,camp.tribe,enemy):null);
+            returnUncommanded(world,camp,army,byCamp.get(camp.id)??[],missions);
+            continue;
+          }
+        }
+      }
       const target=world.laws.armies && hostiles.length?chooseTarget(world,camp,army,hostiles):null;
-      const defending=hostiles.some(id=>troopByTribe.get(id)?.some(unit=>nearby(world,unit,camp.p,8)));
+      const defending=hostiles.some(id=>troopByTribe.get(id)?.some(unit=>canContestCity(world,unit) &&
+        nearby(world,unit,camp.p,8) && B.landConnected(world,camp.p,unit.p)));
       // Finish the encounter already at the enemy seat instead of making two armies swap homes again.
       const pressing=target && ['march','besiege'].includes(army.stage) && nearby(world,captain,target.p,10);
       const tactic=TACTICS[army.tactic]??TACTICS.standard;
       army.target=target?.id??null;
       let goal=camp.p, assault=false, follow=false, leash=9, anchored=false, activeBoat=fleet, siege=null;
       if(fleet?.stage==='sailing'){
+        delete army.battleCommand;delete army.regroupUntil;delete army.sortieStrength;
         army.stage='sailing';
         for(const unit of soldiers){
           if(unit.embarked) continue;
@@ -1586,6 +1970,7 @@
       const homeland=search(world,camp.p);
       const overseas=homeland.steps[captain.p]<0;
       if(overseas){
+        delete army.regroupUntil;delete army.sortieStrength;
         const shore=search(world,captain.p);
         const local=world.laws.armies && (target && shore.steps[target.p]>=0 ? target : world.camps
           .filter(site=>site.formed && hostiles.includes(site.tribe) && shore.steps[site.p]>=0)
@@ -1594,7 +1979,7 @@
           if(activeBoat)abortBoat(world,activeBoat);
           activeBoat=null;
           army.target=local.id;
-          siege=siegeTowers(local)[0]?.p ?? null;
+          siege=reachableSiegeTower(local,shore.steps);
           goal=siege ?? local.p;
           army.stage=S.distance(captain.p,goal)<=7?'besiege':'march';
           assault=follow=true;
@@ -1607,23 +1992,69 @@
           }
         }
       }else if(defending && !pressing){
+        delete army.regroupUntil;delete army.sortieStrength;
         if(activeBoat)abortBoat(world,activeBoat);
         activeBoat=null;
         army.stage='defend';
       }else if(!target){
+        delete army.regroupUntil;delete army.sortieStrength;
         if(activeBoat)abortBoat(world,activeBoat);
         activeBoat=null;
-        army.stage=soldiers.some(unit=>!nearby(world,unit,camp.p,6))?'return':'patrol';
+        army.stage=postwarArmyStage(world,camp,army,soldiers);
       }else{
-        const gathered=soldiers.filter(unit=>unit.hp>unit.maxHp*.35 && nearby(world,unit,camp.p,6)).length;
+        // A commander can deliberately pull a genuinely disrupted land
+        // regiment back to the existing muster positions. Count actual
+        // withdrawals/desertion or missing sortie personnel, not simply HP.
+        const withdrawing=unit=>unit.task?.type==='withdraw';
+        const landAssault=!fleet && homeland.steps[target.p]>=0;
+        if(!landAssault){delete army.regroupUntil;delete army.sortieStrength;}
+        const enrolled=army.soldiers.map(id=>S.personAt(world,id)).filter(u=>u?.alive&&u.camp===camp.id&&u.militia);
+        if(army.regroupUntil!=null&&army.regroupUntil<=world.tick){
+          // The deadline is a minimum regrouping period, not a command to
+          // turn around mid-route. Only physically returned ready troops
+          // satisfy the existing muster quorum.
+          const returned=musterStatus(world,camp,homeland);
+          if(returned.captainReady&&returned.ready>=returned.required)delete army.regroupUntil;
+        }
+        const marching=['march','besiege'].includes(army.stage);
+        if(landAssault&&marching&&(!Number.isInteger(army.sortieStrength)||army.sortieStrength<enrolled.length))army.sortieStrength=enrolled.length;
+        const missing=Math.max(0,(army.sortieStrength??enrolled.length)-enrolled.length);
+        const withdrawn=enrolled.filter(u=>withdrawing(u)||militaryPanic(world,u)||
+          world.warState?.actors?.['p:'+u.id]?.retreat).length;
+        const unavailable=missing+withdrawn;
+        const traits=captain.card.temper;
+        const patience=(army.tactic==='rush'?.65:army.tactic==='fortify'?.45:.50)+
+          (traits.includes('好战')?.05:0)-(traits.includes('谨慎')||traits.includes('沉着')||captain.attrs[3]>=10?.05:0);
+        const starting=Math.max(army.sortieStrength??0,enrolled.length);
+        let threat=null;
+        if(landAssault&&marching&&!defending&&!army.regroupUntil&&starting>=3&&unavailable>=2&&unavailable/starting>=patience&&
+          !captain.attackTarget&&!captain.embarked&&!['withdraw','flee'].includes(captain.task?.type)&&
+          !world.warState?.actors?.['p:'+captain.id]?.retreat&&S.distance(captain.p,camp.p)>6&&
+          soldiers.some(u=>u!==captain&&canContestCity(world,u)&&!u.guard&&!u.attackTarget&&!u.expeditionBoat&&nearby(world,u,captain.p,8)&&B.landConnected(world,u.p,captain.p))){
+          threat=hostiles.find(id=>troopByTribe.get(id)?.some(u=>canContestCity(world,u)&&
+            nearby(world,u,captain.p,8)&&B.landConnected(world,u.p,captain.p)))??null;
+        }
+        if(threat!=null){
+          army.regroupUntil=world.tick+S.DAY*2;
+          army.stage='muster';army.musterSince=S.dayOf(world);army.flankPoint=null;
+          W.log(world,'整军撤退',captain.card.name+'见部队 '+unavailable+'/'+starting+' 人已撤或离散，下令有序撤回'+camp.name+'整军。',captain.p,captain.id,false,defenseWarRecord(world,camp.tribe,threat));
+        }
+        const regrouping=landAssault&&army.regroupUntil!=null;
+        if(landAssault && ['march','besiege'].includes(army.stage) &&
+            soldiers.length>0 && soldiers.length===army.soldiers.filter(id=>!militaryPanic(world,S.personAt(world,id))).length &&
+            soldiers.every(unit=>unit.alive && unit.militia && !unit.embarked &&
+              !unit.attackTarget && homeland.steps[unit.p]>=0 && withdrawing(unit))){
+          army.stage='muster';
+          army.musterSince=S.dayOf(world);
+        }
         if(!['march','boarding','sailing','besiege','escort'].includes(army.stage)){
           const day=S.dayOf(world);
           if(army.stage!=='muster')army.musterSince=day;
           army.stage='muster';
           army.musterSince??=day;
-          if((gathered>=Math.max(1,Math.ceil(army.max*.70)) || gathered>0 && day-army.musterSince>=12) &&
-              nearby(world,captain,camp.p,6)){
-            army.stage='march';army.departed=day;army.flankPoint=null;
+          const gathered=musterStatus(world,camp,homeland);
+          if(!regrouping && gathered.canDepart){
+            army.stage='march';army.departed=day;army.flankPoint=null;army.sortieStrength=enrolled.length;
           }
         }
         if(army.stage!=='muster'){
@@ -1632,7 +2063,7 @@
             army.stage=activeBoat?'boarding':'muster';
           }else{
             army.stage='march';assault=true;follow=true;
-            siege=siegeTowers(target)[0]?.p ?? null;
+            siege=reachableSiegeTower(target,search(world,captain.p).steps);
             goal=siege??target.p;
             if(army.tactic==='fortify'){
               const engineer=byCamp.get(camp.id)?.find(unit=>unit.card.abilities?.some(id=>id==='cannon'||id==='frost') && !unit.embarked);
@@ -1642,7 +2073,8 @@
               }
             }else if(army.tactic==='flank'){
               army.flankPoint??=sideRoute(world,camp,target);
-              if(army.flankPoint>=0 && S.distance(captain.p,army.flankPoint)>2 && S.distance(captain.p,target.p)>4){
+              const front=army.flankPoint>=0?flankReference(world,captain,soldiers,army.flankPoint,target,search(world,target.p)):captain;
+              if(army.flankPoint>=0 && S.distance(front.p,army.flankPoint)>2 && S.distance(front.p,target.p)>4){
                 goal=army.flankPoint;leash=3;anchored=true;
               }else army.flankPoint=-1;
             }
@@ -1655,8 +2087,29 @@
         leash=activeBoat.stage==='approaching'?2:0;
         anchored=activeBoat.stage!=='approaching';
       }
-      if(army.stage==='patrol')continue;
+      if(army.stage==='patrol'){delete army.battleCommand;continue;}
       const boarding=activeBoat && ['approaching','boarding'].includes(activeBoat.stage);
+      // A real commander decides an order for this regiment, not every
+      // individual independently. A last stand is exceptional: an actual
+      // hostile regiment must be occupying the capital, with its commander
+      // present, alive and still defending. No save or card-pool changes.
+      let command=null;
+      if(!boarding && hostiles.length&&!commandUnavailable){
+        if(army.stage==='muster'&&army.regroupUntil!=null)command='regroup';
+        else if(army.stage==='defend'){
+          const traits=captain.card.temper;
+          const holdCapital=defending && world.tribes[camp.tribe]?.seat===camp.id &&
+            camp.capture>0 && hostiles.includes(camp.captureBy) && captain.hp>0 &&
+            captain.attrs[5]>=8 && traits.some(t=>['忠诚','勇敢','坚忍'].includes(t)) &&
+            !captain.embarked && !['withdraw','flee'].includes(captain.task?.type) &&
+            !world.warState?.actors?.['p:'+captain.id]?.retreat &&
+            nearby(world,captain,camp.p,8) && B.landConnected(world,captain.p,camp.p);
+          command=holdCapital?'lastStand':'hold';
+        }else if(['march','besiege'].includes(army.stage)){
+          command=army.tactic==='rush'?'press':army.tactic==='flank'?'flank':'advance';
+        }
+      }
+      if(command)army.battleCommand=command;else delete army.battleCommand;
       const flow=search(world,goal);
       const rosterTotal = Math.max(1, soldiers.length);
       for(let idx = 0; idx < soldiers.length; idx++){
@@ -1668,7 +2121,7 @@
         if(defending && (overseas || pressing && nearby(world,unit,camp.p,8)) && homeland.steps[unit.p]>=0) {
           const defSlot = leader ? camp.p : W.ringSlot(world, camp.p, idx, rosterTotal, 1, 3);
           const defGoal = homeland.steps[defSlot] >= 0 ? defSlot : camp.p;
-          missions.set(unit.id,{goal:defGoal,camp,assault:false,army:true,leash:9,tactic:army.tactic});
+          missions.set(unit.id,{goal:defGoal,camp,assault:false,army:true,leash:9,tactic:army.tactic,battleCommand:command});
           continue;
         }
         if(boarding && !activeBoat.people.includes(unit.id) || flow.steps[unit.p]<0) continue;
@@ -1679,7 +2132,7 @@
         }
         missions.set(unit.id,{ goal:unitGoal,camp,assault,siege:assault && goal===siege?siege:null,army:true,captain:leader,anchor:follow && !leader?captain.id:null,
           pace:leader && follow?tactic.pace:1, hold:anchored, boarding:Boolean(boarding),
-          leash:army.stage==='muster'?3:leash, tactic:army.tactic });
+          leash:army.stage==='muster'?3:leash, tactic:army.tactic,battleCommand:command });
       }
     }
   }
@@ -1789,15 +2242,16 @@
           roster(camp.army.soldiers)&&Number.isInteger(camp.army.max)&&camp.army.max>=0&&
           (camp.army.captain==null||camp.army.soldiers.includes(camp.army.captain)))) &&
       state.boats.every(boat=>boat && integer(boat.id)&&integer(boat.camp)&&position(boat.p)&&position(boat.previous)&&
-        roster(boat.passengers ?? boat.people)&&boatStages.includes(boat.stage)&&Array.isArray(boat.path)&&boat.path.every(position)&&
+        (boat.targetCamp==null || Number.isSafeInteger(boat.targetCamp) && boat.targetCamp>0)&&
+          roster(boat.passengers ?? boat.people)&&boatStages.includes(boat.stage)&&Array.isArray(boat.path)&&boat.path.every(position)&&
         (version<12 || Object.hasOwn(boatSpecs,boat.kind) && Number.isFinite(boat.hp) && boat.hp>0 &&
           Number.isFinite(boat.maxHp) && boat.hp<=boat.maxHp && Number.isInteger(boat.ownerTribe) && boat.ownerTribe>=0 &&
           (boat.dock==null || position(boat.dock))) &&
         (boat.kind && boat.kind!=='transport' || ['idle','returning'].includes(boat.stage)||port(boat.loading)&&port(boat.landing)));
   }
 
-  root.ShanheKingdoms = { TACTICS,TITLES,PLOTS,war,enemies,keyFor,name,office,overview,cardFields,tacticsOf,
-    recruit,onDeath,pickCapital,replaceCapital,gainXP,xpToNext,materials,foundRelic,inheritEquipment,inheritClan,succession,developmentDay,evacuate,capture,transfer,loyalty,besieged,plot,plotLeader,pruneExtinctRealms,politicsDay,startWar,peace,revolt,daily,
-    armyOrders,boatsTick,landContact,seaContact,maritimeDay,fragileOutpost,cancelColonization,demobilize,
+  root.ShanheKingdoms = { militaryPanic,regimentDisengaging,TACTICS,TITLES,PLOTS,war,enemies,keyFor,name,office,overview,cardFields,tacticsOf,
+    recruit,onDeath,pickCapital,replaceCapital,gainXP,xpToNext,materials,foundRelic,inheritEquipment,inheritClan,succession,developmentDay,evacuate,capture,transfer,loyalty,canRebel,besieged,plot,plotLeader,pruneExtinctRealms,politicsDay,startWar,peace,revolt,daily,
+    defenseWarRecord,armyContestingTarget,musterStatus,armyOrders,armyVoyageEnded,confirmedLanding,boatsTick,landContact,seaContact,maritimeDay,fragileOutpost,cancelColonization,demobilize,
     damageBoat,normalizeBoat,validState,validDevelopment,observeRoyalSeats,restoreRoyalArchive };
 })(globalThis);

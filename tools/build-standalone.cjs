@@ -18,13 +18,15 @@ const readScript = name => {
   return source.replace("'" + goldenTreeAsset + "'", "'" + goldenTreeData + "'");
 };
 // Keep the observation helpers with the view in the standalone script layout.
-const bundles = ['historical-cards.js','arena-abilities.js','world.js','history-book-data.js','card-provider.js','combat-sim.js','arena-maps.js','battle-abilities.js','world-conflict.js','arena-sim.js','pve.js','sandbox.js','kingdom.js','living-world.js','sandbox-audio.js',['world-observation.js','sandbox-view.js'],'history-book.js','world-backup.js','game.js'];
+const bundles = ['historical-cards.js','arena-abilities.js','world.js','history-book-data.js','card-provider.js','combat-sim.js','arena-maps.js','battle-abilities.js','world-conflict.js','arena-sim.js','pve.js','sandbox.js','kingdom.js','living-world.js','sandbox-audio.js',['world-observation.js','sandbox-view.js'],'history-book.js','world-backup.js',['world-abilities.js','minigame-registry.js','game.js'],'compact-observer.js'];
 const sources = bundles.map(bundle => [].concat(bundle).map(readScript).join('\n'));
 const css = read('style.css');
 
 let html = read('index.html').replace(/  <link rel="stylesheet" href="style\.css">/,() => '  <style>\n' + css + '\n  </style>');
 const bookCss=inlineBookAssets(read('history-book.css'));
 html=inlineBookAssets(html.replace('  <link rel="stylesheet" href="history-book.css">',()=>'  <style>\n'+bookCss+'\n  </style>'));
+const compactCss=read('compact-observer.css');
+html=html.replace('  <link rel="stylesheet" href="compact-observer.css">',()=>'<style>\n'+compactCss+'</style>');
 for (const name of bundles.flat()) html = html.replace('  <script src="' + name + '" defer></script>\n','');
 const inlined = sources.map(source => '<script>\n' + source + '\n</script>').join('\n');
 html = html.replace('</body>',() => inlined + '\n</body>');

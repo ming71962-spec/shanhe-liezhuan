@@ -1099,3 +1099,11 @@
  #history-book .book-count-bar button{padding:3px 6px;font-size:.73rem}
  #history-book .book-tome-pane{grid-template-columns:minmax(0,1fr) minmax(100px,.75fr);padding:9px}
 }
+
+#history-book .book-start-choice[hidden]{display:none}
+#history-book .book-start-choice{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 12px;border:1px solid #aa8a4f77;border-radius:8px;background:#253630eb;
+}
+#history-book .book-start-choice button{min-height:46px;color:#fff0c6;border-color:#aa8a4f}
+#history-book .book-start-choice p{flex:1 1 220px;margin:0;font:.78rem/1.55 system-ui,sans-serif;color:#ecdbb7}

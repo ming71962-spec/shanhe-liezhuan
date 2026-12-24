@@ -58,6 +58,12 @@
     return data;
   }
 
+  // Reuse the territory connectivity map; walkable fords connect shores, open water does not.
+  function landConnected(world,a,b) {
+    const {comp}=mapGeometry(world);
+    return Boolean(comp[a] && comp[a]===comp[b]);
+  }
+
   function neighboringRealms(world,campId) {
     const {edges} = mapGeometry(world), neighbors = new Set();
     for (const [zone,owner] of world.zoneCamps.entries()) if (owner === campId) {
@@ -324,7 +330,7 @@
   }
 
   function nearestLand(world,p) {
-    if(dry(world,p))return p;
+    if(dry(world,p)&&!W.fortificationAt(world.map,p))return p;
     if(!valid(p))return -1;
     const x=S.xOf(p),y=S.yOf(p);
     for(let r=1;r<Math.max(WIDTH,HEIGHT);r++) {
@@ -332,7 +338,7 @@
       for(let vy=Math.max(0,y-r);vy<=Math.min(HEIGHT-1,y+r);vy++) for(let vx=Math.max(0,x-r);vx<=Math.min(WIDTH-1,x+r);vx++){
         if(Math.max(Math.abs(vx-x),Math.abs(vy-y))!==r)continue;
         const at=S.index(vx,vy),d=(vx-x)**2+(vy-y)**2;
-        if(d<score && dry(world,at)){best=at;score=d;}
+        if(d<score && dry(world,at)&&!W.fortificationAt(world.map,at)){best=at;score=d;}
       }
       if(best>=0)return best;
     }
@@ -391,6 +397,7 @@
       camp.project=null;
     } else if (camp.buildings.includes(building)) {
       camp.buildings=camp.buildings.filter(item=>item!==building);
+      if(W.fortificationType(building.type))W.refreshFortifications(world);
       if (building.p!==camp.p) root.ShanheLiving.trimRoadEnd(world,building.p);
       if (camp.storeAt===building.p) camp.storeAt=null;
       if (camp.project?.p===building.p && camp.project.upgradeFrom) removeBuilding(world,camp,camp.project);
@@ -411,10 +418,12 @@
     world.ruins=world.ruins.filter(ruin=>!cells.has(ruin.p) || dry(world,ruin.p));
     for(const camp of world.camps){
       if(cells.has(camp.p) && !dry(world,camp.p)){
+        W.cancelFortificationPlan(world,camp);
         const p=nearestLand(world,camp.p);
         if(p>=0){camp.p=p;camp.zoneFounded=null;}else camp.formed=false;
       }
       for(const building of [...camp.buildings,camp.project].filter(Boolean)) if(cells.has(building.p) && !dry(world,building.p)) removeBuilding(world,camp,building);
+      if(camp.fortification&&[...cells].some(p=>W.reservedWall(camp,p)))W.validateFortificationPlan(world,camp);
     }
     for(const unit of world.units) if(unit.alive && !unit.embarked){
       if(cells.has(unit.p) && !W.residentTerrain(world.map,unit.p)){
@@ -786,5 +795,5 @@
     return unit.favorite;
   }
 
-  root.ShanheSandbox={ ZONE,COLS,ROWS,realmBorders,neighboringRealms,zoneLand:(world,p)=>mapGeometry(world).land[zoneAt(p)],zoneAt,zoneCenter,campZoneCap,campZoneCount,freeLandZonesAround,claimCandidate,claimZone,updateZones,canStealBorder,stealBorderZone,transferZones,dirty,natureDay,brush,nearestLand,terrain,drop,removeBuilding,ignite,tickFire,activeFires,bless,rain,thunder,forceWar,forcePeace,setLaw,favorite };
+  root.ShanheSandbox={ ZONE,COLS,ROWS,realmBorders,neighboringRealms,landConnected,zoneLand:(world,p)=>mapGeometry(world).land[zoneAt(p)],zoneAt,zoneCenter,campZoneCap,campZoneCount,freeLandZonesAround,claimCandidate,claimZone,updateZones,canStealBorder,stealBorderZone,transferZones,dirty,natureDay,brush,nearestLand,terrain,drop,removeBuilding,ignite,tickFire,activeFires,bless,rain,thunder,forceWar,forcePeace,setLaw,favorite };
 })(globalThis);

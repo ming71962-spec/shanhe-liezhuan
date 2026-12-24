@@ -860,7 +860,7 @@
         renderAchievements();
       } else {
         toPhase('cover');
-        updateCover(opts.welcome ? '欢迎来到《山河列传》！开局已赠 5,000 金币（50 抽），先翻阅史书抽取你的开国班底，再携众进入大世界吧。' : '');
+        updateCover(opts.welcome ? '开局已赠 5,000 金币（50 抽）。翻阅史书可选自己的开国班底。' : '');
       }
       host.onOpen?.();
       dialog.showModal();
