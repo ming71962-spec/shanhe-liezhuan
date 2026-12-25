@@ -2868,6 +2868,33 @@
       }
       return target;
     }
+  function folioFigure(canvas, card) {
+    canvas.width = 24;
+    canvas.height = 26;
+    const ctx = canvas.getContext('2d');
+    const style = Math.abs(Number(card.portrait) || 0);
+    const skin = ['#edc69b','#d8a87b','#b98662','#dcb48a','#f3c8a1'][style%5];
+    const fabrics = ['#657c62','#8b6652','#596f73','#a07c49','#7c6264'];
+    const cloth = fabrics[style%5];
+    const hair = ['#392e28','#3a2b25','#49352a','#332924'][style%4];
+    ctx.fillStyle = '#35271865';
+    ctx.fillRect(4,24,16,2);
+    ctx.fillRect(6,23,12,1);
+    const ink='#302923', light='#b7a073';
+    const paint=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+    paint(6,15,12,7,ink); paint(7,16,10,5,cloth);
+    paint(8,21,8,3,ink); paint(8,22,3,2,'#725542'); paint(13,22,3,2,'#725542');
+    paint(5,13,14,8,ink); paint(7,13,10,7,cloth);
+    paint(6,15,2,4,skin); paint(16,15,2,4,skin);
+    paint(9,16,7,1,light); paint(11,17,2,2,'#7d5a3e');
+    paint(6,5,12,9,ink); paint(8,5,9,8,skin);
+    paint(7,4,10,3,hair); paint(8,3,8,1,hair);
+    paint(7,7,2,5,hair); paint(15,6,2,2,hair); paint(16,9,2,2,skin);
+    paint(10,8,2,1,ink); paint(14,8,2,1,ink); paint(12,11,3,1,'#9a5f42');
+    paint(10,7,4,1,'#fff1c846');
+    if(card.sex==='女'){paint(6,8,2,6,hair);paint(17,8,2,6,hair);}
+    if(card.tier>=2){paint(8,5,8,1,light);paint(11,3,2,2,rankColors[card.tier] ?? light);}
+  }
   function face(canvas, card) {
     const ctx=canvas.getContext('2d');canvas.width=18;canvas.height=18;
     const skin=['#eac2a0','#dba985','#ca986e','#deb792','#f0c9a7'][card.portrait%5];
@@ -3334,7 +3361,7 @@
       ({ selected,following,showBounds,mapLayer,hover,selectedCard,attackPicker,speed,accumulator,activeBrush,grab,skyEffects }=options);
       drawWorld(options.now);
     }
-    return { setWorld,resize,fit,focus,zoom,atScreen,tileAt,clampCamera,camera,render,pick,pickAnimal,pickTree,face };
+    return { setWorld,resize,fit,focus,zoom,atScreen,tileAt,clampCamera,camera,render,pick,pickAnimal,pickTree,face,folioFigure };
   }
   root.ShanheView={ create,tribeColor,rankColors };
 })(globalThis);

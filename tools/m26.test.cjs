@@ -56,12 +56,16 @@ test('单文件 18 个脚本可解析，保留 44 个静态 DOM id，v13 往返�
   assert.equal(new Set([...shell(html).matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])).size,44);
   const index=readFileSync(path.join(__dirname,'..','index.html'),'utf8').replace(/\r\n/g,'\n');
   const style=readFileSync(path.join(__dirname,'..','style.css'),'utf8').replace(/\r\n/g,'\n');
-  assert.match(html,/data:audio\/wav;base64,/);
+  const bookDialog=shell(html).match(/<dialog\b[^>]*\sid\s*=\s*["']history-book["'][^>]*>/i)?.[0];
+  assert.ok(bookDialog,'standalone history-book dialog is present');
+  assert.doesNotMatch(bookDialog,/\sdata-sound(?=[\s=/>])/i,'the history-book dialog does not request a page-turn sound');
   assert.match(html,/#history-book \{/);
-  const reconstructed=shell(html).replace(/  <style>\n#history-book \{[\s\S]*?<\/style>/,'  <link rel="stylesheet" href="history-book.css">')
-    .replace(/data-sound="data:audio\/wav;base64,[^"]+"/,'data-sound="assets/history-book/turn-opt.wav"');
-  assert.equal(reconstructed,index.replace(/  <script src="[^"]+" defer><\/script>\n/g,'')
-    .replace('  <link rel="stylesheet" href="style.css">',()=> '  <style>\n'+style+'\n  </style>'));
+  const types={png:'image/png',webp:'image/webp',svg:'image/svg+xml',wav:'audio/wav'};
+  const inlineBook=txt=>txt.replace(/assets\/history-book\/[\w.-]+\.(png|webp|svg|wav)\b/g,
+    (name,ext)=>'data:'+types[ext]+';base64,'+readFileSync(path.join(__dirname,'..',name)).toString('base64'));
+  const reconstructed=shell(html).replace(/  <style>\n#history-book \{[\s\S]*?<\/style>/,'  <link rel="stylesheet" href="history-book.css">');
+  assert.equal(reconstructed,inlineBook(index.replace(/  <script src="[^"]+" defer><\/script>\n/g,'')
+    .replace('  <link rel="stylesheet" href="style.css">',()=> '  <style>\n'+style+'\n  </style>')));
   if(process.env.SHANHE_M26_BASELINE) assert.equal(shell(html),shell(readFileSync(process.env.SHANHE_M26_BASELINE,'utf8').replace(/\r\n/g,'\n')));
   const world=empty(),camp=settlement(world,p(40,36),4),[unit,friend]=S.members(world,camp);
   Object.assign(unit,{job:'smith',mood:-36,bestFriend:friend.id,thought:'采集完了'});

@@ -685,7 +685,15 @@
   });
   const historyBook=root.ShanheHistoryBook?.mount($('history-book'),{
     world:()=>world, save, renderHand, renderTotals, toast, flushAchievements, soundEnabled:()=>audioOn,
+    // Keep upstream achievement persistence and sound preference behavior.
+    claimAchievement:action=>{
+      const result=action();
+      if(result?.ok || result?.count>0)save();
+      return result;
+    },
+    toggleSound:()=>$('sound').click(),
     drawFace:(el,card)=>view.face(el,card),
+    drawFolioFigure:(el,card)=>view.folioFigure(el,card),
     personChronicle:unit=>O.personChronicle(world,unit),
     chronicleDate,
     onOpen(){
@@ -872,7 +880,10 @@
     skyEffects=skyEffects.filter(item=>now-item.at<(item.type==='rain'?780:540)).slice(-28);
     const activeBrush=hover>=0&&(tool&&!['war','peace','revolt','raid'].includes(tool)||selectedCard!=null) ?
       B.brush(hover,selectedCard!=null?1:brush):[];
-    view.render({now,speed,accumulator,hover,selected,following,showBounds:bounds,mapLayer:MAP_LAYERS[mapLayerIndex][0],selectedCard,attackPicker,activeBrush,grab,skyEffects});
+    // Do not paint the hidden map while the opaque book performs its draw.
+    const bookDialog=$('history-book');
+    const cinematic=bookDialog?.open&&['cover','turn'].includes(bookDialog.querySelector('.history-room')?.dataset.bookStage);
+    if(!cinematic)view.render({now,speed,accumulator,hover,selected,following,showBounds:bounds,mapLayer:MAP_LAYERS[mapLayerIndex][0],selectedCard,attackPicker,activeBrush,grab,skyEffects});
     requestAnimationFrame(frame);
   }
   window.addEventListener('pagehide',()=>{if(dirty)save();});
