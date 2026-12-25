@@ -24,6 +24,7 @@
   <script src="sandbox-audio.js" defer></script>
   <script src="world-observation.js" defer></script>
   <script src="sandbox-view.js" defer></script>
+  <script src="book-page-motion.js" defer></script>
   <script src="history-book.js" defer></script>
   <script src="game.js" defer></script>
 </head>
@@ -121,56 +122,189 @@
     <div id="dialog-body"></div>
   </dialog>
   <noscript>请启用 JavaScript 以打开山河列传。</noscript>
-  <dialog id="history-book" aria-label="山河列传史书" data-sound="assets/history-book/turn-opt.wav">
+  <dialog id="history-book" aria-label="山河列传史书">
     <div class="history-room">
       <header class="book-topbar">
-        <div class="book-brand">
-          <span class="book-seal" aria-hidden="true">史</span>
-          <div>
-            <h2>山河史书</h2>
-            <p class="book-subtitle">翻阅古今卷册，招募名士与众生入山河</p>
-          </div>
-        </div>
-        <div class="book-wallet" aria-label="当前资产">
-          <span class="book-coin">金币 <b data-book-wallet="coins">5000</b></span>
-          <span class="book-jade">古玉 <b data-book-wallet="jade">0</b></span>
-          <span class="book-hand">手牌 <b data-book-wallet="hand">0</b></span>
-        </div>
+        <button type="button" class="book-back-key" data-book="back" hidden>返回上一页</button>
         <button type="button" class="book-enter-world" data-book="close">进入山河大世界</button>
+        <div class="book-brand">
+          <h2>山河列传</h2>
+        </div>
+        <button type="button" class="book-odds-key" data-book="rules" aria-label="查看本卷概率与规则">
+          <span aria-hidden="true">i</span>
+        </button>
       </header>
       <section data-book="cover" class="book-cover-stage">
-        <div class="book-pity-bar" aria-label="保底进度与礼卷"></div>
-        <div class="book-cover-grid">
-          <aside class="history-volumes" aria-label="史书卷册"></aside>
-          <div class="book-tome-pane">
-            <div class="book-tome-head">
-              <h3 class="book-volume-title">基础卷</h3>
-              <span class="book-volume-badge">金币卷</span>
+        <div class="book-cover-heading">
+          <div class="book-account">
+            <div class="book-catalogue-banner">
+              <span>历史图鉴 <b class="book-catalogue-count">0 / 2,000</b></span>
+              <progress class="book-catalogue-progress" aria-label="历史图鉴收录进度" value="0" max="2000"></progress>
             </div>
-            <p class="history-rules"></p>
+            <div class="book-wallet" aria-label="当前资产">
+              <span class="book-coin">金币 <b data-book-wallet="coins">5000</b></span>
+              <span class="book-jade">古玉 <b data-book-wallet="jade">0</b></span>
+            </div>
+          </div>
+        </div>
+        <div class="book-tome-pane">
+          <div class="book-night-scene">
+            <span class="book-night-desk" aria-hidden="true"></span>
+          <div class="book-tome">
+            <button type="button" class="history-cover" data-book="open" title="点击书封开卷；也可按回车键或空格">
+              <span class="book-cover-art"><span class="book-cover-emblem">基础卷</span></span>
+            </button>
+            <span class="book-volume-badge" aria-label="可翻阅次数">×50</span>
+          </div>
+          </div>
+          <p class="book-open-hint">点击书封开卷</p>
+          <div class="book-draw-options">
             <div class="book-count-bar" role="group" aria-label="翻阅张数">
               <button type="button" data-book-count="1">单抽</button>
               <button type="button" data-book-count="5">五连</button>
               <button type="button" data-book-count="10" aria-pressed="true">十连</button>
             </div>
-            <button type="button" class="history-cover" data-book="open">
-              <span class="book-cover-emblem">山河列传</span>
-              <span class="book-cover-cta">翻阅 10 张</span>
+            <button type="button" class="book-cover-cta" data-book="draw" data-currency="coins">
+              <span class="book-cost-caption">开卷</span>
+              <span class="book-cost-count">十连</span>
+              <span class="book-ticket-currency">
+                <svg data-ticket-icon="coins" aria-hidden="true" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="15" fill="#8e5c32" stroke="#e7c98e" stroke-width="1.4"/><circle cx="18" cy="18" r="11.8" stroke="#d5a965" stroke-width="1"/><path d="M14 14h8v8h-8z" fill="#382b20" stroke="#f1d49a" stroke-width="1.3"/><path d="M18 5.5v4M18 26.5v4M5.5 18h4m17 0h4M9.6 9.6l2.2 2.2m14.4 14.4-2.2-2.2M9.6 26.4l2.2-2.2m14.4-14.4-2.2 2.2" stroke="#e5bf80" stroke-width="1.2" stroke-linecap="round"/></svg>
+                <svg data-ticket-icon="jade" aria-hidden="true" viewBox="0 0 36 36" fill="none"><path d="M18 1v5m-4 0 4 3 4-3" stroke="#e2bd80" stroke-width="1.5" stroke-linecap="round"/><path d="M18 7c7.4 0 13 5 13 11s-5.6 11-13 11S5 24 5 18 10.6 7 18 7Z" fill="#547e65" stroke="#b8d7aa" stroke-width="1.5"/><circle cx="18" cy="18" r="5.4" fill="#243f36" stroke="#d3e6b0" stroke-width="1.2"/><path d="M8.5 18c1.4-6 7.8-9 13.5-7.2M27.5 18c-1.4 6-7.8 9-13.5 7.2M18 29v4m-3.5-1.5L18 35l3.5-3.5" stroke="#b5d4a2" stroke-width="1.2" stroke-linecap="round"/></svg>
+                <span class="book-cost-amount">1,000 金币</span>
+              </span>
             </button>
-            <p class="history-message" role="status"></p>
+            <p class="book-shortfall" role="status" aria-atomic="true" hidden>
+              <strong class="book-shortfall-mark"></strong>
+              <span class="book-shortfall-amount"></span>
+            </p>
           </div>
+          <p class="history-message" role="status"></p>
+        </div>
+        <div class="book-tray">
+          <span class="book-tray-corner" aria-hidden="true"></span>
+          <span class="book-tray-corner" aria-hidden="true"></span>
+          <span class="book-tray-corner" aria-hidden="true"></span>
+          <span class="book-tray-corner" aria-hidden="true"></span>
+          <div class="book-category-switch" role="group" aria-label="卷目分类"></div>
+          <div class="history-volumes" aria-label="史书卷册"></div>
         </div>
       </section>
+      <section data-book="catalogue" class="book-catalogue-stage" hidden>
+        <h3 tabindex="-1">本世历史图鉴</h3>
+        <p class="book-catalogue-empty" hidden>本世尚未收录历史人物。</p>
+        <ul class="book-catalogue-list"></ul>
+      </section>
+      <section data-book="rules" class="book-side-page" hidden>
+        <header>
+          <h3 class="book-volume-title" tabindex="-1">基础卷</h3>
+          <button type="button" data-book="back-rules">返回史书</button>
+        </header>
+        <p class="history-rules"></p>
+      </section>
+      <section data-book="pity" class="book-side-page" hidden>
+        <header>
+          <h3 tabindex="-1">保底礼卷</h3>
+          <button type="button" data-book="back-pity">返回史书</button>
+        </header>
+        <p class="book-read-count">已阅 0 页</p>
+        <div class="book-pity-bar" aria-label="保底进度与礼卷"></div>
+      </section>
+      <footer class="book-dock">
+        <nav class="book-primary-nav" aria-label="史书导航">
+          <button type="button" data-book="home" aria-pressed="true">翻阅</button>
+          <button type="button" data-book="catalogue" aria-pressed="false">图鉴</button>
+        </nav>
+        <div class="book-auxiliary">
+          <button type="button" data-book="sound" aria-pressed="true">音效 · 开</button>
+          <button type="button" data-book="pity">保底礼卷 <span class="book-reward-badge" hidden></span></button>
+          <button type="button" data-book="achievements">山河功业 <span class="book-reward-badge" hidden></span></button>
+        </div>
+      </footer>
       <section data-book="turn" class="book-turn-stage" hidden>
-        <div class="history-leaf"></div>
-        <button type="button" data-book="skip">跳过翻页</button>
+        <div class="history-leaf" hidden aria-hidden="true"></div>
+        <div class="book-turn-sparks" aria-hidden="true"></div>
+        <div class="book-cine-haze" aria-hidden="true"></div>
+        <div class="book-cine-origin" aria-hidden="true" hidden><span class="cine-origin-label"></span></div>
+        <div class="book-cine-chart" aria-hidden="true">
+          <div class="cine-guofeng-ground"></div><div class="cine-guofeng-drift"></div>
+          <div class="cine-tier-signature"><div class="cine-local-wing cine-wing-upper"></div><div class="cine-local-current"></div></div>
+          <div class="cine-tier-accent"><div class="cine-local-wing cine-wing-lower"></div></div>
+        </div>
+        <div class="book-cine-sigil" aria-hidden="true"><span>命</span><i></i><b></b></div>
+        <div class="book-cine-rare-title" aria-hidden="true"><i></i><span></span><i></i></div>
+        <div class="book-cine-caption" aria-hidden="true"><i></i><span>山 河 · 天 命</span><i></i></div>
+        <div class="book-turn-imprint" aria-hidden="true">
+          <div class="cine-spread-left">
+            <span class="cine-spread-kicker">卷 首</span>
+            <div class="cine-spread-lines"><span>千载山河</span><span>一卷纪人</span><span>展卷阅史</span></div>
+            <span class="cine-spread-colophon">山河列传 · 藏书</span>
+          </div>
+          <div class="cine-right-leaf"><div class="book-turn-typeset">
+            <span class="book-turn-legend">山河列传</span>
+            <strong class="book-turn-volume">基础卷</strong>
+            <span class="book-turn-vermilion">启</span>
+            <small class="book-turn-count"></small>
+          </div></div>
+          <div class="cine-hinged-leaf" aria-hidden="true"><div class="cine-hinged-front"></div><div class="cine-hinged-back"></div></div>
+        </div>
+        <div class="book-cine-note" aria-hidden="true" data-card-grade="n">
+          <div class="cine-note-inner">
+            <div class="cine-note-top"><span class="cine-note-rank"></span><small>山河名录</small><i></i></div>
+            <div class="cine-note-scene"><canvas class="cine-note-figure" width="24" height="26"></canvas></div>
+            <div class="cine-note-name"></div><div class="cine-note-caption"><i></i><span>初见 · 入世</span><i></i></div>
+          </div>
+        </div>
+        <canvas class="book-motion-intro" aria-hidden="true" hidden></canvas>
+        <img data-cine-preload="core" src="assets/history-book/cine-flat-cover-c31.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="core" src="assets/history-book/cine-archival-left-c21d.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="core" src="assets/history-book/cine-archival-right-c21d.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="r" src="assets/history-book/guofeng-ground-r-c23b.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="r" src="assets/history-book/guofeng-drift-r.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="n" src="assets/history-book/guofeng-ground-n-c23b.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="n" src="assets/history-book/guofeng-drift-n.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="sr" src="assets/history-book/guofeng-ground-sr-c23b.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="sr" src="assets/history-book/guofeng-drift-sr.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="sr-plus" src="assets/history-book/guofeng-ground-sr-plus-c23b.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="sr-plus" src="assets/history-book/guofeng-drift-sr-plus.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ssr" src="assets/history-book/guofeng-ground-ssr-c15.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ssr" src="assets/history-book/guofeng-drift-ssr.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ur" src="assets/history-book/guofeng-ground-ur-c16.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ur" src="assets/history-book/guofeng-drift-ur.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="sr-plus" src="assets/history-book/guofeng-seal-sr-plus-c13.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="sr-plus" src="assets/history-book/guofeng-seal-upper-sr-plus-c13.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="sr-plus" src="assets/history-book/guofeng-seal-lower-sr-plus-c13.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ssr" src="assets/history-book/guofeng-crane-upper-body-ssr-c15.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ssr" src="assets/history-book/guofeng-crane-lower-body-ssr-c15.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ssr" src="assets/history-book/guofeng-crane-upper-wings-ssr-c15.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ssr" src="assets/history-book/guofeng-crane-lower-wings-ssr-c15.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ssr" src="assets/history-book/guofeng-cranes-ssr-c15.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ur" src="assets/history-book/guofeng-dragon-ur-c16.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ur" src="assets/history-book/guofeng-dragon-current-ur-c16.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="ur" src="assets/history-book/guofeng-imperial-ur-c16.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="core" src="assets/history-book/folio-pixel-valley.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="core" src="assets/history-book/night-painted-wide.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="core" src="assets/history-book/night-painted-room.webp" decoding="async" hidden alt="">
+        <img data-cine-preload="core" src="assets/history-book/cine-note-material-c17.webp" decoding="async" hidden alt="">
+        <img data-motion-source="paper" src="assets/history-book/folio-reference-grain.webp" hidden alt="">
+        <img data-motion-source="archivalPaper" src="assets/history-book/folio-archival-paper.webp" hidden alt="">
+        <img data-motion-source="cover" src="assets/history-book/night-reference-cover.webp" hidden alt="">
+        <img data-motion-source="desk" src="assets/history-book/desk-opt.webp" hidden alt="">
+        <button type="button" data-book="skip">跳过</button>
       </section>
       <section data-book="result" class="book-result-stage" hidden>
+        <div class="book-result-omen" aria-hidden="true"></div>
         <div class="book-summary-grid" aria-label="本次抽卡总览" hidden></div>
         <div class="history-folio">
           <article class="history-paper">
+            <div class="folio-scene" aria-hidden="true">
+              <img class="folio-pixel-view" src="assets/history-book/folio-pixel-valley.webp" width="300" height="100" alt="">
+              <canvas class="folio-person" width="24" height="26"></canvas>
+            </div>
+            <div class="folio-readable-panel">
             <div class="book-paper-head">
               <canvas class="book-portrait" width="36" height="36" aria-hidden="true"></canvas>
+              <span class="folio-rank" aria-hidden="true"></span>
+              <span class="folio-page-number" aria-hidden="true"></span>
               <div class="book-paper-meta">
                 <p class="history-volume"></p>
                 <h3 class="history-name" tabindex="-1"></h3>
@@ -180,13 +314,18 @@
             </div>
             <div class="history-details"></div>
             <footer class="book-result-actions">
+              <button type="button" data-book="back-catalogue" hidden>返回图鉴</button>
               <button type="button" data-book="previous">上一张</button>
               <button type="button" data-book="next">下一张</button>
               <button type="button" data-book="continue">继续翻阅</button>
               <button type="button" data-book="deploy">选中去投放</button>
               <button type="button" data-book="enter">携众入山河</button>
             </footer>
+            </div>
           </article>
+          <div class="folio-continuous-shell" aria-hidden="true"></div>
+           <span class="folio-flipping-sheet" aria-hidden="true"></span>
+           <canvas class="book-motion-leaf" aria-hidden="true" hidden></canvas>
           <nav class="book-tabs" aria-label="人物档案"></nav>
         </div>
         <p class="history-delivery" role="status"></p>
