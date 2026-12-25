@@ -46,22 +46,32 @@ function settlement(world,at,count) {
   return camp;
 }
 
-test('单文件 18 个脚本可解析，保留 44 个静态 DOM id，v13 往返及旧字段迁移',()=>{
+test('融合单文件 20 个脚本可解析，保留静态 DOM id，v13 往返及旧字段迁移',()=>{
   const file=path.join(__dirname,'..','山河列传.html');
   const html=readFileSync(file,'utf8').replace(/\r\n/g,'\n');
   const scripts=[...html.matchAll(/<script>\n([\s\S]*?)\n<\/script>/g)];
-  assert.equal(scripts.length,18);
+  assert.equal(scripts.length,20);
   scripts.forEach(([,code],i)=>new vm.Script(code,{filename:'inline-'+(i+1)}));
   const shell=text=>text.replace(/<script>\n[\s\S]*?\n<\/script>\n/g,'');
-  assert.equal(new Set([...shell(html).matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])).size,44);
+  const ids=[...shell(html).matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
+  for(const id of ["book-start-choice","book-founders","compact-menu","unit-inspector-nav","history-book","battle-jump"])assert.ok(ids.includes(id),id);
   const index=readFileSync(path.join(__dirname,'..','index.html'),'utf8').replace(/\r\n/g,'\n');
   const style=readFileSync(path.join(__dirname,'..','style.css'),'utf8').replace(/\r\n/g,'\n');
-  assert.match(html,/data:audio\/wav;base64,/);
+  const bookDialog=shell(html).match(/<dialog\b[^>]*\sid\s*=\s*["']history-book["'][^>]*>/i)?.[0];
+  assert.ok(bookDialog,'standalone history-book dialog is present');
+  assert.doesNotMatch(bookDialog,/\sdata-sound(?=[\s=/>])/i,'the history-book dialog does not request a page-turn sound');
   assert.match(html,/#history-book \{/);
-  const reconstructed=shell(html).replace(/  <style>\n#history-book \{[\s\S]*?<\/style>/,'  <link rel="stylesheet" href="history-book.css">')
-    .replace(/data-sound="data:audio\/wav;base64,[^"]+"/,'data-sound="assets/history-book/turn-opt.wav"');
-  assert.equal(reconstructed,index.replace(/  <script src="[^"]+" defer><\/script>\n/g,'')
-    .replace('  <link rel="stylesheet" href="style.css">',()=> '  <style>\n'+style+'\n  </style>'));
+  const types={png:'image/png',webp:'image/webp',svg:'image/svg+xml',wav:'audio/wav'};
+  const inlineBook=txt=>txt.replace(/assets\/history-book\/[\w.-]+\.(png|webp|svg|wav)\b/g,
+    (name,ext)=>'data:'+types[ext]+';base64,'+readFileSync(path.join(__dirname,'..',name)).toString('base64'));
+  const bookCss=inlineBook(readFileSync(path.join(__dirname,'..','history-book.css'),'utf8').replace(/\r\n/g,'\n'));
+  const compactCss=readFileSync(path.join(__dirname,'..','compact-observer.css'),'utf8').replace(/\r\n/g,'\n');
+  const expected=inlineBook(index.replace(/  <script src="[^"]+" defer><\/script>\n/g,'')
+    .replace('  <link rel="stylesheet" href="style.css">',()=> '  <style>\n'+style+'\n  </style>')
+    .replace('  <link rel="stylesheet" href="history-book.css">',()=> '  <style>\n'+bookCss+'\n  </style>')
+    .replace('  <link rel="stylesheet" href="compact-observer.css">',()=> '<style>\n'+compactCss+'</style>'));
+  assert.equal(shell(html),expected);
   if(process.env.SHANHE_M26_BASELINE) assert.equal(shell(html),shell(readFileSync(process.env.SHANHE_M26_BASELINE,'utf8').replace(/\r\n/g,'\n')));
   const world=empty(),camp=settlement(world,p(40,36),4),[unit,friend]=S.members(world,camp);
   Object.assign(unit,{job:'smith',mood:-36,bestFriend:friend.id,thought:'采集完了'});

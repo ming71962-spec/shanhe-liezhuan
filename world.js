@@ -69,6 +69,7 @@
   const reliefGranaryDesign='relief-granary', reliefGranaryCapacity=32;
   const isReliefGranary=b=>b?.type==='granary'&&b.design===reliefGranaryDesign;
   const recipe=building=>{
+    if(building.type==='dock'&&building.shipKind!=null)return kingdoms.shipRecipe(building.shipKind);
     const spec=isReliefGranary(building)?{...structures.granary,cost:12,stone:4,work:26}:buildingTiers[building.type]?.[building.tier ?? 1] ?? structures[building.type];
     if (!spec || !building.repair) return spec;
     return {...spec,cost:Math.floor(spec.cost*.6),stone:Math.floor((spec.stone??0)*.6),
@@ -366,14 +367,31 @@
     }
     event.warRecordId=meta.id;
     const {sequence,tick,type,message,at,unit}=event;
-    book.rows.push({sequence,tick,type,message,at,unit});
+    const row={sequence,tick,type,message,at,unit};
+    if(Number.isSafeInteger(meta.breachCamp)){
+      row.breachCamp=meta.breachCamp;
+      if(!Array.isArray(book.breachCities))book.breachCities=[];
+      if(!book.breachCities.includes(meta.breachCamp))book.breachCities.push(meta.breachCamp);
+    }
+    book.rows.push(row);
     book.last=sequence;
     if(type==='开战')book.opening=true;
     if(type==='占领')book.captures++;
     if(meta.ending)book.ending=meta.ending;
     if(book.rows.length>24){
       const minor=book.rows.findIndex(row=>row.type==='迫退'||row.type==='临阵脱逃'||row.type==='整军撤退');
-      book.rows.splice(minor<0?(book.opening?1:0):minor,1);
+      // Prefer to retain each city's first actual breach and the opening.
+      // If the book contains only milestones, retain the earliest breach
+      // and newest ones; the city ledger still prevents a duplicate.
+      let drop=minor;
+      if(drop<0&&book.rows.some(r=>Number.isSafeInteger(r.breachCamp))){
+        drop=book.rows.findIndex((r,i)=>i<book.rows.length-1&&r.type!=='开战'&&!Number.isSafeInteger(r.breachCamp));
+        if(drop<0){
+          const breaches=book.rows.map((r,i)=>Number.isSafeInteger(r.breachCamp)?i:-1).filter(i=>i>=0);
+          drop=breaches.find(i=>i!==breaches[0]&&i<book.rows.length-1)??(book.opening?1:0);
+        }
+      }
+      book.rows.splice(drop<0?(book.opening?1:0):drop,1);
       book.omitted++;
     }
     if(books.length>48){
@@ -384,7 +402,7 @@
   }
 
   function log(world, type, message, at = null, unit = null, wasLeader = false, warRecord = null) {
-    const kingdom = ['定居','建国','领袖','结盟','开战','备战','停战','破阵','迫退','临阵脱逃','整军撤退','自治','威胁','争议','独立','占领','毁灭','灭国','拓疆','通航','突围','谋划','接旗','军旗失落','登陆','归港','码头','造船','远航','拓荒','名器','氏族','继位','易姓'].includes(type);
+    const kingdom = ['定居','建国','领袖','结盟','开战','备战','停战','破阵','城防破口','迫退','临阵脱逃','整军撤退','自治','威胁','争议','独立','占领','毁灭','灭国','拓疆','通航','突围','谋划','接旗','军旗失落','登陆','归港','码头','造船','远航','拓荒','名器','氏族','继位','易姓'].includes(type);
     const person = personAt(world,unit);
     const favorite = Boolean(person?.favorite);
     const life = ['出生','逝世','阵亡'].includes(type);
@@ -1428,6 +1446,35 @@
     return dryLand(world.map,p)&&!treeAltarContains(world,p)&&world.map.resource[p]<RESOURCE.stone&&
       (!owner||owner===camp.id)&&(!realm||realm===camp.tribe);
   }
+  // Read-only work order target: unlike repairWorkTarget, this is valid
+  // on the way to a repair and does not require materials to be available.
+  function repairOrderTarget(world,unit,camp){
+    const task=unit?.task;
+    if(task?.type!=='repair'||!unit.alive||!camp||unit.camp!==camp.id||
+      unit.inCombat||unit.attackTarget||unit.embarked||unit.insideBuilding!=null)return null;
+    const b=camp.buildings.find(b=>b.p===(task.wallTarget??task.target)&&!b.ruin);
+    const max=structures[b?.type]?.hp;
+    if(!max||!(b.hp>0&&b.hp<max)||!dryLand(world.map,b.p)||world.map.fire?.[b.p])return null;
+    if(fortificationType(b.type)&&!wallWorkLegal(world,camp,b.p))return null;
+    if(b.type==='rampart'){
+      if(task.wallTarget!==b.p||!neighbors(b.p).includes(task.target)||
+        !factionWalk(world,unit,familyWalk)(world.map,task.target))return null;
+    }else if(task.wallTarget!=null||task.target!==b.p)return null;
+    return b;
+  }
+  // Shared read-only eligibility for real repairs and their visual pose.
+  function repairWorkTarget(world,unit,camp){
+    const task=unit.task;
+    if(task?.type!=='repair'||!camp)return null;
+    const target=camp.buildings.find(b=>b.p===(task.wallTarget??task.target));
+    if(task.wallTarget!=null&&(!target||target.type!=='rampart'||unit.p!==task.target||
+      !neighbors(target.p).includes(unit.p)||!factionWalk(world,unit,familyWalk)(world.map,unit.p)))return null;
+    if(fortificationType(target?.type)&&(!wallWorkLegal(world,camp,target.p)||target.ruin||
+      !(target.hp>0)||world.map.fire?.[target.p]))return null;
+    const maxHp=structures[target?.type]?.hp;
+    if(!maxHp||!(target.hp<maxHp)||camp.store.wood<.4||camp.store.stone<.2)return null;
+    return target;
+  }
   function reservedWall(camp,p,world=null){
     return Boolean(fortificationEdge(camp,p)&&(!world||wallWorkLegal(world,camp,p)));
   }
@@ -1469,9 +1516,17 @@
   function fortificationThreatened(world,camp){
     if(!camp.fortification)return false;
     const r=camp.fortification.radius+5;
-    return aliveUnits(world).some(u=>u.militia&&!u.embarked&&!u.trip&&u.camp!==camp.id&&
-      kingdoms.enemies(world,camp.tribe,campAt(world,u.camp)?.tribe)&&distance(u.p,camp.p)<=r)||
-      world.raids.some(raid=>raid.people.some(u=>u.hp>0&&distance(u.p,camp.p)<=r));
+    // A nearby but disconnected island is not an invasion route. Reuse
+    // territory connectivity (fords connect; fortification walls do not
+    // hide the besieging army), without a new path search per worker.
+    // Actual ongoing combat remains a reason to be cautious even across water.
+    const near=u=>distance(u.p,camp.p)<=r;
+    const connected=u=>sandbox.landConnected(world,camp.p,u.p);
+    return aliveUnits(world).some(u=>u.militia&&!u.embarked&&!u.trip&&u.camp!==camp.id&&near(u)&&
+      kingdoms.enemies(world,camp.tribe,campAt(world,u.camp)?.tribe)&&
+      (u.inCombat||((conflict?.activeWarIntruder?.(world,u)??true)&&connected(u))))||
+      world.raids.some(raid=>raid.people.some(u=>u.hp>0&&near(u)&&
+        (connected(u)||conflict?.activeRaidContact?.(world,u,camp))));
   }
   // Every planned gate needs a real reachable interior approach and usable
   // exterior land. A road crossing the contour may not become a blind gate.
@@ -1961,7 +2016,7 @@
       if (spot >= 0 && spot !== target) path = routeResident(world, unit, spot, false);
     }
     path ??= type==='withdraw'&&unit.militia&&safeWalk(world.map,unit.p)?
-      pathFrom(routes(world.map,unit.p,Infinity,target,safeWalk),unit.p,target):
+      pathFrom(routes(world.map,unit.p,Infinity,target,factionWalk(world,unit,safeWalk)),unit.p,target):
       routeResident(world,unit,target,deliveryTask(type));
     if (!path) return false;
     setTask(world,unit,{ type, target, path, cursor: 0, progress: 0, ...other });
@@ -2653,12 +2708,49 @@
     return water;
   }
 
+  // Reserve no extra plots. Prefer an otherwise legal watchtower just
+  // inside a wall beside a gate, with real walkable approaches on both sides.
+  // Use the actual planned rectangle including asymmetric city contours.
+  // The gate's own inner corridor remains free; only the two flank squares
+  // are candidates. A planned wall may be unfinished, but not illegal.
+  function gateWatchPlots(world,camp){
+    const plan=camp.fortification, map=world.map, sites=new Set();
+    if(!plan)return sites;
+    const [l,r,t,b]=fortificationBounds(camp),cx=xOf(camp.p),cy=yOf(camp.p);
+    const inside=p=>p>=0&&p<WIDTH*HEIGHT&&xOf(p)>cx-l&&xOf(p)<cx+r&&yOf(p)>cy-t&&yOf(p)<cy+b;
+    const land=p=>p>=0&&p<WIDTH*HEIGHT&&dryLand(map,p)&&safeWalk(map,p);
+    const legalSegment=(p,type)=>{
+      const actual=fortificationAt(map,p);
+      return actual?actual.camp===camp&&actual.building.type===type:!plan.established&&wallSiteLegal(world,camp,p);
+    };
+    for(const gate of plan.gates??[]){
+      if(!fortificationEdge(camp,gate)||fortificationCorner(camp,gate)||!legalSegment(gate,'citygate'))continue;
+      const dx=xOf(gate)-cx,dy=yOf(gate)-cy;
+      const outward=dx===-l?-1:dx===r?1:dy===-t?-WIDTH:WIDTH;
+      const tangent=Math.abs(outward)===1?WIDTH:1;
+      if(!inside(gate-outward)||!land(gate-outward)||!land(gate+outward))continue;
+      for(const flank of [gate-tangent,gate+tangent]){
+        if(!fortificationEdge(camp,flank)||fortificationCorner(camp,flank)||plan.gates.includes(flank)||map.road[flank]||!legalSegment(flank,'rampart'))continue;
+        const p=flank-outward;
+        if(inside(p)&&land(p)&&!map.road[p]&&land(flank+outward))sites.add(p);
+      }
+    }
+    if(!sites.size)return sites;
+    // Work crews must reach the plot from the interior without crossing a
+    // wall, water or fire. Only this optional preference needs the extra
+    // small bounded search; all other plots retain their existing ordering.
+    const route=routes(map,camp.p,28,null,(m,p)=>inside(p)&&safeWalk(m,p));
+    for(const p of sites)if(route.steps[p]<0)sites.delete(p);
+    return sites;
+  }
+
   function buildingPlot(world, camp, type) {
     const {map,zoneCamps}=world;
     const district=camp.formed && zoneCamps.includes(camp.id);
     const search=cachedTerrainRoute(plotRoutes,map,camp.p,district?28:6,isWalkable,24);
     const front = ['cannon','frost'].includes(type) && camp.army?.tactic==='fortify' &&
       (campAt(world,camp.army.target) ?? world.camps.find(other=>other.formed && kingdoms.enemies(world,camp.tribe,other.tribe)));
+    const watchPlots=type==='watchtower'&&camp.fortification?gateWatchPlots(world,camp):null;
     const civil=['house','field'].includes(type), buildings=camp.buildings;
     const isLarge = LARGE_BUILDINGS.has(type);
     const depth = type === 'house'
@@ -2717,8 +2809,22 @@
     if (type==='field' && farms.length) {
       for (const mill of farms) {
         const cluster=new Set([mill.p,...buildings.filter(b=>b.type==='field' && b.mill===mill.p).map(b=>b.p)]);
-        const site=farmArea(mill.p).find(p=>fieldSite(p) && neighbors(p).some(q=>cluster.has(q)));
-        if (site!==undefined) return site;
+        const candidates=farmArea(mill.p).filter(p=>fieldSite(p) && neighbors(p).some(q=>cluster.has(q)));
+        if(!candidates.length)continue;
+        // The same connected legal sites remain available. Prefer the
+        // visible foreground/side of the farm center over the roof/rotor's
+        // northward overhang; never ban a covered tile on cramped islands.
+        if(sandboxMaps.has(map)){
+          const [left,top,right,bottom]=mill.type==='windmill'?[-5,-16,13,8]:[-7,-11,15,8];
+          const cover=p=>{
+            const dx=(xOf(p)-xOf(mill.p))*8,dy=(yOf(p)-yOf(mill.p))*8;
+            return Math.max(0,Math.min(dx+8,right)-Math.max(dx,left))*
+              Math.max(0,Math.min(dy+8,bottom)-Math.max(dy,top));
+          };
+          // Stable ties retain the original nearest-first farm ordering.
+          candidates.sort((a,b)=>cover(a)-cover(b));
+        }
+        return candidates[0];
       }
       return -1;
     }
@@ -2759,6 +2865,9 @@
         if (isLarge) group = outerRingWater(map, p) <= 2 ? 0 : 1;
         else group = tightHouse ? 2 : closeHouse ? 1 : 0;
       }
+      // Never relax the existing legal plot/spacing rules. This only
+      // changes the rank of a verified plot beside a usable gate.
+      if(watchPlots?.has(p))group=-1;
       if(group>bestGroup) continue;
       const open=[T.grass,T.meadow].includes(map.tiles[p]);
       let placement=steps;
@@ -2779,6 +2888,24 @@
       if (group<bestGroup || score<best) { bestGroup=group; best=score; at=p; }
     }
     return at;
+  }
+
+  function planDockProject(world,camp,people=members(world,camp)){
+    if(camp.project)return false;
+    const plan=kingdoms.dockProjectPlan(world,camp,people);
+    if(!plan)return false;
+    camp.project=plan;
+    standingByWorld.delete(world);
+    return true;
+  }
+
+  function planShipProject(world,camp,people){
+    if(camp.project)return false;
+    const plan=kingdoms.shipProjectPlan(world,camp,people);
+    if(!plan)return false;
+    camp.project=plan;
+    standingByWorld.delete(world);
+    return true;
   }
 
   function updateProject(world, camp, people, need) {
@@ -2821,6 +2948,10 @@
     // dozens of new wall segments while available housing is already full.
     // Existing emergency repairs above remain higher priority.
     const housingPressure=civic>=2&&people.length>=12&&houseCount>=4&&capacity<=people.length+2;
+    // The port has a genuine turn in the normal city planning queue. Do not
+    // replace urgent repair, essential starter housing or an existing job.
+    if(!housingPressure&&farm&&fields>=2&&houseCount>=2&&(planDockProject(world,camp,people)||
+      (capacity>=people.length&&planShipProject(world,camp,people))))return;
     if(!housingPressure&&planFortification(world,camp,people,need))return;
     const choices=[];
     const add=(type,tier=1,site=null)=>choices.push({type,tier,site});
@@ -2886,6 +3017,7 @@
     // If the city cannot actually add any civic project (e.g. an island
     // with no legal plot), don't leave an otherwise viable wall plan stalled.
     if(housingPressure&&capacity>=people.length)planFortification(world,camp,people,need);
+    if(!camp.project&&!housingPressure&&(!planDockProject(world,camp,people))&&capacity>=people.length)planShipProject(world,camp,people);
   }
 
   function reliefGranaryPatron(world,camp,people=members(world,camp),need=rationNeed(world,people)){
@@ -2990,6 +3122,7 @@
     camp.needs = workNeeds(world,camp,people);
     if(tribeOf(world,camp).seat===camp.id)tribeOf(world,camp).founded ??= dayOf(world);
     kingdoms.recruit(world,camp,people);
+    dispatchIdleWallBuilder(world,camp,people);
     const hasGarrison = hallTier(camp)>=3;
     for (const unit of people) {
       const health = hasGarrison ? Math.round((unit.maxHp - (unit.garrisonHp ?? 0)) * .10) : 0;
@@ -3178,6 +3311,11 @@
     const type=taskType==='craft'?'workshop':taskType==='forge'?'forge':null;
     return Boolean(type&&camp?.formed&&Number.isInteger(p)&&dryLand(world.map,p)&&!world.map.fire?.[p]&&
       camp.buildings.some(b=>b.p===p&&b.type===type&&!b.ruin&&(b.hp??1)>0));
+  }
+
+  function industryInputAvailable(camp,taskType){
+    const store=camp?.store;
+    return Boolean(store&&store.wood>=1&&(taskType==='craft'?store.stone>=2:taskType==='forge'&&store.iron>=.65));
   }
 
   function assignIndustry(world, unit, camp, people, level) {
@@ -3393,14 +3531,77 @@
     return Boolean(b && ['house','tent','hall','capital'].includes(b.type) && !b.ruin && (b.hp??1)>0);
   }
 
+  // The ruler is normally not enlisted, so soldiers' land-only recovery
+  // did not cover a wounded king. Keep the existing retreat thresholds and
+  // order priorities, but select a real accessible friendly refuge.
+  const royalCrisis=(world,unit,camp=campAt(world,unit.camp))=>
+    sandboxMaps.has(world.map)&&camp?.leader===unit.id&&campInCrisis(world,camp);
+  const royalRetreatBase=(world,unit)=>safeWalk(world.map,unit.p)?safeWalk:canSwimWalk;
+  function royalOpenRefuge(world,camp,p){
+    if(!Number.isInteger(p)||!dryLand(world.map,p)||!safeWalk(world.map,p)||
+       !insideFortification(camp,p)||distance(p,camp.p)>5)return false;
+    const owner=world.zoneCamps[sandbox.zoneAt(p)];
+    if(owner&&owner!==camp.id)return false;
+    return !camp.buildings.some(b=>b.p===p&&(b.type!=='bonfire'||b.ruin))&&
+      !world.ruins.some(b=>b.p===p);
+  }
+  function retreatPathValid(world,unit,target,path){
+    if(!Array.isArray(path))return false;
+    const walk=factionWalk(world,unit,royalRetreatBase(world,unit));
+    let from=unit.p;
+    for(const q of path){if(!residentEdge(world.map,from,q,walk))return false;from=q;}
+    return from===target;
+  }
+  function royalRetreatTaskValid(world,unit,camp){
+    const task=unit.task;
+    return Boolean(task?.type==='withdraw'&&
+      (retreatShelterAt(world,camp,task.target)||royalOpenRefuge(world,camp,task.target))&&
+      retreatPathValid(world,unit,task.target,task.path?.slice(task.cursor??0)));
+  }
+  function ensureRoyalRetreat(world,unit,camp){
+    if(!camp)return false;
+    if(royalRetreatTaskValid(world,unit,camp))return true;
+    // Use land/real gates when already ashore; only someone already in water
+    // can use the original swimming terrain to get back onto dry ground.
+    const walk=factionWalk(world,unit,royalRetreatBase(world,unit));
+    const land=routes(world.map,unit.p,Infinity,null,walk);
+    const choices=camp.buildings.filter(b=>retreatShelterAt(world,camp,b.p)&&land.steps[b.p]>=0)
+      .sort((a,b)=>Number(insideFortification(camp,b.p))-Number(insideFortification(camp,a.p))||
+        Number(['hall','capital'].includes(b.type))-Number(['hall','capital'].includes(a.type))||
+        land.steps[a.p]-land.steps[b.p]||a.p-b.p);
+    let target=choices[0]?.p;
+    // If no building is reachable, keep to real open ground near the core;
+    // never label a destroyed or burning building as a refuge.
+    if(target==null){
+      let score=Infinity;
+      for(let i=0;i<land.size;i++){
+        const q=land.queue[i];
+        if(!royalOpenRefuge(world,camp,q))continue;
+        const n=distance(q,camp.p)*2+land.steps[q];
+        if(n<score){target=q;score=n;}
+      }
+    }
+    if(unit.task)interrupt(world,unit);
+    if(target==null)return false;
+    // Retain the ordinary efficient diagonal route if it is legal on land.
+    // Only replace a swimming/blocked shortcut with the verified land path.
+    let path=routeResident(world,unit,target,false);
+    if(!retreatPathValid(world,unit,target,path))path=pathFrom(land,unit.p,target);
+    if(!path)return false;
+    unit.insideBuilding=null;
+    setTask(world,unit,{type:'withdraw',target,path,cursor:0,progress:0});
+    return true;
+  }
+
   function orderRetreat(world,unit,camp,preferred=unit.home) {
     if(!camp)return false;
+    if(royalCrisis(world,unit,camp))return ensureRoyalRetreat(world,unit,camp);
     // A wounded soldier should reach an intact friendly refuge by land
     // instead of swimming across a river merely to get to his own bed.
     // Search once for real reachable buildings; a nearby home gets a small
     // preference, not priority over a much closer shelter.
     if(unit.militia&&safeWalk(world.map,unit.p)){
-      const land=routes(world.map,unit.p,Infinity,null,safeWalk);
+      const land=routes(world.map,unit.p,Infinity,null,factionWalk(world,unit,safeWalk));
       const choices=camp.buildings.filter(b=>retreatShelterAt(world,camp,b.p)&&land.steps[b.p]>=0)
         .sort((a,b)=>(land.steps[a.p]-(a.p===preferred?2:0))-(land.steps[b.p]-(b.p===preferred?2:0))||a.p-b.p);
       if(choices.length){
@@ -3453,6 +3654,11 @@
 
   function beginHomeStay(world,unit,task) {
     unit.insideBuilding=task.target;
+    // A combat subframe can set these flags before the resident completes
+    // the real doorway step in the same global tick. Once actually inside a
+    // valid friendly refuge, the resident is no longer fighting or marching.
+    if(task.type==='withdraw'&&unit.p===task.target&&retreatShelterAt(world,campAt(world,unit.camp),unit.p))
+      unit.inCombat=unit.marching=false;
     const base=unit.mood<0?10:6;
     task.stayTicks=base+Math.floor(hash(world.seed+unit.id*1097+world.tick*389)*5);
     task.progress=0;
@@ -3710,16 +3916,29 @@
   function assignUrgentRepair(world,unit,camp,people,limits) {
     if(!urgentRepairSpec(world,unit,camp)||limits.famine||!limits.canBuild||camp.store.wood<2||camp.store.stone<1)return false;
     const damaged=camp.buildings.filter(b=>urgentRepairTarget(world,b)&&(!fortificationType(b.type)||wallWorkLegal(world,camp,b.p))&&
-      !people.some(other=>other!==unit&&other.task?.type==='repair'&&other.task.target===b.p));
+      !people.some(other=>other!==unit&&other.task?.type==='repair'&&(other.task.wallTarget??other.task.target)===b.p));
     if(!damaged.length)return false;
     // Real dry-safe route, only local worksites; never invent an offsite repair.
-    const search=routes(world.map,unit.p,32,null,safeWalk);
+    const search=routes(world.map,unit.p,32,null,factionWalk(world,unit,safeWalk));
+    let wallSearch=null;
+    const wallWalk=factionWalk(world,unit,familyWalk);
     damaged.sort((a,b)=>a.hp/structures[a.type].hp-b.hp/structures[b.type].hp||
       distance(unit.p,a.p)-distance(unit.p,b.p)||a.p-b.p);
     for(const b of damaged){
-      const path=pathFrom(search,unit.p,b.p);
+      let stand=b.p,route=search;
+      if(b.type==='rampart'){
+        // A solid wall is repaired from a reachable adjacent worksite, not
+        // from inside the wall. Keep the actual structure separately.
+        wallSearch??=routes(world.map,unit.p,32,null,wallWalk);
+        route=wallSearch;
+        stand=neighbors(b.p).filter(p=>wallWalk(world.map,p)&&route.steps[p]>=0)
+          .sort((a,b)=>route.steps[a]-route.steps[b]||a-b)[0];
+        if(stand==null)continue;
+      }
+      const path=pathFrom(route,unit.p,stand);
       if(!path)continue;
-      setTask(world,unit,{type:'repair',target:b.p,path,cursor:0,progress:0,reason:urgentRepairReason});
+      setTask(world,unit,{type:'repair',target:stand,path,cursor:0,progress:0,reason:urgentRepairReason,
+        ...(b.type==='rampart'?{wallTarget:b.p}:{})});
       unit.insideBuilding=null;
       return true;
     }
@@ -3730,8 +3949,8 @@
     const camp=campAt(world,unit.camp),spec=urgentRepairSpec(world,unit,camp);
     if(!spec)return {eligible:false,ready:false,remaining:0,working:false};
     const remaining=Math.max(0,(unit.brainCooldowns?.[spec.id]??0)-world.tick);
-    const task=unit.task,target=task?.type==='repair'?camp.buildings.find(b=>b.p===task.target):null;
-    const working=Boolean(target && unit.p===target.p && task.cursor>=(task.path?.length??Infinity));
+    const task=unit.task,target=repairWorkTarget(world,unit,camp);
+    const working=Boolean(target && unit.p===task.target && task.cursor>=(task.path?.length??Infinity));
     const ready=working&&urgentRepairTarget(world,target)&&remaining===0&&camp.store.wood>=.6&&camp.store.stone>=.3;
     return {eligible:true,ready,remaining,working,spec};
   }
@@ -3760,6 +3979,43 @@
       return sites.some(p=>order(world,unit,'repair',p,{wallTarget:damage.p}));
     }
     return Boolean(damage && order(world,unit,'repair',damage.p));
+  }
+
+  // A new wall project should not wait for a nearby trained builder to finish
+  // a long purposeless stroll. Only one available builder is recalled by the
+  // daily staffing pass, using the existing real paid pickup/build workflow.
+  // Housing, urgent care, food, military duty and productive work win first.
+  function dispatchIdleWallBuilder(world,camp,people) {
+    const build=camp.project;
+    if(!build||build.worker||!fortificationType(build.type)||camp.low||
+       campInCrisis(world,camp)||fortificationThreatened(world,camp)||
+       !wallSiteLegal(world,camp,build.p)||beds(world,camp)<=people.length+2||
+       !(build.materials||funded(camp,build)))return false;
+    const calories=rationNeed(world,people),limits=campJobCaps(world,camp,people,calories);
+    if(!limits.canBuild||!limits.foodAbundant)return false;
+    const target=build.materials?build.p:camp.p;
+    if(!familyWalk(world.map,target))return false;
+    const candidates=people.filter(u=>u.job==='builder'&&u.id!==camp.leader&&ageOf(world,u)>=18&&
+      (!u.task||u.task.type==='wander')&&familyAvailable(world,u,camp)&&!u.hungry&&
+      u.hp>=u.maxHp*.75&&!u.cargo&&!hasFittingCargo(u)&&!u.carryMaterials&&!u.pausedWood&&
+      !(u.woodTraining&&!u.woodTraining.complete)&&!careSpec(u)&&!urgentRepairSpec(world,u,camp)&&
+      distance(u.p,target)<=12);
+    if(!candidates.length)return false;
+    const walk=factionWalk(world,candidates[0],familyWalk),search=routes(world.map,target,12,null,walk);
+    candidates.sort((a,b)=>(search.steps[a.p]<0?Infinity:search.steps[a.p])-
+      (search.steps[b.p]<0?Infinity:search.steps[b.p])||a.id-b.id);
+    for(const unit of candidates){
+      if(search.steps[unit.p]<0)continue;
+      // Confirm the ordinary resident route is dry and reachable too; the
+      // actual order has the same path machinery and still pays at pickup.
+      const path=routeResident(world,unit,target,false);
+      if(!path||!path.every(p=>walk(world.map,p)))continue;
+      if(!assignBuilding(world,unit,camp,people,limits)||build.worker!==unit.id)continue;
+      unit.task.reason=build.materials?'前往续建城防':'赴仓领取城防物料';
+      if(!(unit.thoughtUntil>=world.tick))unit.thought=describe(unit);
+      return true;
+    }
+    return false;
   }
 
   function assignClaimLand(world,unit,camp,people,calories) {
@@ -4047,9 +4303,10 @@
     if(ruler)unit.job=null;
     const rulerCrisis = ruler && campInCrisis(world,camp);
     if (rulerCrisis) {
-      const sanctuary = camp.buildings.find(b=>b.type==='capital' || b.type==='hall')?.p;
+      const sanctuary = camp.buildings.find(b=>(b.type==='capital'||b.type==='hall')&&retreatShelterAt(world,camp,b.p))?.p;
       if (unit.hp < unit.maxHp * .35) {
-        orderAtCamp(world,unit,'withdraw',camp,sanctuary);
+        if(sandboxMaps.has(world.map))ensureRoyalRetreat(world,unit,camp);
+        else orderAtCamp(world,unit,'withdraw',camp,sanctuary);
         return;
       }
       orderAtCamp(world,unit,'govern',camp,sanctuary);
@@ -4401,6 +4658,14 @@
     }
   }
   function buildDone(world, camp, project, unit) {
+    if(project.shipKind!=null){
+      if(kingdoms.launchShip(world,camp,project,unit)){
+        unit.lifeEmote={kind:'spark',at:world.tick};
+        (world.sceneSounds??=new Set()).add('buildDone');
+      }
+      camp.project=null;
+      return;
+    }
     const hp = structures[project.type].hp;
     const built = {p:project.p,type:project.type,tier:project.tier ?? 1,ruin:false,...(hp?{hp}:{}),
       ...(isReliefGranary(project)?{design:reliefGranaryDesign,designPatron:project.designPatron,reliefWheat:0}:{})};
@@ -4429,7 +4694,10 @@
       if(built.type==='rampart'&&world.map.road[built.p]){world.map.road[built.p]=0;world.map.roadRevision=(world.map.roadRevision??0)+1;sandbox.dirty(world,built.p);}
     }
     if (built.type==='granary') camp.storeAt=built.p;
-    if (built.type==='dock') living.repairRoads(world,[built.p]);
+    if (built.type==='dock') {
+      if(!project.repair)world.map.fieldRevision=(world.map.fieldRevision??0)+1;
+      living.repairRoads(world,[built.p]);
+    }
     else if (built.type==='hall' && built.tier>=2) living.connectTown(world,camp);
     else living.connect(world,camp,built);
     unit.lifeEmote={kind:'spark',at:world.tick};
@@ -4438,7 +4706,8 @@
     if (project.type === 'house') world.milestones.house = true;
     if (project.type === 'field') world.milestones.field = true;
     assignHomes(world, camp, members(world, camp));
-    if (previous || camp.buildings.filter(building => building.type === project.type).length <= 2)
+    if(built.type==='dock'&&!project.repair)log(world,'码头',camp.name+'在海岸建成了码头。',built.p,unit.id);
+    else if (previous || camp.buildings.filter(building => building.type === project.type).length <= 2)
       log(world,'建造',`${camp.name}${previous?'原址升级':'建成'}${isReliefGranary(built)?'义仓':structures[project.type].name}${buildingTiers[project.type]?' '+built.tier+' 级':''}。`,project.p,unit.id);
   }
 
@@ -4470,8 +4739,10 @@
   const ferryWalk = (map,p) => p>=0 && p<map.tiles.length && map.tiles[p]!==T.rock && !map.fire?.[p];
 
   function replanTask(world,unit,task,target=task.target) {
-    const path=task.type==='withdraw'&&unit.militia&&safeWalk(world.map,unit.p)?
-      pathFrom(routes(world.map,unit.p,Infinity,target,safeWalk),unit.p,target):
+    const path=task.type==='withdraw'&&royalCrisis(world,unit)?
+      pathFrom(routes(world.map,unit.p,Infinity,target,factionWalk(world,unit,royalRetreatBase(world,unit))),unit.p,target):
+      task.type==='withdraw'&&unit.militia&&safeWalk(world.map,unit.p)?
+      pathFrom(routes(world.map,unit.p,Infinity,target,factionWalk(world,unit,safeWalk)),unit.p,target):
       task.type==='gather'&&task.reason===borderYieldReason?
       pathFrom(routes(world.map,unit.p,22,target,borderYieldWalk),unit.p,target):
       task.type==='treeNap'?pathFrom(routes(world.map,unit.p,6,target,familyWalk),unit.p,target):
@@ -4507,7 +4778,8 @@
   const walkCost=(from,to)=>xOf(from)!==xOf(to) && yOf(from)!==yOf(to)?diagonalStep:1;
 
   function walkResident(world,unit,task,warehouse) {
-    const map=world.map,canWalk=factionWalk(world,unit,task.type==='withdraw'&&unit.militia&&safeWalk(map,unit.p)?safeWalk:
+    const map=world.map,canWalk=factionWalk(world,unit,task.type==='withdraw'&&royalCrisis(world,unit)?royalRetreatBase(world,unit):
+      task.type==='withdraw'&&unit.militia&&safeWalk(map,unit.p)?safeWalk:
       task.type==='gather'&&task.reason===borderYieldReason?borderYieldWalk:
       (groundVisit(task)||task.type==='treeNap'||task.type==='aidWounded')?familyWalk:task.reliefRoute?safeWalk:task.ferry?ferryWalk:canSwimWalk);
     let trail=residentTrails.get(unit);
@@ -4616,11 +4888,22 @@
            world.laws.hunger && unit.hungry>=1 && town?.store.food>=baseline(world,unit)))) interrupt(world,unit);
     if (!unit.task) assignNext(world,unit);
     let task = unit.task;
+    if(task?.type==='withdraw'&&royalCrisis(world,unit,town)&&!royalRetreatTaskValid(world,unit,town)){
+      if(!ensureRoyalRetreat(world,unit,town))return;
+      task=unit.task;
+    }
     if (!task || task.type==='hunt') return;
     if(sandboxMaps.has(world.map)&&(task.type==='craft'||task.type==='forge')){
       if(hasFittingCargo(unit)){interrupt(world,unit);return;}
       if(!industrySiteAvailable(world,town,task.target,task.type)){
         noteWork(world,unit,(task.type==='craft'?'原石器工坊':'原锻炉')+'已失效，停止生产，另寻工作。',task.target);
+        interrupt(world,unit);return;
+      }
+      // Inputs may have been spent by another resident or removed while
+      // this order was in progress. Stop the unproductive order, rather
+      // than spending several more work ticks on a nonexistent recipe.
+      if(!industryInputAvailable(town,task.type)){
+        noteWork(world,unit,(task.type==='craft'?'石器工坊缺少木材或石料':'锻炉缺少木材或铁矿')+'，停止生产，另寻工作。',task.target);
         interrupt(world,unit);return;
       }
       // A displaced worker with a completed/stale path must actually return
@@ -4923,6 +5206,7 @@
         const build = camp?.project;
         if (!build || build.worker !== unit.id) break;
         if(fortificationType(build.type)&&!wallSiteLegal(world,camp,build.p)){sandbox.removeBuilding(world,camp,build);break;}
+        if(build.type==='dock'&&!kingdoms.dockProjectValid(world,camp,build)){sandbox.removeBuilding(world,camp,build);break;}
         const cost = recipe(build);
         if (!funded(camp,build)) { build.worker = null; break; }
         camp.store.wood -= cost.cost;
@@ -4943,6 +5227,7 @@
           if(!wallSiteLegal(world,camp,build.p)){sandbox.removeBuilding(world,camp,build);break;}
           if(fortificationThreatened(world,camp))return;
         }
+        if(build?.type==='dock'&&!kingdoms.dockProjectValid(world,camp,build)){sandbox.removeBuilding(world,camp,build);break;}
         if (!build || !dryLand(world.map,build.p) || task.type === 'build' && build.worker !== unit.id || task.type === 'assistBuild' && (!build.materials || build.p !== task.target)){
           if(build?.worker===unit.id)releaseBuilder(camp,unit);
           break;
@@ -4986,11 +5271,9 @@
         break;
       }
       case 'repair': {
-        const target = camp?.buildings.find(building => building.p === (task.wallTarget??task.target));
-        if(task.wallTarget!=null&&(!target||!neighbors(target.p).includes(unit.p)))break;
-        if(fortificationType(target?.type)&&!wallWorkLegal(world,camp,target.p))break;
-        const maxHp = structures[target?.type]?.hp;
-        if (!maxHp || !(target.hp < maxHp) || camp.store.wood < .4 || camp.store.stone < .2) break;
+        const target=repairWorkTarget(world,unit,camp);
+        if(!target)break;
+        const maxHp=structures[target.type].hp;
         const specialty=repairSpecialty(world,unit);
         // Extra labor spends proportionally more real materials. If the rare
         // burst cannot run, ordinary repair retains its original formula.
@@ -7523,6 +7806,7 @@
           const need=rationNeed(world,people);
           if((day+camp.id)%2===0 || camp.ironSite==null)prospectIron(world,camp,people);
           updateProject(world,camp,people,need);
+          dispatchIdleWallBuilder(world,camp,people);
           if((day+camp.id)%2===0 || camp.survey)departure(world,camp,people,need);
         }
       }
@@ -7634,7 +7918,8 @@
         state.camps.some(camp=>!camp || !position(camp.p) || !camp.store || !Array.isArray(camp.buildings) ||
           camp.buildings.some(building=>!position(building?.p) || !structures[building.type] || fortificationType(building.type)&&(!score(building.hp)||!['h','v'].includes(building.wallAxis))) ||
           camp.fortification&&(!Number.isInteger(camp.fortification.radius)||camp.fortification.radius<4||camp.fortification.radius>9||camp.fortification.established!=null&&typeof camp.fortification.established!=='boolean'||camp.fortification.lastProject!=null&&!score(camp.fortification.lastProject)||!Array.isArray(camp.fortification.gates)||!camp.fortification.gates.every(position)||!validFortificationShape(camp)) ||
-          (camp.project && (!position(camp.project.p) || !structures[camp.project.type]))) ||
+          (camp.project && (!position(camp.project.p) || !structures[camp.project.type] ||
+             camp.project.shipKind!=null&&(camp.project.type!=='dock'||camp.project.upgradeFrom!=='dock'||camp.project.repair||!kingdoms.shipRecipe(camp.project.shipKind))))) ||
         !state.tribes || !state.milestones || !state.relations ||
         !['events','history','pairs','raids','recruits','expeditions','fruits','quarrels','zones','zoneCamps','boats'].every(key=>Array.isArray(state[key])) ||
         state.zones.length!==size/64 || state.zones.some(owner=>!Number.isInteger(owner)||owner<0) ||
@@ -7773,7 +8058,7 @@
     ECONOMY, ensureEconomy, grantCurrency, spendCurrency, historicalState, pullGacha, gachaRates,
     ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, RARE_AWAKEN_SKILLS, getAchievements, claimAchievement, claimAllAchievements,
     syncAchievements: achOnWorldSync, drainAchievementNotices, resetAchievements, setAchievementStorage,
-    throwLife, jobs, pruneDeadUnits, damageBoat, settlementSim: { fortificationAt,fortificationHas,fortificationType,militaryWallBlocks,refreshFortifications,insideFortification,fortificationRing,fortificationCorner,planFortification,reservedWall,validateFortificationPlan,cancelFortificationPlan,hasFittingCargo,industrySiteAvailable,deliveryFoodKind,recentDeliveryItems,treeGuardEligible,treeContestants,treeBattleParticipants,granaryFlows,fordSiteGuards,fordBattleParticipants,fruitRaidActive,fruitRaidGuards,localBattleParticipants,localContestRivals,localContestPresent, reliefGranary, reliefGranaryPatron, freightMember, freightArrived, socialVisitStatus, woodMentorStatus, shelterCareStatus, shelterCareEvent, recentCareActions, grainReliefStatus, wellFireStatus, rescueSpecialty, rescueSplash, recentFireActions, repairSpecialty, meleeDamageFactor, recipe, projectStatus, projectMaterialsOnSite, gainRenown, landRoute, traversalRevision, membersChanged, moveMember, setTask, uniqueName, safeWalk, residentTerrain, residentTrail, beginFrameBatch, hallTier, moodEvent, interrupt, flee, escapeFire, exitBuilding, routes, order, gatherSpot, woodLesson, buildingPlot, reachableIron, farmArea, makeCamp, makeCard, makeUnit, taskTick, buildEffort, renewStocks, cancelExpansion, growFields, feedCamp, releaseBuilder, log, random, inheritLineage, neighbors, killUnit, pruneDeadUnits, returnGuard, resumeTaskAfterFight, updateWorldDevelopment, canTravel, viableFrontier, frontierSite, withdrawBlocked, rockFreeThrow, updateProject, spreadTarget, ringSlot, militaryCenter, orderAtCamp, orderRetreat, retreatShelterAt, shelteringFromBattle, hasHome, clearTreeStage, clearForestTile, clearCampForest, inCampClearing, hasAdjacentWood, plantForestWood } };
+    throwLife, jobs, pruneDeadUnits, damageBoat, settlementSim: { repairOrderTarget,repairWorkTarget,fortificationAt,fortificationHas,fortificationType,militaryWallBlocks,refreshFortifications,insideFortification,fortificationRing,fortificationCorner,planFortification,reservedWall,validateFortificationPlan,cancelFortificationPlan,hasFittingCargo,industrySiteAvailable,industryInputAvailable,deliveryFoodKind,recentDeliveryItems,treeGuardEligible,treeContestants,treeBattleParticipants,granaryFlows,fordSiteGuards,fordBattleParticipants,fruitRaidActive,fruitRaidGuards,localBattleParticipants,localContestRivals,localContestPresent, reliefGranary, reliefGranaryPatron, freightMember, freightArrived, socialVisitStatus, woodMentorStatus, shelterCareStatus, shelterCareEvent, recentCareActions, grainReliefStatus, wellFireStatus, rescueSpecialty, rescueSplash, recentFireActions, repairSpecialty, meleeDamageFactor, recipe, projectStatus, projectMaterialsOnSite, gainRenown, landRoute, traversalRevision, membersChanged, moveMember, setTask, uniqueName, safeWalk, residentTerrain, residentTrail, beginFrameBatch, hallTier, moodEvent, interrupt, flee, escapeFire, exitBuilding, routes, order, gatherSpot, woodLesson, buildingPlot, reachableIron, farmArea, makeCamp, makeCard, makeUnit, taskTick, buildEffort, renewStocks, cancelExpansion, growFields, feedCamp, releaseBuilder, log, random, inheritLineage, neighbors, killUnit, pruneDeadUnits, returnGuard, resumeTaskAfterFight, updateWorldDevelopment, canTravel, viableFrontier, frontierSite, withdrawBlocked, rockFreeThrow, updateProject, planDockProject, spreadTarget, ringSlot, militaryCenter, orderAtCamp, orderRetreat, ensureRoyalRetreat, royalRetreatTaskValid, retreatPathValid, retreatShelterAt, shelteringFromBattle, hasHome, clearTreeStage, clearForestTile, clearCampForest, inCampClearing, hasAdjacentWood, plantForestWood } };
 
   if (typeof module !== 'undefined' && module.exports) {
     require('./combat-sim.js');

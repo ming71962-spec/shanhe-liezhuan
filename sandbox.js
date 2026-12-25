@@ -357,6 +357,16 @@
     if(unit.embarked || !dry(world,p))return false;
     const from=unit.p;
     unit.priorTile=unit.previous=unit.p=p;
+    if(from!==p){
+      root.ShanheObservation?.invalidateHotspots(world);
+      // A creator move detaches only this person's pose from already
+      // resolved wildlife events. The original event coordinates and damage
+      // remain valid; animal IDs are in a separate namespace.
+      for(const event of world.wildlifeEffects??[]){
+        if(event.type==='biteHuman'&&event.target===unit.id)event.targetDetached=true;
+        if((event.type==='arrow'||event.type==='slash')&&event.source===unit.id)event.sourceDetached=true;
+      }
+    }
     unit.moveBudget=0;
     unit.moveVia=null;
     unit.insideBuilding=null;

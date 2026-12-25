@@ -1,4 +1,3 @@
-
 (function(root){
   'use strict';
   const S=root.Shanhe,B=root.ShanheSandbox,V=root.ShanheView,K=root.ShanheKingdoms,L=root.ShanheLiving;
@@ -326,7 +325,7 @@
     const same=inspectorRendered?.world===world&&inspectorRendered.kind===kind&&inspectorRendered.id===id;
     if(same&&inspectorRendered.html===next)return;
     const active=same&&body.contains(document.activeElement)?document.activeElement:null;
-    const focusKey=active?.dataset.unitDetail,personFocus=active?.dataset.person,textFocus=active?.textContent;
+    const focusKey=active?.dataset.unitDetail,personFocus=active?.dataset.person,watchFocus=active?.dataset.watchLink,textFocus=active?.textContent;
     inspectorRendered={world,kind,id,html:next};
     const scrollTop=$('inspector').scrollTop;
     body.innerHTML=next;
@@ -334,6 +333,7 @@
     const face=body.querySelector('canvas');if(face)view.face(face,entity.card);
     if(focusKey)[...body.querySelectorAll('[data-unit-detail]')].find(b=>b.dataset.unitDetail===focusKey)?.focus({preventScroll:true});
     else if(personFocus)[...body.querySelectorAll('button[data-person]')].find(b=>b.dataset.person===personFocus&&b.textContent===textFocus)?.focus({preventScroll:true});
+    else if(watchFocus!=null)[...body.querySelectorAll('button[data-watch-link]')].find(b=>b.dataset.watchLink===watchFocus)?.focus({preventScroll:true});
   }
   function stats(values,columns=3){
     return '<div class="inspect-grid"'+(columns===2?' style="grid-template-columns:repeat(2,minmax(0,1fr))"':'')+'>'+values.map(([name,value])=>'<span>'+esc(name)+'<b>'+esc(value)+'</b></span>').join('')+'</div>';
@@ -389,6 +389,17 @@
       (d.capacity>0?'<progress aria-label="资源存量" max="'+d.capacity+'" value="'+Math.max(0,Math.min(d.stock,d.capacity))+'"></progress>':'')+
       '<p class="quiet">'+esc(text)+'</p></div>';
   }
+  function repairSiteLink(repair){
+    if(!repair)return '';
+    return '<div class="inspect-social" data-repair-site-summary><p>'+insightIcon('urgentRepair')+' '+esc(repair.name)+' · '+esc(repair.stage)+'</p>'+
+      '<p class="quiet">耐久 '+insightNumber(repair.hp)+' / '+repair.maxHp+' · '+S.xOf(repair.p)+', '+S.yOf(repair.p)+'</p>'+
+      '<div class="recruit-roster"><button type="button" style="grid-column:1/-1;min-height:48px" data-repair-site="'+repair.p+'" data-repair-camp="'+repair.camp+'" data-repair-type="'+esc(repair.type)+'">查看实际修缮建筑</button></div></div>';
+  }
+  function dockBoatLinks(boats,title='本码头所属船只'){
+    return '<section class="inspect-section" data-dock-fleet><h3>'+esc(title)+'</h3>'+(boats.length?
+      '<div class="inspect-actions">'+boats.map(boat=>'<button type="button" data-boat-id="'+boat.id+'">'+
+        esc(boatLabel(boat))+' · '+esc(({idle:'在港',sailing:'航行',fishing:'捕鱼',returning:'返航',boarding:'登船',approaching:'接人'})[boat.stage]??'在途')+'</button>').join('')+'</div>':'<p class="quiet">暂无船只。</p>')+'</section>';
+  }
   function buildingDetails(entity){
     const d=O.structureDetails(world,entity),camp=entity.camp,b=entity.building;
     const title=d.name+(d.kind==='ruin'?' · 废墟':d.kind==='project'?' · '+(d.repair?'重建中':d.upgrade?'升级中':'在建'):'');
@@ -410,22 +421,35 @@
     if(d.kind==='project'){
       const state=d.status;if(!state)return heading;
       const percent=Math.floor(state.progress*100);
-      return heading+stats([['工程状态',state.state],['目标等级',d.tier+' 级'],['进度',percent+'%'],['材料',state.delivered?'已到场':state.transport?'在运输':'未到场']])+
+      const ship=d.shipKind&&K.shipRecipe(d.shipKind);
+      return heading+stats([['工程状态',state.state],ship?['造船木材',ship.cost+' 份']:['目标等级',d.tier+' 级'],['进度',percent+'%'],['材料',state.delivered?'已到场':state.transport?'在运输':'未到场']])+
+        (ship?'<p class="quiet">原有码头仍可使用 · 已下水 '+world.boats.filter(boat=>boat.camp===camp.id&&boat.dock===d.p).length+' 艘 · 本船完工才下水</p>':'')+
         '<progress aria-label="工程进度" max="100" value="'+percent+'"></progress>'+
         (state.shortages.length?'<p class="quiet">尚缺 '+esc(state.shortages.map(x=>x.label+' '+insightNumber(x.amount)).join(' · '))+'</p>':'')+
-        specialProject+'<section class="inspect-section"><h3>真实工人</h3><p>现场 '+state.present.length+' 人 · 在途 '+(state.crew.length-state.present.length)+' 人</p>'+buttonGroup(state.crew)+'</section>';
+        specialProject+'<section class="inspect-section"><h3>真实工人</h3><p>现场 '+state.present.length+' 人 · 在途 '+(state.crew.length-state.present.length)+' 人</p>'+buttonGroup(state.crew)+'</section>'+
+        (ship?dockBoatLinks(world.boats.filter(b=>b.camp===camp.id&&b.dock===d.p&&b.hp>0)):'');
     }
     const defenseContact=O.defenseContact(world,entity);
     const entries=[['等级',d.tier+' 级'],['状态','已建成']];
     if(defenseContact)entries.push(['建筑生命',Math.ceil(defenseContact.hp)+' / '+defenseContact.maxHp]);
     if(S.settlementSim.fortificationType(d.type)) {
       if(!defenseContact)entries.push(['建筑耐久',Math.ceil(b.hp)+' / '+S.structures[d.type].hp]);
-      entries.push(['通行',d.type==='rampart'?'实际阻隔地面行走':'平时开放；战时敌对人员禁入，己方可通行']);
+      entries.push(['通行',d.type==='rampart'?'阻隔地面行走':d.gate?d.gate.closed?'对敌国关闭':'对各国开放':'未形成有效城门']);
     }
     else if(d.maxHp!=null)entries.push(['建筑生命',d.hp!=null?Math.ceil(d.hp)+' / '+d.maxHp:'未记录']);
+    const gate=d.gate?'<section class="inspect-section" data-gate-passage="'+(d.gate.closed?'closed':'open')+'"><h3>当前城门通行</h3><p>'+
+      esc(d.gate.closed?'战时封门 · '+d.gate.blocked.length+' 个敌对国家禁入':'各国居民可通过')+'</p><p class="quiet">'+
+      esc('己方与非敌国通行不受门禁影响。'+(d.gate.raidersBlocked?'流寇始终禁入。':''))+'</p>'+
+      (d.gate.blocked.length?'<div class="recruit-roster">'+d.gate.blocked.map(id=>'<button type="button" data-gate-realm="'+id+'"><span>'+esc(K.name(world,id))+'</span><small>禁止通行 · 查看其城池</small></button>').join('')+'</div>':'')+'</section>':'';
     const defense=defenseContact?'<section class="inspect-section" data-defense-contact><h3>实际城防接敌</h3><div class="insight-vitals"><div><span>城防耐久</span><b>'+Math.ceil(defenseContact.hp)+' / '+defenseContact.maxHp+'</b></div><progress class="bar-hp" aria-label="城防耐久" max="'+defenseContact.maxHp+'" value="'+defenseContact.hp+'"></progress></div>'+
       '<p>当前锁定本建筑 '+defenseContact.attackers.length+' 人</p><p class="quiet">仅显示实际选中本建筑的敌方战斗单位，靠近不等于命中。</p>'+
       (defenseContact.attackers.length?'<div class="recruit-roster">'+defenseContact.attackers.map(a=>'<button type="button" data-defense-actor="'+esc(a.key)+'"><span>'+esc(a.name)+'</span><small>'+esc(({sword:'剑',spear:'枪',bow:'弓',hammer:'锤'})[a.weapon]??a.weapon)+' · '+Math.ceil(a.hp)+' / '+a.maxHp+' HP</small></button>').join('')+'</div>':'')+'</section>':'';
+    const watch=O.gateWatchReadout(world,entity);
+    const watchPanel=watch?'<section class="inspect-section" data-gate-watch><h3>'+insightIcon('archery')+' '+(watch.tower?'望楼射界':'外侧警戒')+'</h3>'+
+      (watch.tower?stats([['对战斗单位射程',watch.range+' 格'],['可警戒城门',watch.links.length+' 座']],2):stats([['可警戒望楼',watch.links.length+' 座']],2))+
+      '<p class="quiet">仅检查现存城门外前两格陆地中心与实际射界，地形和城墙可能遮挡；进入射程不等于必然命中。</p>'+
+      (watch.observedShot?'<p class="quiet">本次观察 · 近期真实发箭</p>':'')+
+      (watch.links.length?'<div class="recruit-roster">'+watch.links.map(link=>'<button type="button" style="min-height:48px" data-watch-link="'+link.p+'" data-watch-source="'+d.p+'" data-watch-camp="'+camp.id+'"><span>'+esc(watch.tower?'看城门警戒':'看 '+link.tier+' 级望楼')+' · '+S.xOf(link.p)+','+S.yOf(link.p)+'</span><small>可射外侧陆地 '+link.cells.length+'/'+link.total+' 格'+(watch.tower?'':' · '+link.range+' 格射程')+'</small></button>').join('')+'</div>':'<p class="quiet">'+(watch.tower?'暂无可核实的城门外侧射界。':'暂无可核实的望楼警戒。')+'</p>')+'</section>':'';
     const indoors=d.inside.filter(u=>u.alive&&!u.embarked&&u.p===d.p&&u.insideBuilding===d.p);
     if(d.beds)entries.push(['床位',d.assigned.length+' / '+d.beds]);
     if(d.beds||indoors.length)entries.push(['屋内居民',indoors.length+' 人']);
@@ -436,19 +460,24 @@
       if(d.field.fallowDays)entries.push(['休耕',d.field.fallowDays+' 日']);
     }
     if(d.linkedFields!=null)entries.push(['关联农田',d.linkedFields+' 块']);
+    const fields=d.linkedFieldDetails?'<section class="inspect-section" data-linked-fields><h3>实际关联农田</h3>'+
+      (d.linkedFieldDetails.length?'<p class="quiet">点选田块可定位并看清屋檐后的农田。</p><div class="recruit-roster">'+
+        d.linkedFieldDetails.map(f=>'<button type="button" data-farm-link="'+f.p+'"><span>田块 · '+S.xOf(f.p)+', '+S.yOf(f.p)+'</span><small>'+esc(f.label)+' · '+insightNumber(f.crop)+' / '+f.cap+'</small></button>').join('')+'</div>':'<p class="quiet">暂无有效关联田块。</p>')+'</section>':'';
     const well=d.well?'<section class="inspect-section" data-well-fire-status><h3>水井 · 城镇救火</h3>'+
       stats([['火点范围',d.well.radius+' 格'],['居民扑救距离',d.well.normalReach+' → '+d.well.reach+' 格'],['覆盖内实际火点',d.well.fires.length],['实际救火任务',d.well.responders.length+' 人']])+
       '<p class="quiet">本城范围内距井不超过 '+d.well.radius+' 格的合格火点，居民可在实际可达、无岩石阻挡的位置从更远处扑救。水井不自动灭火。</p>'+
       (d.well.fires.length?'<div class="inspect-actions">'+d.well.fires.slice(0,6).map(p=>'<button type="button" data-well-fire="'+p+'">看火点 · '+S.xOf(p)+', '+S.yOf(p)+'</button>').join('')+'</div>':'<p class="quiet">暂无覆盖内火点。</p>')+
       (d.well.responders.length?'<h3>实际救火者</h3>'+buttonGroup(d.well.responders):'')+'</section>':'';
-    return heading+stats(entries)+indoorRoster+defense+reserve+well+
+    const repairers=d.repairers?.length?'<section class="inspect-section" data-repair-roster><h3>实际修缮者</h3><p>现场修缮 '+d.repairers.filter(x=>x.repair.active).length+' 人 · 已领任务 '+d.repairers.length+' 人</p><div class="recruit-roster">'+
+      d.repairers.map(({u,repair:r})=>'<button type="button" style="min-height:48px" data-repair-worker="'+u.id+'" data-repair-camp="'+r.camp+'" data-repair-type="'+esc(r.type)+'"><span>'+esc(u.card.name)+'</span><small>'+esc(r.stage)+'</small></button>').join('')+'</div></section>':'';
+    return heading+stats(entries)+gate+watchPanel+indoorRoster+defense+repairers+reserve+well+fields+
       (d.type==='granary'&&!d.relief?'<section class="inspect-section"><h3>普通粮仓</h3><p class="quiet">普通粮仓的粮食计入本城公共库存，不另设独立储备。'+(d.warehouse?'这里是当前公共入库点。':'查看所属城镇可查公共粮食。')+'</p></section>':'')+
       (d.field?'<progress aria-label="作物存量" max="'+d.field.cap+'" value="'+d.field.crop+'"></progress>'+
-        (d.field.mill!=null?'<div class="inspect-actions"><button type="button" data-building="'+d.field.mill+'">看关联农田设施</button></div>':d.field.millRecorded?'<p class="quiet">原关联设施已失效</p>':''):'')+
+        (d.field.mill!=null?'<div class="inspect-actions"><button type="button" data-farm-link="'+d.field.mill+'">看关联农田设施</button></div>':d.field.millRecorded?'<p class="quiet">原关联设施已失效</p>':''):'')+
       (d.beds?'<section class="inspect-section"><h3>实际分配住户</h3>'+ (d.assigned.length?buttonGroup(d.assigned):'<p class="quiet">尚无分配住户。</p>')+'</section>':'')+
       (d.workers.length?'<section class="inspect-section"><h3>真实工作者</h3><p>在岗 '+d.workers.filter(x=>x.present).length+' 人 · 在途 '+d.workers.filter(x=>!x.present).length+' 人</p>'+buttonGroup(d.workers.map(x=>x.u))+'</section>':'')+
       (d.warehouse?'<section class="inspect-section"><h3>本城公共仓</h3><p class="quiet">以下是全城库存，不是独立建筑存量。</p>'+stats([['粮食',insightNumber(camp.store.food)],['木材',insightNumber(camp.store.wood)],['石料',insightNumber(camp.store.stone)],['铁矿',insightNumber(camp.store.iron)]])+'</section>':'')+
-      (d.type==='dock'?'<section class="inspect-section"><h3>本码头所属船只</h3>'+(d.boats.length?'<div class="inspect-actions">'+d.boats.map(boat=>'<button type="button" data-boat-id="'+boat.id+'">'+esc(boatLabel(boat))+' · '+esc(({idle:'在港',sailing:'航行',fishing:'捕鱼',returning:'返航',boarding:'登船',approaching:'接人'})[boat.stage]??'在途')+'</button>').join('')+'</div>':'<p class="quiet">暂无船只。</p>')+'</section>':'');
+      (d.type==='dock'?dockBoatLinks(d.boats):'');
   }
   function boatDetails(boat){
     const camp=S.reportCamp(world,boat.camp),partner=S.reportCamp(world,boat.partner);
@@ -474,10 +503,12 @@
       entries.push(['任务',army?'军队出征':boat.mode==='colony'?'迁徙定居':'运输'],['实际在船',passengers.length+' 人']);
       if(boat.stage==='boarding')entries.push(['计划登船',waiting+' 人']);
     }
+    const coMoored=O.mooredFleet(world,boat);
     return '<h2>'+esc(boatLabel(boat))+' · '+esc(camp?.name??'无记录')+'</h2>'+stats(entries)+
       '<div class="inspect-actions"><button type="button" data-inspect="follow-boat" aria-pressed="'+following+'">'+(following?'停止跟随':'跟随船只')+'</button>'+
       (valid(home?.p)?'<button type="button" data-boat-port="'+home.p+'">看本港</button>':'')+
       (valid(destination)&&destination!==home?.p&&destination!==boat.p?'<button type="button" data-boat-port="'+destination+'">看目的地</button>':'')+'</div>'+
+      (coMoored.length>1?dockBoatLinks(coMoored.filter(b=>b!==boat),'同水格停泊 · '+coMoored.length+' 艘'):'')+
       (passengers.length?'<section class="inspect-section"><h3>在船人员</h3>'+passengers.map(u=>'<button type="button" data-person="'+u.id+'">'+esc(u.card.name)+'</button>').join('')+'</section>':'');
   }
   function fordDetails(ford){
@@ -896,7 +927,7 @@
       '<div class="inspect-observe-actions"><button type="button" data-inspect="combat-contact">'+(readout.formationRally?'查看双方位置':opponent.escort?'看援护现场':'看交锋双方')+'</button>'+
       (opponent.kind?'<button type="button" data-inspect="contact-target" data-contact-key="'+esc(opponent.key)+'">'+esc(({unit:'看对手人物',building:'看被攻击城防',camp:'看敌方城镇',boat:'看敌舰',raider:'看流寇',recruit:'看召唤部曲'})[opponent.kind])+'</button>':'')+'</div></div>':'';
     const refuge=readout.retreatSite,refugeName=refuge?({house:'民居',tent:'帐篷',hall:'主殿',capital:'王城'}[refuge.type]??'建筑'):null;
-    const retreatSummary=refuge?'<div class="inspect-social" data-retreat-site><p>'+insightIcon('house')+' '+(refuge.sheltered?'已进入休养地点':'正在撤往休养地点')+' · '+esc(refugeName)+'</p><p class="quiet">'+(refuge.sheltered?'已实际进入完好建筑，按休养规则恢复。':refuge.land?'当前登记的陆路剩 '+refuge.steps+' 步；不必游过河。':'当前路线需要重新确认。')+'</p><button type="button" data-inspect="retreat-site">查看休养地点</button></div>':'';
+    const retreatSummary=refuge?'<div class="inspect-social" data-retreat-site><p>'+insightIcon('house')+' '+(refuge.sheltered?'已进入休养地点':'正在撤往休养地点')+' · '+esc(refugeName)+'</p><p class="quiet">'+(refuge.sheltered?'已实际进入完好建筑，按休养规则恢复。':refuge.land?'当前登记的陆路剩 '+refuge.steps+' 步；不必游过河。':'当前路线需要重新确认。')+'</p><button type="button" style="min-height:46px;min-width:44px;width:100%;box-sizing:border-box" data-inspect="retreat-site">查看休养地点</button></div>':'';
     const post=readout.post,uncommanded=post?.label==='失旗归营',homeward=uncommanded||post?.label==='有序归营';
     const postSummary=post?'<div class="inspect-social" data-army-post><p>'+insightIcon('house')+' '+esc(post.label)+' · 距'+(post.open?'进军目标':homeward?'归营位置':'阵位')+' '+insightNumber(post.distance)+' 格</p><p class="quiet">'+(post.open?'保留实际进攻目标；遇敌照常接战。':homeward?(uncommanded?'暂无主将；按实际归营路线行进，途中仅即时自卫。':'按有序撤军军令回营，途中仅即时自卫，不主动追敌。'):post.leash===0?'等候登船，不主动接战':'主动追击范围 '+post.leash+' 格；有效范围内仍能反击')+'</p><button type="button" data-inspect="army-post">'+(post.open?'查看进军目标':homeward?'查看归营位置':'查看实际阵位')+'</button>'+(post.open&&post.captain?'<button type="button" data-person="'+post.captain.id+'">'+(post.captain.id===unit.id?'本军主将':'本军主将 · '+esc(post.captain.name))+'</button>':'')+'</div>':'';
     const directiveNames={advance:'稳步推进',press:'猛攻锋矢',flank:'奇袭绕后',hold:'固守阵地',lastStand:'死战不退',regroup:'有序撤军'};
@@ -1057,6 +1088,7 @@
       let detail='<p>'+esc(spec.description)+'</p>'+info('技能类型',mentor?'传艺专长':rescue?'救灾专长':repair?'营造专长':kindLabel[spec.kind])+info('实现状态',mentor?'大世界已接入 · 伐木传艺':rescue?'大世界已接入 · 水井连扑':repair?'大世界已接入 · 城防抢修':banner?'大世界已接入 · 名将战斗自动触发':'设计预留 · 尚未接入');
       if(banner)detail+=info('实际效果','交战中至少2名同阵营陆路友军在4格内，消耗20体力，3秒内最多4名近邻友军的普通近战击退降低45%，不减伤、不抵消眩晕、不叠加。退却、眩晕、低于35%生命、脱离交战或阵亡停止援护。')+info('冷却',cooldown>0?cooldown.toFixed(1)+' 战斗秒':'可等待触发');
       if(repair)detail+=info('实际效果','安全且无饥荒时，成年非首领名将优先前往低于55%生命的本城城防。真实到场且有料时，一次抢修效率与木石耗用均×1.5，冷却8世界tick；其余正常修缮，不影响施工。')+info('当前冷却',cooldown>0?cooldown+' 世界tick':'就绪')+info('材料','一次抢修木0.6、石0.3；不凭空修复');
+      if(repair)detail+=repairSiteLink(O.repairReadout(world,unit));
       if(rescue)detail+=info('实际效果','名将正常扑灭城中一处真实火焰后，若自身安全、两处火点均在本城并有6格内安全水井，可额外扑灭2格内一处无遮挡真火。优先重要建筑附近，12世界tick冷却；没有水井或第二个合格火点时不消耗冷却。')+info('当前冷却',cooldown>0?cooldown+' 世界tick':'就绪')+info('本城水井',rescueState.well?'已建有水井':'无水井');
       if(mentor)detail+=info('实际效果','伐木实践≥3的名将可优先成为可及时抵达的成年学徒导师。真实砍树交接、首次入库、本人独立砍木并实际再入库后，导师仍安全且同城、8格内陆路可达，学徒额外获得1点伐木实践（上限10）。每位学徒一次，导师24世界tick冷却；不增加木材或替代正常毕业。')+info('当前冷却',cooldown>0?cooldown+' 世界tick':'就绪')+info('伐木实践',String(unit.practice?.wood??0)+' / 10');
       if(banner&&readout.banner)detail+=info('当前援护',readout.banner.count+' 人')+info('剩余窗口',seconds(readout.banner.remaining));
@@ -1121,12 +1153,12 @@
     const friend=S.personAt(world,unit.bestFriend), mood=unit.mood ?? 20;
     const moodLabel=mood>=55?'欣喜':mood>=0?'平和':mood>-45?'低落':'悲伤';
     const thought=unit.insideBuilding==null && unit.thoughtUntil>=world.tick && unit.thought ? unit.thought : S.describe(unit);
-    const work=S.personWork(unit),task=unit.task,load=O.residentLoad(world,unit,camp),opponent=O.battleContact(world,unit);
+    const work=S.personWork(unit),task=unit.task,load=O.residentLoad(world,unit,camp),opponent=O.battleContact(world,unit),repair=O.repairReadout(world,unit);
     const visit=S.settlementSim.socialVisitStatus(world,unit),visitPartner=visit&&S.personAt(world,visit.partner);
     const defense=unit.alive&&age>=18?root.ShanheWorldConflict.defenseProfile(world,unit):null;
     const defenseLabel=defense?['闪避',defense.block?'盾挡':'',defense.parry?'弹箭绝技':''].filter(Boolean).join(' · '):'';
     const site=unit.alive && !unit.inCombat && !unit.attackTarget && !unit.embarked &&
-      ['gather','haul','hunt','fish','build','assistBuild','repair','craft','forge','forgeHaul','returnTool','pickup','helpWood'].includes(task?.type) &&
+      ['gather','haul','hunt','fish','build','assistBuild','craft','forge','forgeHaul','returnTool','pickup','helpWood'].includes(task?.type) &&
       Number.isInteger(task.target) && task.target>=0 && task.target<S.WIDTH*S.HEIGHT ? task.target:null;
     const workLabel=site==null?'':task.type==='gather'?(task.field?'农田':({[S.RESOURCE.wood]:'林木',[S.RESOURCE.food]:'浆果',[S.RESOURCE.stone]:'石矿',[S.RESOURCE.iron]:'铁矿',[S.RESOURCE.gold]:'金矿'})[task.kind]??'采集点'):
       ({haul:'仓库',hunt:'猎场',fish:'捕鱼点',build:'工地',assistBuild:'工地',repair:'修缮点',craft:'工坊',forge:'铁匠铺',forgeHaul:'仓库',returnTool:'营地',pickup:'取料点',helpWood:'导师采木点'})[task.type];
@@ -1145,10 +1177,11 @@
       unitInsight(unit,defense,opponent)+
       '<section class="inspect-section"><p>专职岗位 '+esc(K.office(world,unit)==='平民' ? S.jobs[unit.job] ?? '—' : '—')+
       ' · 心情 '+moodLabel+' '+(mood>0?'+':'')+num(mood)+'</p><p>心念 '+esc(thought)+'</p>'+
+      repairSiteLink(repair)+
       (site!=null?'<p>工作去向 · '+esc(workLabel)+' <button type="button" data-inspect="worksite">看工作地点</button></p>':'')+
       (defenseLabel?'<p class="quiet" data-defense-skill>战斗防御 · '+esc(defenseLabel)+'</p>':'')+
       (load?'<p class="quiet" data-resident-load>随身物资 · '+esc(load.text)+'</p>':'')+
-      (site!=null&&work.reason?'<p class="quiet" data-work-reason>'+esc(work.reason)+'</p>':'')+
+      ((site!=null||repair)&&work.reason?'<p class="quiet" data-work-reason>'+esc(work.reason)+'</p>':'')+
       (unit.alive&&task?.type==='treeNap'&&task.reason==='偏爱清静树荫'?'<p class="quiet" data-nap-reason>偏爱清静树荫 · '+(task.cursor<task.path.length?'在途':'树下休息')+'</p>':'')+
       (visitPartner?'<div class="inspect-social" data-social-visit><p>'+esc(visit.reason)+' · '+esc(visit.stage)+(visit.stage==='相聚中'?' '+visit.progress+'/3':'')+'</p><button type="button" data-person="'+visitPartner.id+'">看同伴 · '+esc(visitPartner.card.name)+'</button></div>':'')+
       '<p>挚友 '+(friend?.alive?'<button type="button" data-person="'+friend.id+'">'+esc(friend.card.name)+'</button>':'—')+'</p></section>'+
@@ -1179,7 +1212,9 @@
   function armyStageText(world,camp){
     const stage=camp.army?.stage, assault=armyAssaultText(world,camp);
     if(assault)return assault;
-    if(root.ShanheWorldConflict.regimentReadout(world,camp,false)?.contacts>0)return '接敌';
+    const field=root.ShanheWorldConflict.regimentReadout(world,camp,false);
+    if(field?.strikeReady>0)return '进入交锋';
+    if(field?.contacts>0)return '接近敌军';
     if(stage==='sailing' || stage==='boarding' || stage==='return'){
       const fleet=world.boats.find(boat=>boat.camp===camp.id && boat.mode==='army');
       if(fleet&&!fleet.armyReturning&&O.expeditionEnded(world,fleet)){
@@ -1208,18 +1243,21 @@
       else if(muster.elapsed)values.push(['集结状态','已过等待期，可由在场主将带队']);
     }
     if(state.runtime){
-      values.push(['实际接敌',state.contacts+' 人']);
-      if(active)values.push(['稳阵交锋',state.braced+' 人'],['弓兵有射界',state.ranged+' 人'],['正在接近',state.closing+' 人'],['近旗下接敌',state.localContacts+' 人']);
+      values.push(['锁定敌方目标',state.contacts+' 人'],['可交锋 / 蓄力',state.strikeReady+' 人']);
+      if(active)values.push(['稳阵交锋',state.braced+' 人'],['弓兵有射界',state.ranged+' 人'],['正在接近',state.closing+' 人'],['旗下可交锋',state.localStrikeReady+' 人'],['正在蓄力',state.windup+' 人']);
     }
     if(state.withdraw)values.push(['伤退 / 养伤',state.withdraw+' 人']);
     if(state.panic)values.push(['溃退脱队',state.panic+' 人']);
     if(state.regroup)values.push(['整军撤离',state.regroup+' 人']);
     if(state.uncommanded&&state.runtime)values.push(['失旗归营任务',state.returningUncommanded+' 人']);
     if(state.embarked)values.push(['实际在船',state.embarked+' 人']);
-    const links=[['看前线',state.bracedIds[0]??state.contactIds.find(id=>!state.rangedIds.includes(id))],['看弓兵',state.rangedIds[0]],['看伤员',state.withdrawIds[0]],['看归营者',state.returningIds[0]]]
+    const front=state.bracedIds.find(id=>state.readyIds.includes(id))??state.readyIds[0];
+    const approach=state.approachIds.find(id=>id!==front);
+    const waiting=front==null&&approach==null?state.contactIds[0]:null;
+    const links=[['看前线',front],['看接近敌军',approach],['看已锁敌者',waiting],['看弓兵',state.rangedIds.find(id=>state.readyIds.includes(id)&&id!==front)],['看伤员',state.withdrawIds[0]],['看归营者',state.returningIds[0]]]
       .filter(([,id])=>id!=null).map(([label,id])=>'<button type="button" data-person="'+id+'"'+(label==='看归营者'?' data-army-return-person':'')+'>'+label+' · '+esc(S.personAt(world,id)?.card.name??'')+'</button>').join(' ');
     return '<div data-army-field><h3>军团实际战况</h3>'+(state.commandLabel?'<p data-army-command>当前军令 · '+esc(state.commandLabel)+'</p>':'')+
-      stats(values)+(state.runtime?'<p class="quiet">接敌为已选定真实敌方目标；稳阵、射界、接近是其中的状态。'+(state.uncommanded?'暂无主将；归营任务按实际可达路线统计，伤退另计。':'旗旁战斗数字只统计主将5格内的接敌士兵。')+'</p>':'<p class="quiet">尚无实时战斗记录，继续运行后更新接敌情况。</p>')+(links?'<div class="inspect-social">'+links+'</div>':'')+'</div>';
+      stats(values)+(state.runtime?'<p class="quiet">锁定目标不代表已命中；可交锋为实际攻击范围与射界成立或已经蓄力。面板显示本刻结束状态，旗按当前动画帧更新。'+(state.uncommanded?'暂无主将；归营任务按实际可达路线统计，伤退另计。':'旗旁数字只统计主将5格内可交锋或蓄力的士兵。')+'</p>':'<p class="quiet">尚无实时战斗记录，继续运行后更新接敌情况。</p>')+(links?'<div class="inspect-social">'+links+'</div>':'')+'</div>';
   }
 
   function armyRecoveryDetails(world,camp){
@@ -1241,8 +1279,8 @@
     const p=camp.project,status=S.settlementSim.projectStatus(world,camp,residents);
     if(!status)return '';
     const percent=Math.floor(status.progress*100);
-    const name=p.type==='granary'&&p.design==='relief-granary'?'义仓':S.structures[p.type]?.name??p.type;
-    const title=(p.repair?'重建':p.upgradeFrom?'升级':'建造')+' '+name+(p.tier>1?' · '+p.tier+'级':'');
+    const name=p.shipKind!=null?K.shipRecipe(p.shipKind).name:p.type==='granary'&&p.design==='relief-granary'?'义仓':S.structures[p.type]?.name??p.type;
+    const title=(p.shipKind?'造船':p.repair?'重建':p.upgradeFrom?'升级':'建造')+' '+name+(p.tier>1?' · '+p.tier+'级':'');
     const shortage=status.shortages.map(({label,amount})=>label+' '+num(amount)).join(' · ');
     return '<div data-construction><h3>'+esc(title)+'</h3>'+
       '<progress aria-label="施工进度" max="100" value="'+percent+'"></progress>'+
@@ -1298,8 +1336,8 @@
     return toggle+'<div id="city-site-list"><div class="city-site-filters">'+controls+'</div>'+
       (filtered.length?'<div class="city-site-rows">'+filtered.slice(page*8,page*8+8).map(({b,group})=>{
         const hp=S.structures[b.type]?.hp,damage=group!=='project'&&group!=='ruin'&&Number.isFinite(b.hp)&&hp&&b.hp<hp;
-        const note=group==='project'?(b.repair?'重建中':b.upgradeFrom?'升级中':'建造中'):group==='ruin'?'废墟':damage?'受损 '+Math.ceil(b.hp)+'/'+hp:(b.tier??1)+' 级';
-        return '<button type="button" class="city-site-row" data-city-site="'+b.p+'"><span><b>'+esc(b.type==='granary'&&b.design==='relief-granary'?'义仓':S.structures[b.type]?.name??'建筑')+'</b><small>地图 '+S.xOf(b.p)+'，'+S.yOf(b.p)+'</small></span><small class="'+(damage?'site-damage':'')+'">'+esc(note)+' ›</small></button>';
+        const note=group==='project'?(b.shipKind?'造船中':b.repair?'重建中':b.upgradeFrom?'升级中':'建造中'):group==='ruin'?'废墟':damage?'受损 '+Math.ceil(b.hp)+'/'+hp:(b.tier??1)+' 级';
+        return '<button type="button" class="city-site-row" data-city-site="'+b.p+'"><span><b>'+esc(b.shipKind?'造船 · '+K.shipRecipe(b.shipKind).name:b.type==='granary'&&b.design==='relief-granary'?'义仓':S.structures[b.type]?.name??'建筑')+'</b><small>地图 '+S.xOf(b.p)+'，'+S.yOf(b.p)+'</small></span><small class="'+(damage?'site-damage':'')+'">'+esc(note)+' ›</small></button>';
       }).join('')+'</div>':'<p class="quiet">没有此类建筑。</p>')+
       (pages>1?'<div class="city-site-pages"><button type="button" data-city-directory="prev" '+(page===0?'disabled':'')+'>上一页</button><span>'+ (page+1)+' / '+pages+'</span><button type="button" data-city-directory="next" '+(page+1===pages?'disabled':'')+'>下一页</button></div>':'')+'</div>';
   }
@@ -1349,7 +1387,7 @@
       '<progress aria-label="城墙实体建成段数" max="'+Math.max(1,ring.length)+'" value="'+built.length+'"></progress>'+
       stats([['实存墙门',built.length+' / '+ring.length+' 段'],['实存城门',gates.length+' / '+(plan.gates?.length??0)],['受损墙门',damage.length+' 段'],[plan.established?'缺口':'尚未建成',missing.length+' 段']],2)+
       '<p class="quiet">'+line+'</p><p>'+esc(!gates.length?'尚无已建成城门。':hostile?'战时：敌对人员禁入城门，己方通行。':'和平：城门开放通行。')+'</p>'+
-      (project?'<p>实际工程 · '+esc(S.structures[project.type].name)+'</p>'+button(project.p,'查看目前工程'):'')+
+      (project?'<p>实际工程 · '+esc(project.shipKind?'造船 · '+K.shipRecipe(project.shipKind).name:S.structures[project.type].name)+'</p>'+button(project.p,'查看目前工程'):'')+
       (gates.length?button(gates[0].p,'查看城门'):'')+
       (damage.length?button(damage[0].p,'查看最严重受损墙门'):'')+
       (plan.established&&missing.length?button(missing[0],'定位首个缺口'):'')+'</section>';
@@ -1774,6 +1812,8 @@
       else{B.thunder(world,p,cells);sound.play('thunder');flashNews();}
       dirty=true;renderInspector();return;
     }
+    const moored=view.pickMooredBadge(local.x,local.y);
+    if(moored){openInspector('boat',moored.id);return;}
     const animal=view.pickAnimal(local.x,local.y),boat=view.pickBoat(local.x,local.y),recruit=view.pickRecruit(local.x,local.y),raider=view.pickRaider(local.x,local.y);
     if(view.pickTree(local.x,local.y)){openInspector('tree',world.tree.p);return;}
     const tree=view.pickFrontTree(local.x,local.y);
@@ -1961,6 +2001,8 @@
       catch{toast('保存失败，古玉和领取状态都已恢复，请稍后重试。');return null;}
     }, save, renderHand, renderTotals, toast, flushAchievements, soundEnabled:()=>audioOn,
     drawFace:(el,card)=>view.face(el,card),
+    drawFolioFigure:(el,card)=>view.folioFigure(el,card),
+    toggleSound:()=>$('sound').click(),
     personChronicle:unit=>O.personChronicle(world,unit),
     chronicleDate,
     onOpen(){
@@ -2108,6 +2150,21 @@
     const count=points.length>1?'战区 '+(index+1)+'／'+points.length:'';
     focusBattle(points[index],count);
   });
+  function warContactMatches(person,opponent,sides){
+    if(!person||opponent?.kind!=='unit'||!sides||!K.enemies(world,...sides))return false;
+    const other=S.personAt(world,opponent.inspectId),a=S.reportCamp(world,person.camp)?.tribe,b=S.reportCamp(world,other?.camp)?.tribe;
+    return a!==b&&sides.includes(a)&&sides.includes(b);
+  }
+  // Frame the real contact, shared by the resident's inspector and war archive.
+  function focusContactView(person,opponent,warSides=null){
+    const rect=canvas.getBoundingClientRect(),tiles=[person.p,opponent.p];
+    if(opponent.escort)tiles.push(opponent.escort.allyP);
+    const xs=tiles.map(S.xOf),ys=tiles.map(S.yOf),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+    view.camera.x=(minX+maxX)/2+.5;view.camera.y=(minY+maxY)/2+.5;
+    view.camera.scale=Math.max(view.camera.fit,Math.min(22,rect.width/(maxX-minX+5),rect.height/(maxY-minY+7)));
+    view.clampCamera();
+    contactWatch={id:person.id,key:opponent.key,allyKey:opponent.escort?.allyKey??null,until:performance.now()+4200,warSides};
+  }
   function focusBattle(destination,count=''){
     rememberNewsOrigin(true);
     lastHotspot=destination.p;lastHotspotBoat=destination.boatId??null;lastHotspotRaid=destination.raidId??null;
@@ -2128,7 +2185,17 @@
     }
     const fleet=destination.boatId!=null?world.camps.find(camp=>camp.id===destination.campId):null;
     if(fleet)toast((count?count+' · ':'')+O.warCampLabel(world,fleet)+'军船 · '+destination.crew+' 人出征');
-    else if(destination.field){if(view.camera.scale<12)view.zoom(12/view.camera.scale);toast((count?count+' · ':'')+'野外交锋');}
+    else if(destination.field){
+      const pair=destination.pair,person=pair?S.personAt(world,pair.id):null;
+      const opponent=person?O.battleContact(world,person):null;
+      if(pair&&opponent?.key===pair.key&&opponent.inspectId===pair.otherId&&warContactMatches(person,opponent,pair.sides)){
+        focusContactView(person,opponent,pair.sides);
+        toast((count?count+' · ':'')+person.card.name+' · '+opponent.label);
+      }else{
+        if(view.camera.scale<12)view.zoom(12/view.camera.scale);
+        toast((count?count+' · ':'')+'野外交锋');
+      }
+    }
     else if(destination.raidId!=null){
       const raid=world.raids.find(r=>r.id===destination.raidId && S.dayOf(world)<r.ends);
       const member=raid?.people.find(u=>u.key===destination.raiderKey&&u.hp>0)??raid?.people.find(u=>u.hp>0);
@@ -2219,6 +2286,54 @@
       if(view.camera.scale<12)view.zoom(12/view.camera.scale);
       view.focusVisible(p);toast(camp.name+' · 实际城防位置');return;
     }
+    if(button.dataset.gateRealm!=null&&selected?.kind==='building'){
+      const id=Number(button.dataset.gateRealm),entity=O.structureAt(world,selected.id);
+      const passage=entity?.kind==='building'&&O.gatePassage(world,entity.p);
+      const seat=S.reportCamp(world,world.tribes[id]?.seat);
+      const destination=seat?.formed&&seat.tribe===id?seat:world.camps.find(c=>c.formed&&c.tribe===id);
+      if(!passage?.blocked.includes(id)||!destination){toast('该城门的敌国关系已改变。');renderInspector();return;}
+      openInspector('camp',destination.id);view.focusVisible(destination.p);return;
+    }
+    if(button.dataset.repairSite!=null&&selected?.kind==='unit'){
+      const unit=S.personAt(world,selected.id),r=O.repairReadout(world,unit);
+      if(!r||r.p!==Number(button.dataset.repairSite)||r.camp!==Number(button.dataset.repairCamp)||r.type!==button.dataset.repairType){
+        toast('修缮对象已改变。');renderInspector();return;
+      }
+      rememberNewsOrigin(true);clearTool();openInspector('building',r.p);
+      if(view.camera.scale<12)view.zoom(12/view.camera.scale);
+      view.focusVisible(r.p);return;
+    }
+    if(button.dataset.repairWorker!=null&&selected?.kind==='building'){
+      const unit=S.personAt(world,Number(button.dataset.repairWorker)),r=O.repairReadout(world,unit);
+      if(!r||r.p!==selected.id||r.camp!==Number(button.dataset.repairCamp)||r.type!==button.dataset.repairType){
+        toast('该修缮者已离开或任务已改变。');renderInspector();return;
+      }
+      rememberNewsOrigin(true);clearTool();openInspector('unit',unit.id);
+      if(view.camera.scale<12)view.zoom(12/view.camera.scale);
+      view.focusVisible(unit.p);return;
+    }
+    if(button.dataset.watchLink!=null&&selected?.kind==='building'){
+      const p=Number(button.dataset.watchLink),from=O.structureAt(world,selected.id),to=O.structureAt(world,p);
+      const watch=O.gateWatchReadout(world,from);
+      if(selected.id!==Number(button.dataset.watchSource)||from?.camp?.id!==Number(button.dataset.watchCamp)||
+         to?.kind!=='building'||to.camp!==from.camp||!watch?.links.some(link=>link.p===p&&link.type===to.building.type)){
+        toast('该处警戒关联已改变。');renderInspector();return;
+      }
+      openInspector('building',p);
+      if(view.camera.scale<12)view.zoom(12/view.camera.scale);
+      view.focusVisible(p);scrollInspectorTarget($('inspector-content').querySelector('[data-gate-watch]'),'start');return;
+    }
+    if(button.dataset.farmLink!=null&&selected?.kind==='building'){
+      const p=Number(button.dataset.farmLink),from=O.structureAt(world,selected.id),to=O.structureAt(world,p);
+      if(from?.kind!=='building'||to?.kind!=='building'||from.camp!==to.camp||
+        !(from.building.type==='field'&&from.building.mill===p&&['windmill','granary'].includes(to.building.type)||
+          ['windmill','granary'].includes(from.building.type)&&to.building.type==='field'&&to.building.mill===from.p)){
+        toast('该处农田关联已改变。');renderInspector();return;
+      }
+      openInspector('building',p);
+      if(view.camera.scale<12)view.zoom(12/view.camera.scale);
+      view.focusVisible(p);return;
+    }
     if(button.dataset.building!=null){
       const p=Number(button.dataset.building);
       if(O.structureAt(world,p)){openInspector('building',p);view.focus(p);}
@@ -2255,7 +2370,14 @@
       }
       if(button.dataset.boatPort!=null){
         const p=Number(button.dataset.boatPort);
-        if(Number.isInteger(p)&&p>=0&&p<S.WIDTH*S.HEIGHT){following=false;view.focus(p);renderInspector();}
+        if(Number.isInteger(p)&&p>=0&&p<S.WIDTH*S.HEIGHT){
+          const site=O.structureAt(world,p),port=site?.camp?.buildings.some(d=>d.p===p&&d.type==='dock'&&!d.ruin);
+          // A real port is navigable in both directions even during shipbuilding.
+          if(port)rememberNewsOrigin(true);
+          following=false;view.focus(p);
+          if(port)openInspector('building',p);
+          else renderInspector();
+        }
         return;
       }
     }
@@ -2271,7 +2393,7 @@
     }
     if(selected?.kind==='animal' && button.dataset.inspect==='follow-animal'){
       const animal=animalAt(selected.id);
-      if(animal?.hp>0){following=!following;if(following)view.focus(animal.p);}
+      if(animal?.hp>0){following=!following;if(following){view.focus(animal.p);if(view.camera.scale<18)view.zoom(18/view.camera.scale);}}
       renderInspector();
       return;
     }
@@ -2327,20 +2449,14 @@
       const opponent=O.battleContact(world,person);
       if(!opponent){toast('交战对象已改变或撤离。');renderInspector();return;}
       rememberNewsOrigin(true);clearTool();closeInspector();
-      const rect=canvas.getBoundingClientRect(),tiles=[person.p,opponent.p];
-      if(opponent.escort)tiles.push(opponent.escort.allyP);
-      const xs=tiles.map(S.xOf),ys=tiles.map(S.yOf),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
-      view.camera.x=(minX+maxX)/2+.5;view.camera.y=(minY+maxY)/2+.5;
-      view.camera.scale=Math.max(view.camera.fit,Math.min(15,rect.width/(maxX-minX+5),rect.height/(maxY-minY+7)));
-      view.clampCamera();
-      contactWatch={id:person.id,key:opponent.key,allyKey:opponent.escort?.allyKey??null,until:performance.now()+4200};
+      focusContactView(person,opponent);
       toast(opponent.escort?'援护意图 · '+person.card.name+' → '+opponent.escort.allyName:person.card.name+' · '+opponent.label);
       return;
     }
     else if(button.dataset.inspect==='worksite'){
       const task=person?.task;
       if(person?.alive&&!person.inCombat&&!person.attackTarget&&!person.embarked&&
-         ['gather','haul','hunt','fish','build','assistBuild','repair','craft','forge','forgeHaul','returnTool','pickup','helpWood'].includes(task?.type)&&
+         ['gather','haul','hunt','fish','build','assistBuild','craft','forge','forgeHaul','returnTool','pickup','helpWood'].includes(task?.type)&&
          Number.isInteger(task.target)&&task.target>=0&&task.target<S.WIDTH*S.HEIGHT){
         rememberNewsOrigin(true);clearTool();closeInspector();view.focus(task.target);if(view.camera.scale<12)view.zoom(12/view.camera.scale);
         toast(person.card.name+' · 工作地点');
@@ -2444,9 +2560,9 @@
       else return [{key:'history:'+historyWatch.sequence,p:historyWatch.p,ink:'#f6d783',caption:'史迹 · '+historyWatch.type,historical:true}];
     }
     if(!contactWatch)return null;
-    if(now>=contactWatch.until){contactWatch=null;return null;}
+    if(now>=contactWatch.until||contactWatch.warSides&&!K.enemies(world,...contactWatch.warSides)){contactWatch=null;return null;}
     const person=S.personAt(world,contactWatch.id),target=O.battleContact(world,person);
-    if(!target||target.key!==contactWatch.key){contactWatch=null;return null;}
+    if(!target||target.key!==contactWatch.key||contactWatch.warSides&&!warContactMatches(person,target,contactWatch.warSides)){contactWatch=null;return null;}
     const escort=contactWatch.allyKey&&target.escort?.allyKey===contactWatch.allyKey?target.escort:null;
     if(!escort)contactWatch.allyKey=null;
     const pins=[{key:'p:'+person.id,p:person.p,ink:'#ffe9aa',caption:escort?'援护者':null},
@@ -2486,7 +2602,11 @@
     const activeBrush=hover>=0&&(tool&&!['war','peace','revolt','raid'].includes(tool)||selectedCard!=null) ?
       B.brush(hover,selectedCard!=null?1:brush):[];
     followRaid();
-    view.render({now,speed,accumulator:speed?displayPhase()*STEP_MS/speed:0,hover,selected,watchedSiege,watchedBoatId:watchedVoyage?.id,watchedRaid,contactFocus:activeContactFocus(now),following,showBounds:bounds,mapLayer:MAP_LAYERS[mapLayerIndex][0],selectedCard,attackPicker,activeBrush,grab,skyEffects});
+    const bookDialog=$('history-book');
+    const cinematic=bookDialog?.open&&['cover','turn'].includes(bookDialog.querySelector('.history-room')?.dataset.bookStage);
+    // The opaque book hides the map. Freeze its real visual clocks without painting it.
+    if(cinematic)view.pauseRendering(now);
+    else view.render({now,speed,accumulator:speed?displayPhase()*STEP_MS/speed:0,hover,selected,watchedSiege,watchedBoatId:watchedVoyage?.id,watchedRaid,contactFocus:activeContactFocus(now),following,showBounds:bounds,mapLayer:MAP_LAYERS[mapLayerIndex][0],selectedCard,attackPicker,activeBrush,grab,skyEffects});
     requestAnimationFrame(frame);
   }
   window.addEventListener('pagehide',()=>{if(dirty)save();});

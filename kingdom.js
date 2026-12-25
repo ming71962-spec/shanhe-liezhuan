@@ -1183,7 +1183,11 @@
       return score;
     };
     return shoreline(world,search(world,camp.p),35)
-      .filter(site=>(world.zones[B.zoneAt(site.p)]===camp.tribe || site.distance<=10) && !occupied.has(site.p) && !world.camps.some(c=>W.reservedWall(c,site.p,world)) && !S.treeAltarContains(world,site.p))
+      .filter(site=>{
+        const owner=world.zones[B.zoneAt(site.p)];
+        return (owner===camp.tribe || !owner&&site.distance<=10)&&W.safeWalk(world.map,site.p)&&
+          !occupied.has(site.p)&&!world.camps.some(c=>W.reservedWall(c,site.p,world))&&!S.treeAltarContains(world,site.p);
+      })
       .map(site=>({...site,space:clearance(site.p)}))
       .filter(site=>site.space>=2)
       .sort((a,b)=>Number(b.space>=3)-Number(a.space>=3) || a.distance-b.distance || b.space-a.space ||
@@ -1276,17 +1280,35 @@
         continue;
       }
       dock.sea=sea;
-      for (const [kind,spec] of Object.entries(boatSpecs)) {
-        if (world.boats.some(b=>b.camp===camp.id && b.dock===dock.p && b.kind===kind) || camp.store.wood<spec.wood) continue;
-        camp.store.wood-=spec.wood;
-        const boat=normalizeBoat({id:world.nextBoat++,camp:camp.id,dock:dock.p,p:sea,previous:sea,
-          kind,passengers:[],stage:'idle',path:[],mode:null},camp);
-        world.boats.push(boat);
-        W.log(world,'造船',camp.name+'的'+spec.label+'下水。',dock.p);
-      }
+      // A completed port remains operational while its next vessel is built.
+      // Actual launch is committed by the ordinary builder, not the daily clock.
     }
   }
 
+  const shipRecipe=kind=>Object.hasOwn(boatSpecs,kind)?{name:boatSpecs[kind].label,cost:boatSpecs[kind].wood,
+    work:{transport:8,fishing:7,trade:10}[kind],beds:0}:null;
+  function shipProjectPlan(world,camp,people){
+    if(!camp.formed||camp.project||people.length<4||camp.low)return null;
+    for(const dock of camp.buildings){
+      if(dock.type!=='dock'||dock.ruin||!B.landConnected(world,camp.p,dock.p))continue;
+      for(const kind of Object.keys(boatSpecs)){
+        const spec=shipRecipe(kind);
+        if(camp.store.wood<spec.cost)continue;
+        const plan={p:dock.p,sea:dock.sea,type:'dock',tier:1,upgradeFrom:'dock',shipKind:kind,progress:0,materials:false,worker:null};
+        if(dockProjectValid(world,camp,plan))return plan;
+      }
+    }
+    return null;
+  }
+  function launchShip(world,camp,project,unit){
+    if(!project.materials||!dockProjectValid(world,camp,project))return false;
+    const kind=project.shipKind,sea=project.sea;
+    const boat=normalizeBoat({id:world.nextBoat++,camp:camp.id,dock:project.p,p:sea,previous:sea,
+      kind,passengers:[],stage:'idle',path:[],mode:null},camp);
+    world.boats.push(boat);
+    W.log(world,'造船',camp.name+'的'+boatSpecs[kind].label+'下水。',project.p,unit.id);
+    return true;
+  }
   const commercialReady = new WeakMap();
   const recentPort = new WeakMap();
 
@@ -1463,25 +1485,48 @@
     return world.camps.some(camp => camp.formed && camp.tribe===tribe && camp.id!==seat && S.members(world,camp).length<=4);
   }
 
+  // A survey reserves an ordinary construction project, not a completed
+  // building or pre-paid stock. The existing builders transport its recipe.
+  function dockProjectPlan(world,camp,people=S.members(world,camp)){
+    if(!camp.formed||camp.project||people.length<4||camp.store.wood<20||
+       camp.buildings.some(b=>b.type==='dock'&&!b.ruin))return null;
+    const day=S.dayOf(world);
+    if((camp.dockSurveyDay??-12)>day-4)return null;
+    const urgentHousing=W.hallTier(camp)>=2&&people.length>=12&&
+      camp.buildings.filter(b=>b.type==='house').length>=4&&S.beds(world,camp)<=people.length+2;
+    if(urgentHousing)return null;
+    const island=search(world,camp.p),dockWood=island.size<1200?20:31;
+    if(camp.store.wood<dockWood)return null;
+    camp.dockSurveyDay=day;
+    const site=dockSite(world,camp);
+    return site?{p:site.p,sea:site.sea,type:'dock',tier:1,progress:0,materials:false,worker:null}:null;
+  }
+  // Terrain tools or conquest may invalidate an in-flight port project.
+  // An alternate adjacent water cell is legal; no water means no dock.
+  function dockProjectValid(world,camp,project){
+    if(project?.type!=='dock')return true;
+    const p=project.p;
+    if(!land(world,p))return false;
+    if(project.shipKind!=null&&(!shipRecipe(project.shipKind)||project.upgradeFrom!=='dock'||project.repair||
+      !camp.buildings.some(b=>b.type==='dock'&&b.p===p&&!b.ruin)||
+      world.boats.some(b=>b.camp===camp.id&&b.dock===p&&b.kind===project.shipKind)))return false;
+    if(!project.repair){
+      const owner=world.zones[B.zoneAt(p)];
+      if(owner&&owner!==camp.tribe)return false;
+    }
+    const sea=W.neighbors(p).find(q=>q===project.sea&&water(world.map,q))??W.neighbors(p).find(q=>water(world.map,q));
+    if(sea==null)return false;
+    project.sea=sea;
+    return true;
+  }
   function maritimeDay(world,camp) {
-    let dock=camp.buildings.find(building=>building.type==='dock');
     const people=S.members(world,camp), day=S.dayOf(world);
     const island=search(world,camp.p);
-    const dockWood=island.size<1200 ? 20 : 31;
-    if(!dock && camp.store.wood>=dockWood && people.length>=4 && (camp.dockSurveyDay??-12)<=day-4){
-      camp.dockSurveyDay=day;
-      const site=dockSite(world,camp);
-      if(site){
-        dock={ p:site.p,sea:site.sea,type:'dock' };
-        camp.store.wood-=8;camp.buildings.push(dock);
-        world.map.fieldRevision=(world.map.fieldRevision ?? 0)+1;
-        root.ShanheLiving.repairRoads(world,[dock.p]);
-        W.log(world,'码头',camp.name+'在海岸建成了码头。',dock.p);
-      }
-    }
+    if(camp.project?.type==='dock'&&!dockProjectValid(world,camp,camp.project))B.removeBuilding(world,camp,camp.project);
+    W.planDockProject(world,camp,people);
     buildFleet(world,camp);
     const boat=transports(world,camp.id);
-    dock=boat && dockFor(camp,boat);
+    const dock=boat && dockFor(camp,boat);
     const realm=world.tribes[camp.tribe];
     const realmCities=world.camps.filter(c=>c.formed && c.tribe===camp.tribe).length;
     const maxCities=realm?.maxCities ?? 2;
@@ -2250,7 +2295,7 @@
         (boat.kind && boat.kind!=='transport' || ['idle','returning'].includes(boat.stage)||port(boat.loading)&&port(boat.landing)));
   }
 
-  root.ShanheKingdoms = { militaryPanic,regimentDisengaging,TACTICS,TITLES,PLOTS,war,enemies,keyFor,name,office,overview,cardFields,tacticsOf,
+  root.ShanheKingdoms = { militaryPanic,regimentDisengaging,dockProjectPlan,dockProjectValid,shipRecipe,shipProjectPlan,launchShip,TACTICS,TITLES,PLOTS,war,enemies,keyFor,name,office,overview,cardFields,tacticsOf,
     recruit,onDeath,pickCapital,replaceCapital,gainXP,xpToNext,materials,foundRelic,inheritEquipment,inheritClan,succession,developmentDay,evacuate,capture,transfer,loyalty,canRebel,besieged,plot,plotLeader,pruneExtinctRealms,politicsDay,startWar,peace,revolt,daily,
     defenseWarRecord,armyContestingTarget,musterStatus,armyOrders,armyVoyageEnded,confirmedLanding,boatsTick,landContact,seaContact,maritimeDay,fragileOutpost,cancelColonization,demobilize,
     damageBoat,normalizeBoat,validState,validDevelopment,observeRoyalSeats,restoreRoyalArchive };

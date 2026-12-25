@@ -7,6 +7,7 @@
     '灭国','战绩','战功','弑君','名器','突围','临阵脱逃','整军撤退','逝世','阵亡']);
   const clashCache=new WeakMap(), siegeProgress=new WeakMap();
   const byPosition=(a,b)=>a.p-b.p;
+  const invalidateHotspots=world=>clashCache.delete(world);
 
   // A paused world may still hold a combat frame from before the treaty.
   function hotspotActors(world,conflict){
@@ -24,7 +25,7 @@
     }
     const mark=(a,b)=>{
       const u=a?.person, v=b?.person;
-      if(!u?.id || !eligible(u) || !u.inCombat || !b) return;
+      if(!u?.id || !eligible(u) || !u.inCombat || !b?.hp || !conflict.currentActor(world,a) || !conflict.currentActor(world,b)) return;
       const faction=S.reportCamp(world,u.camp)?.tribe;
       const other=v?.id?S.reportCamp(world,v.camp)?.tribe:b.faction;
       if(K.enemies(world,faction,other) ||
@@ -293,7 +294,7 @@
     };
   }
 
-  const warRecordTypes=new Set(['开战','占领','停战','灭国','迫退','接旗','军旗失落','临阵脱逃','整军撤退']);
+  const warRecordTypes=new Set(['开战','占领','停战','灭国','城防破口','迫退','接旗','军旗失落','临阵脱逃','整军撤退']);
   const unlinkedWarTypes=new Set(['开战','占领','停战','灭国','迫退']);
   const validRecord=e=>e && warRecordTypes.has(e.type) && Number.isSafeInteger(e.sequence)
     && Number.isFinite(e.tick) && typeof e.message==='string';
@@ -346,7 +347,7 @@
     const view=root.ShanheWorldConflict.visual(world),field=[];
     const eligible=actor=>{
       const u=actor?.person;
-      return actor?.hp>0 && u?.id && u.alive && !u.embarked && u.insideBuilding==null &&
+      return root.ShanheWorldConflict.currentActor(world,actor) && actor?.hp>0 && u?.id && u.alive && !u.embarked && u.insideBuilding==null &&
         S.reportCamp(world,u.camp)?.tribe===actor.faction && validTile(u.p);
     };
     const collect=(first,second)=>{
@@ -355,14 +356,24 @@
       if(gap>16 || (!first.person.inCombat&&!second.person.inCombat))return;
       const x=Math.round((S.xOf(first.person.p)+S.xOf(second.person.p))/2),
         y=Math.round((S.yOf(first.person.p)+S.yOf(second.person.p))/2);
-      field.push({p:S.index(x,y),gap});
+      field.push({p:S.index(x,y),gap,first:first.person,second:second.person});
     };
     for(const actor of view?.units??[])if(actor.contact?.hp)collect(actor,actor.contact);
     for(const event of view?.effects??[])if(event.type==='hit' && world.warClock-event.time<=1)
       collect(event.source,event.unit);
     if(field.length){
       const clash=field.sort((x,y)=>x.gap-y.gap||byPosition(x,y))[0];
-      return {p:clash.p,kind:1,field:true,label:'看野外交锋'};
+      // The archive may locate a recent impact even when the participants
+      // have already retargeted. Only an exact current contact becomes a
+      // pinned pair; a historical impact remains a location, not a live actor.
+      let pair=null;
+      for(const [person,other] of [[clash.first,clash.second],[clash.second,clash.first]]){
+        const target=battleContact(world,person);
+        if(target?.kind==='unit'&&target.inspectId===other.id){
+          pair={id:person.id,key:target.key,otherId:other.id,sides:[a,b]};break;
+        }
+      }
+      return {p:clash.p,kind:1,field:true,label:'看野外交锋',...(pair?{pair}:{})};
     }
     for(const boat of world.boats){
       const camp=world.camps.find(c=>c.formed&&c.id===boat.camp);
@@ -418,10 +429,10 @@
     const K=root.ShanheKingdoms,F=root.ShanheWorldConflict;
     const view=F.visual(world), actor=view?.units.find(a=>a.person===unit);
     const home=S.reportCamp(world,unit.camp), faction=home?.tribe;
-    if(!actor?.hp||actor.retreat||actor.faction!==faction||!validTile(unit.p))return null;
+    if(!actor?.hp||!F.currentActor(world,actor)||actor.retreat||actor.faction!==faction||!validTile(unit.p))return null;
     const targets=[actor.windupAt>world.warClock?actor.windupTarget:null,actor.contact];
     for(const target of targets){
-      if(!target?.hp||target===actor)continue;
+      if(!target?.hp||target===actor||!F.currentActor(world,target))continue;
       let p,label,other,person=null,hp,kind=null,inspectId=null;
       if(target.structure){
         const camp=S.reportCamp(world,target.camp?.id);
@@ -473,7 +484,7 @@
     if(!target)return null;
     const attackers=[];
     for(const a of view.units){
-      if(!(a.hp>0)||a.retreat||a.panicLeaving||a===target||!a.person)continue;
+      if(!(a.hp>0)||!F.currentActor(world,a)||a.retreat||a.panicLeaving||a===target||!a.person)continue;
       const chosen=a.windupAt>world.warClock&&a.windupTarget?.hp?a.windupTarget:a.contact;
       if(chosen!==target)continue;
       let kind,id;
@@ -603,6 +614,17 @@
     if(training?.mentor&&training.complete)return {role:'student',phase:'complete',step:3,practice,partner:partner(training.mentor),earned:training.specialtyEarned===true};
     return null;
   }
+  // Real co-moored vessels share a simulation tile; there is no fictitious
+  // berth or offset. Only an intact home port and stationary idle hull qualify.
+  function mooredBoat(world,boat){
+    if(!boat||boat.hp<=0||boat.stage!=='idle'||boat.mode||!S.isWater(world.map.tiles[boat.p]))return false;
+    const camp=S.reportCamp(world,boat.camp);
+    return Boolean(camp?.buildings.some(d=>d.type==='dock'&&!d.ruin&&d.p===boat.dock&&d.sea===boat.p));
+  }
+  function mooredFleet(world,boat){
+    if(!mooredBoat(world,boat))return [];
+    return world.boats.filter(b=>b.p===boat.p&&mooredBoat(world,b));
+  }
   function structureAt(world,p){
     if(!Number.isInteger(p)||p<0||p>=S.WIDTH*S.HEIGHT)return null;
     for(const camp of world.camps)if(camp.project?.p===p)return {kind:'project',camp,building:camp.project,p};
@@ -624,32 +646,98 @@
     const ratio=Math.min(1,crop/cap),stage=fieldStage(building);
     return {crop,cap,ratio,stage,label:['湿土','嫩苗','青穗','金麦'][stage]};
   }
+  // The gate state is a readout of actual faction passage rules, not a new
+  // diplomatic rule. It is empty for projects, ruined or absent structures.
+  function gatePassage(world,p){
+    const W=S.settlementSim,item=W.fortificationAt(world.map,p);
+    if(item?.building.type!=='citygate')return null;
+    const blocked=Object.keys(world.tribes).map(Number).filter(id=>W.militaryWallBlocks(world,p,id));
+    return {closed:blocked.length>0,blocked,raidersBlocked:W.militaryWallBlocks(world,p,-1)};
+  }
+  function gateWatchReadout(world,entity){
+    if(entity?.kind!=='building'||!entity.camp?.formed||!['watchtower','citygate'].includes(entity.building?.type))return null;
+    const {camp,building:b}=entity,W=S.settlementSim,F=root.ShanheWorldConflict;
+    const live=x=>x&&!x.ruin&&((x.hp??S.structures[x.type]?.hp)>0)&&camp.buildings.includes(x);
+    if(!live(b))return null;
+    const tower=b.type==='watchtower';
+    if(!tower&&!gatePassage(world,b.p))return null;
+    const ring=W.fortificationRing(camp),plan=camp.fortification;
+    const gates=plan?ring.filter(q=>plan.gates?.includes(q.p)&&!W.fortificationCorner(camp,q.p)).map(q=>{
+      const item=W.fortificationAt(world.map,q.p);
+      if(item?.camp!==camp||item.building.type!=='citygate'||!live(item.building))return null;
+      const outward=q.axis==='h'?Math.sign(S.yOf(q.p)-S.yOf(camp.p))*S.WIDTH:Math.sign(S.xOf(q.p)-S.xOf(camp.p));
+      if(!outward)return null;
+      // Sample just the first two actual land centers outside the gate.
+      // Do not count a distant isolated bank or water as a guarded land approach.
+      const cells=[];
+      for(let step=1;step<=2;step++){
+        const p=q.p+step*outward;
+        if(!validTile(p)||(q.axis==='v'&&S.yOf(p)!==S.yOf(q.p))||
+           S.isWater(world.map.tiles[p])||!W.safeWalk(world.map,p))break;
+        cells.push(p);
+      }
+      return {b:item.building,cells};
+    }).filter(Boolean):[];
+    const links=[];
+    function link(t,g){
+      if(!live(t)||!g)return;
+      const cells=g.cells.filter(p=>F.watchtowerCanCover(world,camp,t,p));
+      if(!cells.length)return;
+      links.push({p:tower?g.b.p:t.p,type:tower?'citygate':'watchtower',tier:t.tier??1,range:F.watchtowerRange(t),cells,total:g.cells.length});
+    }
+    if(tower)for(const g of gates)link(b,g);
+    else{
+      const gate=gates.find(g=>g.b===b);
+      if(gate)for(const t of camp.buildings)if(t.type==='watchtower')link(t,gate);
+    }
+    const recent=tower&&Boolean(F.visual(world)?.effects.some(e=>e.type==='shot'&&e.unit?.building===b&&
+      e.unit.camp===camp&&e.unit.faction===camp.tribe&&e.time<=world.warClock&&world.warClock-e.time<1.7));
+    return {tower,range:tower?F.watchtowerRange(b):null,links,observedShot:recent};
+  }
+  function repairReadout(world,unit){
+    const W=S.settlementSim,camp=world.camps.find(c=>c.id===unit?.camp);
+    const b=W.repairOrderTarget(world,unit,camp);
+    if(!b)return null;
+    const task=unit.task,site=structureAt(world,b.p);
+    if(site?.kind!=='building'||site.camp!==camp||site.building!==b)return null;
+    const arrived=unit.p===task.target&&task.cursor>=(task.path?.length??Infinity);
+    const active=arrived&&W.repairWorkTarget(world,unit,camp)===b;
+    const enRoute=!arrived&&task.cursor<task.path?.length&&task.path.at(-1)===task.target;
+    return {p:b.p,type:b.type,camp:camp.id,name:S.structures[b.type]?.name??'城防',hp:b.hp,
+      maxHp:S.structures[b.type].hp,arrived,active,stage:active?'现场修缮':arrived?'已到场 · 暂停修缮':enRoute?'在途':'未到场 · 路线待确认'};
+  }
   function structureDetails(world,entity){
     const {kind,camp,building:b,p}=entity;
-    const spec=S.settlementSim.recipe(b),special=b.type==='granary'&&b.design==='relief-granary',name=special?'义仓':S.structures[b.type]?.name??'建筑';
+    const spec=S.settlementSim.recipe(b),special=b.type==='granary'&&b.design==='relief-granary',name=b.shipKind!=null?'造船 · '+spec.name:special?'义仓':S.structures[b.type]?.name??'建筑';
     if(kind==='ruin')return {kind,name,p,formerCamp:camp?.id??null,ruinSince:b.ruinSince,tier:b.tier??1};
     const people=S.members(world,camp).filter(u=>u.alive);
-    if(kind==='project')return {kind,name,p,tier:b.tier??1,campId:camp.id,repair:!!b.repair,upgrade:!!b.upgradeFrom,
+    if(kind==='project')return {kind,name,p,tier:b.tier??1,campId:camp.id,repair:!!b.repair,upgrade:!!b.upgradeFrom&&!b.shipKind,shipKind:b.shipKind??null,
       work:spec?.work??null,reliefDesign:special?{patron:S.personAt(world,b.designPatron)??null,cost:spec.cost,stone:spec.stone}:null,progress:b.progress??0,materials:!!b.materials,status:S.settlementSim.projectStatus(world,camp,people)};
     const assigned=people.filter(u=>u.home===p),inside=people.filter(u=>u.insideBuilding===p&&!u.embarked);
     const workerTask=u=>u.task?.target===p&&(
-      u.task.type==='repair'||b.type==='field'&&u.task.type==='gather'&&u.task.field||
+      b.type==='field'&&u.task.type==='gather'&&u.task.field||
       b.type==='workshop'&&u.task.type==='craft'||b.type==='forge'&&u.task.type==='forge'||
       b.type==='mine'&&u.task.type==='gather'&&u.task.kind===S.RESOURCE.iron||
       b.type==='quarry'&&u.task.type==='gather'&&u.task.kind===S.RESOURCE.stone);
     const workers=people.filter(u=>!u.inCombat&&!u.embarked&&!u.attackTarget&&workerTask(u)&&
       (!['craft','forge'].includes(u.task.type)||S.settlementSim.industrySiteAvailable(world,camp,p,u.task.type))).map(u=>({u,present:u.p===p&&u.task.cursor>=u.task.path.length||u.insideBuilding===p}));
     const maxHp=S.structures[b.type]?.hp,warehouse=(camp.storeAt??camp.p)===p;
+    const repairers=maxHp?people.filter(u=>u.task?.type==='repair'&&(u.task.wallTarget??u.task.target)===p)
+      .map(u=>({u,repair:repairReadout(world,u)})).filter(x=>x.repair?.p===p):[];
+    const intactAt=(x,type)=>x?.kind==='building'&&x.camp===camp&&type.includes(x.building.type)&&!x.building.ruin;
+    const millSite=b.type==='field'?structureAt(world,b.mill):null;
+    const fields=['windmill','granary'].includes(b.type)?camp.buildings.filter(x=>x.type==='field'&&x.mill===p&&!x.ruin&&
+      intactAt(structureAt(world,x.p),['field'])).map(x=>({p:x.p,...fieldGrowth(x)})):null;
     const field=b.type==='field'?{...fieldGrowth(b),ready:(b.crop??0)>=(b.mill!=null?5:1),
-      mill:camp.buildings.find(x=>x.p===b.mill&&['windmill','granary'].includes(x.type))?.p??null,
+      mill:intactAt(millSite,['windmill','granary'])?millSite.p:null,
       millRecorded:b.mill!=null,fallowDays:b.fallowDays??0}:null;
     const relief=special?S.settlementSim.reliefGranary(world,camp):null;
     const reliefFlows=relief?.building===b?S.settlementSim.granaryFlows(world).filter(x=>x.camp===camp.id&&x.building===b&&x.p===p).slice(-3).reverse().map(x=>({
       sequence:x.sequence,at:x.at,kind:x.kind,amount:x.amount,before:x.before,after:x.after,actor:x.actor==null?null:S.personAt(world,x.actor)??null})):[];
     const well=b.type==='well'?S.settlementSim.wellFireStatus(world,camp,b):null;
     return {kind,name,p,campId:camp.id,tier:b.tier??1,type:b.type,well,relief:relief?.building===b?relief:null,reliefFlows,hp:Number.isFinite(b.hp)&&maxHp?b.hp:null,maxHp:maxHp??null,
-      beds:spec?.beds?S.houseCapacity(world,camp,b):0,assigned,inside,workers,warehouse,field,
-      linkedFields:['windmill','granary'].includes(b.type)?camp.buildings.filter(x=>x.type==='field'&&x.mill===p).length:null,
+      beds:spec?.beds?S.houseCapacity(world,camp,b):0,assigned,inside,workers,repairers,warehouse,field,
+      linkedFields:fields?.length??null,linkedFieldDetails:fields,gate:b.type==='citygate'?gatePassage(world,p):null,
       boats:b.type==='dock'?world.boats.filter(boat=>boat.camp===camp.id&&boat.dock===p&&boat.hp>0):[]};
   }
   // Inventory is read directly from the world; never expose undiscovered
@@ -676,5 +764,5 @@
     }
     return null;
   }
-  root.ShanheObservation={resourceAt,structureAt,structureDetails,defenseContact,favoriteDirectory,historySite,fieldGrowth,fieldStage,woodApprenticeship,battleContact,freightRoutes,residentLoad,mapMarkers,hotspots,landingParty,expeditionEnded,sampleSieges,siegeTrend,siegeResolved,siegeTransfer,personChronicle,relatives,eventDestination,newsBatch,newsDestinations,warArchives,warFront,warCampLabel,archiveEvent,relicTraces,relicEvent,royalBooks,royalPersonArchive};
+  root.ShanheObservation={mooredBoat,mooredFleet,gateWatchReadout,repairReadout,gatePassage,invalidateHotspots,resourceAt,structureAt,structureDetails,defenseContact,favoriteDirectory,historySite,fieldGrowth,fieldStage,woodApprenticeship,battleContact,freightRoutes,residentLoad,mapMarkers,hotspots,landingParty,expeditionEnded,sampleSieges,siegeTrend,siegeResolved,siegeTransfer,personChronicle,relatives,eventDestination,newsBatch,newsDestinations,warArchives,warFront,warCampLabel,archiveEvent,relicTraces,relicEvent,royalBooks,royalPersonArchive};
 })(globalThis);

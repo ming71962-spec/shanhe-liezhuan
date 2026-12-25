@@ -33,6 +33,14 @@
     return !['withdraw','flee'].includes(person.task?.type)&&
       !world.warState?.actors?.['p:'+person.id]?.retreat;
   }
+  // A live cross-water raid exchange remains a reason to pause construction.
+  // Match the actual current tile and live target, never a stale rendered pose.
+  function activeRaidContact(world,person,camp){
+    const actor=viewByWorld.get(world)?.units.find(u=>u.person===person&&u.role==='raider'&&u.hp>0&&tileOf(u)===person.p);
+    const target=actor?.contact;
+    return Boolean(target?.hp>0&&(target.person?.camp===camp.id&&currentActor(world,target)||
+      target.structure&&target.camp===camp&&(!target.building||camp.buildings.includes(target.building)&&target.building.hp>0)));
+  }
   // The current regiment's actual homeward order is authoritative. A local
   // alert can expose an enemy for immediate self-defence, but must not replace
   // the home destination with the enemy tile. Once the commander genuinely
@@ -77,11 +85,23 @@
       Number.isInteger(move.goal)&&W.safeWalk(world.map,move.goal)&&
       root.ShanheSandbox.landConnected(world,person.p,move.goal));
   }
+  // Simulation frames may outlive a paused creator's relocation.
+  // Only a resident's current tile may own an old combat pose/contact.
+  function currentActor(world,actor){
+    const person=actor?.person;
+    if(!person?.id)return Boolean(actor);
+    return person.alive&&!person.embarked&&person.insideBuilding==null&&
+      Number.isFinite(actor.x)&&Number.isFinite(actor.y)&&tileOf(actor)===person.p;
+  }
+  function currentSiegeIntruder(world,camp,person){
+    return activeWarIntruder(world,person)&&S.distance(person.p,camp.p)<=10&&
+      W.insideFortification(camp,person.p)&&root.ShanheSandbox.landConnected(world,camp.p,person.p);
+  }
   function underSiege(world, campId) {
     const entry = siegeByWorld.get(world);
     if(entry?.tick!==world.tick)return false;
     const camp=S.reportCamp(world,campId);
-    return Boolean(camp && entry.camps.get(campId)?.some(({person})=>activeWarIntruder(world,person) &&
+    return Boolean(camp && entry.camps.get(campId)?.some(({person})=>currentSiegeIntruder(world,camp,person) &&
       root.ShanheKingdoms.enemies(world,camp.tribe,S.reportCamp(world,person.camp)?.tribe)));
   }
   function siegeAttackers(world,camp) {
@@ -89,7 +109,7 @@
     if(entry?.tick!==world.tick)return [];
     const factions=new Set(),K=root.ShanheKingdoms;
     for(const {person} of entry.camps.get(camp.id)??[]){
-      if(!activeWarIntruder(world,person))continue;
+      if(!currentSiegeIntruder(world,camp,person))continue;
       const id=S.reportCamp(world,person.camp)?.tribe;
       if(K.enemies(world,camp.tribe,id))factions.add(id);
     }
@@ -124,45 +144,72 @@
     return Infinity;
   }
 
-  function fortifiedLine(map,a,b,base,world=null){
+  // World watchtowers have a real raised gallery. A shot may clear
+  // the single immediately adjacent parapet of its own city, never a
+  // second wall, another city's enclosure, or a rock tile. The saved
+  // v13 shot source already carries this structure identity and position.
+  function watchtowerOrigin(source){
+    if(!source?.structure||!Number.isFinite(source.x)||!Number.isFinite(source.y))return null;
+    const key=/^b:([^:]+):(\d+):watchtower$/.exec(source.key);
+    return key&&Number(key[2])===tileOf(source)?{camp:key[1],p:Number(key[2]),faction:source.faction}:null;
+  }
+  function ownAdjacentParapet(map,p,origin){
+    if(!origin||Math.abs(S.xOf(p)-S.xOf(origin.p))+Math.abs(S.yOf(p)-S.yOf(origin.p))!==1)return false;
+    const wall=W.fortificationAt(map,p);
+    return Boolean(wall&&String(wall.camp.id)===origin.camp&&wall.camp.tribe===origin.faction);
+  }
+  const arrowLaunchHeight=(source,reflections=0)=>!reflections&&watchtowerOrigin(source)?14:2.5;
+  function fortifiedLine(map,a,b,base,world=null,tower=null){
     const from=tileOf(a),to=tileOf(b),wallTarget=b.structure&&W.fortificationType(b.type);
     return firstBlock(map,a,b.x-a.x,b.y-a.y,(m,p)=>{
       if(base(m,p)&&!((p===from||p===to&&wallTarget)&&W.fortificationAt(m,p)))return true;
-      if(p===from||p===to&&wallTarget)return false;
+      if(p===from||p===to&&wallTarget||ownAdjacentParapet(m,p,tower))return false;
       return world?W.militaryWallBlocks(world,p,a.faction):W.fortificationAt(m,p)?.building.type==='rampart';
     })>1;
   }
-  const clearShotLine=(map,a,b)=>fortifiedLine(map,a,b,rock);
+  // Inspect a real standing tower through the exact same terrain/parapet
+  // predicate as the battle engine. This is a geometric firing opportunity
+  // at a vacant tile center, never a fabricated opponent or guaranteed hit.
+  const watchtowerRange=building=>(building?.tier>=2?6.5:5.5);
+  function watchtowerCanCover(world,camp,building,p){
+    if(!camp?.formed||!world.camps.includes(camp)||building?.type!=='watchtower'||building.ruin||
+       !camp.buildings.includes(building)||!((building.hp??S.structures.watchtower.hp)>0)||!point(building.p)||!point(p))return false;
+    const source={...point(building.p),key:'b:'+camp.id+':'+building.p+':watchtower',structure:true,faction:camp.tribe};
+    const target=point(p);
+    return distance(source,target)<=watchtowerRange(building)&&fortifiedLine(world.map,source,target,rock,world,watchtowerOrigin(source));
+  }
+  const clearShotLine=(map,a,b,world=null)=>fortifiedLine(map,a,b,rock,world);
   // The wildlife simulation uses the same rock and closed-corner test as world combat.
   const clearWildlifeShot=(world,from,to)=>Boolean(point(from)&&point(to)&&clearShotLine(world.map,point(from),point(to)));
-  const landBetween=(map,a,b)=>fortifiedLine(map,a,b,blockedLand);
+  const landBetween=(map,a,b,world=null)=>fortifiedLine(map,a,b,blockedLand,world);
   const waterBetween=(map,a,b)=>firstBlock(map,a,b.x-a.x,b.y-a.y,water)<=1;
-  const canShoot=(map,a,b)=>gapTo(a,b)<=WEAPONS.bow.range && clearShotLine(map,a,b);
+  const canShoot=(map,a,b,world=null)=>gapTo(a,b)<=WEAPONS.bow.range && clearShotLine(map,a,b,world);
 
   // Choose the first reachable firing band, then prefer the nearer target within that band.
   // Do not make an archer go round a ridge just to stand closer once a clean shot exists.
-  function firingPosition(map,from,target,search) {
+  function firingPosition(world,from,target,search,faction) {
+    const map=world.map;
     let best=-1,bestSteps=Infinity,bestGap=Infinity,aim=null;
     for(let i=0;i<search.size;i++){
       const p=search.queue[i],steps=search.steps[p];
       if(steps>bestSteps)break; // routes() enqueues tiles in breadth-first order
       if(S.isWater(map.tiles[p]))continue;
-      const center=point(p),d=distance(center,target);
+      const center={...point(p),faction},d=distance(center,target);
       const shift=d>0?Math.min(.35,d)/d:0;
-      const edge={x:center.x+(target.x-center.x)*shift,y:center.y+(target.y-center.y)*shift};
+      const edge={x:center.x+(target.x-center.x)*shift,y:center.y+(target.y-center.y)*shift,faction};
       const edgeGap=Math.max(0,d-Math.min(.35,d)-(target.radius??0));
       if(edgeGap>WEAPONS.bow.range || steps===bestSteps && edgeGap>=bestGap)continue;
-      if(clearShotLine(map,edge,target)){
+      if(clearShotLine(map,edge,target,world)){
         aim=edge;bestGap=edgeGap;
       }else{
         const gap=gapTo(center,target);
-        if(steps===bestSteps && gap>=bestGap || !canShoot(map,center,target))continue;
+        if(steps===bestSteps && gap>=bestGap || !canShoot(map,center,target,world))continue;
         aim=center;bestGap=gap;
       }
       best=p;bestSteps=steps;
     }
     if(best<0)return null;
-    if(best===from || search.previous[best]===from)return aim;
+    if(best===from || search.previous[best]===from)return {x:aim.x,y:aim.y};
     while(search.previous[best]!==from)best=search.previous[best];
     return point(best);
   }
@@ -242,14 +289,15 @@
   // show current stamina/action timers when a real saved actor exists.
   function retreatSiteReadout(world,person){
     const task=person?.task,camp=person?.alive&&S.reportCamp(world,person.camp);
-    if(!person?.militia||person.embarked||person.trip||task?.type!=='withdraw'||
-       !camp||!W.retreatShelterAt(world,camp,task.target))return null;
+    if(!person?.alive||person.embarked||person.trip||task?.type!=='withdraw'||
+       !camp||(!person.militia&&camp.leader!==person.id)||!W.retreatShelterAt(world,camp,task.target))return null;
     const building=camp.buildings.find(b=>b.p===task.target);
     if(!building)return null;
     const sheltered=W.shelteringFromBattle(world,person,camp);
     const path=task.path?.slice(task.cursor??0)??[];
     return {p:building.p,type:building.type,sheltered,
-      land:W.safeWalk(world.map,person.p)&&path.every(q=>W.safeWalk(world.map,q)),steps:path.length};
+      land:W.safeWalk(world.map,person.p)&&path.every(q=>W.safeWalk(world.map,q))&&
+        W.retreatPathValid(world,person,task.target,path),steps:path.length};
   }
 
   function combatReadout(world,person) {
@@ -258,6 +306,7 @@
     const actor=person.alive&&!person.embarked&&!person.trip&&person.insideBuilding==null&&saved&&
       Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&tileOf(saved)===person.p?saved:null;
     const live=actor?viewByWorld.get(world)?.units.find(unit=>unit.key===key&&unit.hp&&unit.person===person):null;
+    const hasContact=Boolean(live?.contact?.hp&&currentActor(world,live.contact));
     const weapon=profile.weapon, ready=actor?.abilityReady??person.abilityReady??{};
     const abilities=Object.fromEntries((person.card.abilities??[]).map(id=>[id,Math.max(0,(ready[id]??0)-world.warClock)]));
     return {
@@ -266,11 +315,11 @@
       stun:actor?.stun??0, motion:actor?.motion??0, actionCooldown:actor?.actionCooldown??0,
       retreat:Boolean(actor?.retreat||person.task?.type==='withdraw'),
       retreatSite:retreatSiteReadout(world,person),
-      contact:live?Boolean(live.contact?.hp):null,
-      bowBraced:live?Boolean(live.bowBraced&&live.contact?.hp&&!live.retreat&&!live.stun&&!live.motion&&canShoot(world.map,live,live.contact)):null,
-      lineBraced:live?Boolean(live.lineBraced && live.contact?.hp && !live.retreat && !live.stun && !live.motion):null,
+      contact:live?hasContact:null,
+      bowBraced:live?Boolean(live.bowBraced&&hasContact&&!live.retreat&&!live.stun&&!live.motion&&canShoot(world.map,live,live.contact,world)):null,
+      lineBraced:live?Boolean(live.lineBraced && hasContact && !live.retreat && !live.stun && !live.motion):null,
       formationRally:live?Boolean(live.formationRally&&!live.retreat&&!live.stun&&!live.motion):null,
-      lineFilling:live?Boolean(!live.formationRally&&live.lineFillChoice&&live.contact?.hp&&live.contact.key===live.lineFillChoice&&
+      lineFilling:live?Boolean(!live.formationRally&&live.lineFillChoice&&hasContact&&live.contact.key===live.lineFillChoice&&
         !live.retreat&&gapTo(live,live.contact)>WEAPONS[live.weapon].range):null,
       directive:live?.move?.battleCommand??null,
       moraleShock:live?.moraleShock?.until>world.warClock?{captain:Boolean(live.moraleShock.captain),cause:live.moraleShock.cause}:null,
@@ -302,7 +351,7 @@
     };
     const captain=actual(army.captain),leader=index?.get(army.captain);
     const commandNames={advance:'稳步推进',press:'猛攻锋矢',flank:'奇袭绕后',hold:'固守阵地',lastStand:'死战不退',regroup:'有序撤军'};
-    const state={registered:0,active:0,contacts:0,localContacts:0,braced:0,ranged:0,closing:0,withdraw:0,panic:0,regroup:0,embarked:0,sheltered:0,command:null,bracedIds:[],rangedIds:[],contactIds:[],withdrawIds:[],runtime:Boolean(view),
+    const state={registered:0,active:0,contacts:0,localContacts:0,braced:0,ranged:0,closing:0,withdraw:0,panic:0,regroup:0,embarked:0,sheltered:0,command:null,strikeReady:0,localStrikeReady:0,windup:0,readyIds:[],approachIds:[],bracedIds:[],rangedIds:[],contactIds:[],withdrawIds:[],runtime:Boolean(view),
       uncommanded:army.captain==null&&army.stage==='muster'&&army.regroupUntil!=null,returningUncommanded:0,returningIds:[]};
     const readyLeader=captain&&!captain.embarked&&captain.insideBuilding==null&&
       !['withdraw','flee'].includes(captain.task?.type)&&!leader?.retreat&&!K.militaryPanic(world,captain);
@@ -311,7 +360,7 @@
       const p=actual(id);if(!p)continue;
       state.registered++;
       const a=index?.get(id),live=a?.person===p&&a.hp&&a.homeCamp===camp.id&&a.faction===camp.tribe&&
-        a.move?.camp===camp&&(a.move.army||a.move.intercept)&&!a.move.boarding&&!a.move.treeFight&&!p.attackTarget;
+        a.move?.camp===camp&&(a.move.army||a.move.intercept)&&!a.move.boarding&&!a.move.treeFight&&!p.attackTarget&&currentActor(world,a);
       if(p.embarked){state.embarked++;continue;}
       if(K.militaryPanic(world,p)||a?.panicLeaving){state.panic++;continue;}
       if(p.task?.type==='withdraw'||a?.retreat||world.warState?.actors?.['p:'+id]?.retreat){
@@ -330,20 +379,33 @@
       const target=a.windupTarget?.hp?a.windupTarget:a.contact;
       if(!p.inCombat||!target?.hp||target===a||!K.enemies(world,a.faction,target.faction))continue;
       if(target.person?.id){const enemy=S.personAt(world,target.person.id);
-        if(enemy!==target.person||!enemy.alive||enemy.hp<=0||enemy.embarked||enemy.insideBuilding!=null||S.reportCamp(world,enemy.camp)?.tribe!==target.faction)continue;}
+        if(enemy!==target.person||!enemy.alive||enemy.hp<=0||enemy.embarked||enemy.insideBuilding!=null||!currentActor(world,target)||S.reportCamp(world,enemy.camp)?.tribe!==target.faction)continue;}
+      else if(target.structure&&(!world.camps.includes(target.camp)||target.camp.tribe!==target.faction||
+        target.building&&(!target.camp.buildings.includes(target.building)||target.building.ruin||target.building.hp<=0)))continue;
+      else if(target.boat&&(!world.boats.includes(target.boat)||target.boat.ownerTribe!==target.faction||target.boat.p!==tileOf(target)))continue;
       // Real contact means the target has been selected by the battle engine;
       // the three detail counts are subsets, not invented attack events.
       state.contacts++;
       if(leaderPos&&distance(a,leaderPos)<=5)state.localContacts++;
+      const strike=view?.regimentReady?.get(id);
+      const ready=Boolean(strike?.source===a&&strike.target===target&&!a.formationRally&&
+        (strike.windup||view.regimentRevision===world.map.revision||
+          gapTo(a,target)<=WEAPONS[a.weapon].range&&
+          (a.weapon==='bow'?fortifiedLine(world.map,a,target,rock,world,watchtowerOrigin(a)):landBetween(world.map,a,target,world))));
+      if(ready){state.strikeReady++;if(strike.windup)state.windup++;
+        if(leaderPos&&distance(a,leaderPos)<=5)state.localStrikeReady++;
+        if(detail)state.readyIds.push(id);
+      }
       if(!detail)continue;
       state.contactIds.push(id);
-      if(a.lineBraced&&!a.stun&&!a.motion&&a.weapon!=='bow'&&gapTo(a,target)<=WEAPONS[a.weapon].range&&landBetween(world.map,a,target)){
+      if(a.lineBraced&&!a.stun&&!a.motion&&a.weapon!=='bow'&&gapTo(a,target)<=WEAPONS[a.weapon].range&&landBetween(world.map,a,target,world)){
         state.braced++;state.bracedIds.push(id);
-      }else if(a.weapon==='bow'&&!a.stun&&!a.motion&&canShoot(world.map,a,target)){
+      }else if(a.weapon==='bow'&&!a.stun&&!a.motion&&canShoot(world.map,a,target,world)){
         state.ranged++;state.rangedIds.push(id);
       }else if(!a.stun&&!a.motion&&Math.hypot(a.driveX??0,a.driveY??0)>.25&&
-          (gapTo(a,target)>WEAPONS[a.weapon].range||!(a.weapon==='bow'?clearShotLine(world.map,a,target):landBetween(world.map,a,target)))){
+          (gapTo(a,target)>WEAPONS[a.weapon].range||!(a.weapon==='bow'?clearShotLine(world.map,a,target,world):landBetween(world.map,a,target,world)))){
         state.closing++;
+        if(!ready)state.approachIds.push(id);
       }
     }
     state.commandLabel=state.command?commandNames[state.command]:null;
@@ -409,9 +471,9 @@
        (target.windupTarget?.hp?target.windupTarget:target.contact)!==ally ||
        !(ally?.hp>0) || !ally.retreat || ally.faction!==actor.faction ||
        ally.homeCamp!==actor.homeCamp || distance(actor,ally)>6 ||
-       gapTo(actor,target)>SELF_DEFENSE_RANGE || !landBetween(world.map,actor,target) ||
+       gapTo(actor,target)>SELF_DEFENSE_RANGE || !landBetween(world.map,actor,target,world) ||
        gapTo(target,ally)>WEAPONS[target.weapon]?.range ||
-       !(target.weapon==='bow'?clearShotLine(world.map,target,ally):landBetween(world.map,target,ally)))return null;
+       !(target.weapon==='bow'?clearShotLine(world.map,target,ally,world):landBetween(world.map,target,ally,world)))return null;
     const person=S.personAt(world,ally.person?.id), source=actor.person;
     if(!person?.alive || !(person.hp>0) || person!==ally.person || person.embarked || person.trip ||
        person.insideBuilding!=null || person.camp!==source.camp || source.camp!==actor.homeCamp ||
@@ -420,10 +482,14 @@
     return {allyId:person.id,allyKey:ally.key,allyName:person.card.name,allyP:person.p};
   }
 
-  function canEngageRanged(world,unit,p,radius) {
-    const map=world.map,from=point(unit.p),target={...point(p),radius};
+  function canEngageRanged(world,unit,p,radius,structure=false) {
+    const map=world.map,faction=S.reportCamp(world,unit.camp)?.tribe,
+      from={...point(unit.p),faction},target={...point(p),radius,structure,
+        type:structure?W.fortificationAt(map,p)?.building.type:undefined};
     if(gapTo(from,target)>ENGAGE_RANGE || profileFor(unit).profile.weapon!=='bow')return false;
-    return canShoot(map,from,target) || Boolean(firingPosition(map,unit.p,target,W.routes(map,unit.p,DETOUR_STEPS,null,shoreLand)));
+    const walk=W.fortificationHas(map)?(m,q)=>shoreLand(m,q)&&!W.militaryWallBlocks(world,q,faction):shoreLand;
+    return canShoot(map,from,target,world) ||
+      Boolean(firingPosition(world,unit.p,target,W.routes(map,unit.p,DETOUR_STEPS,null,walk),faction));
   }
   const battleCellSize = 8; // Two cells on either side cover the full disengagement range.
   const gridStride=Math.ceil(S.WIDTH/battleCellSize)+4, crowdStride=Math.ceil(S.WIDTH/2)+2;
@@ -745,7 +811,7 @@
       if(kingCrisis) siegeEntry.camps.set(camp.id,closeWar);
       const raidInside=raidIntruders.some(({person})=>S.distance(person.p,camp.p)<=(wasAlert?10:8));
       const raidUrgent=raidIntruders.some(({person})=>world.zoneCamps[zoneAt(person.p)]===camp.id || S.distance(person.p,camp.p)<=14);
-      const sanctuary=camp.buildings.find(b=>b.type==='capital' || b.type==='hall')?.p;
+      const sanctuary=camp.buildings.find(b=>(b.type==='capital'||b.type==='hall')&&W.retreatShelterAt(world,camp,b.p))?.p;
       const rallyPoint=W.militaryCenter(world,camp);
       for(const unit of locals){
         if(escaping.has(unit.id) || unit.trip || unit.guard || unit.quarrel || unit.expeditionBoat || K.militaryPanic(world,unit))continue;
@@ -755,8 +821,11 @@
         const healthyAdult = age >= 18 && (retreatingNow ? unit.hp >= unit.maxHp * RETREAT_RECOVER : unit.hp >= unit.maxHp * RETREAT_TRIGGER);
         // Keep a wounded defender's routed withdrawal instead of overwriting it with flee.
         // A route that is unavailable (or blocked by hunger) still falls through to local evasion.
+        let royalOrderAttempted=false;
         if(retreatingNow && !healthyAdult && !unit.attackTarget && !W.withdrawBlocked?.(world,unit,camp)){
-          if(unit.task?.type!=='withdraw'){
+          if(ruler&&kingCrisis){
+            W.ensureRoyalRetreat(world,unit,camp);royalOrderAttempted=true;
+          }else if(unit.task?.type!=='withdraw'){
             const shelter=ruler?sanctuary:W.hasHome(world,unit,camp)?unit.home:null;
             W.orderRetreat(world,unit,camp,shelter);
           }
@@ -779,11 +848,8 @@
               if(d<=kingRange && d<bestDist){bestDist=d;targetEnemy=entry;}
             }
             missions.set(unit.id,{goal:targetEnemy?targetEnemy.person.p:rallyPoint,camp,assault:false,intercept:true});
-          }else{
-            if(unit.task?.type!=='withdraw'){
-              W.interrupt(world,unit);
-              W.orderAtCamp(world,unit,'withdraw',camp,sanctuary);
-            }
+          }else if(!royalOrderAttempted){
+            W.ensureRoyalRetreat(world,unit,camp);
           }
           continue;
         }
@@ -972,17 +1038,17 @@
             escaping.has(unit.id) || S.ageOf(world,unit)<18)continue;
         const camp=camps.get(unit.camp),rivals=enemies.get(camp?.tribe);
         if(!rivals || camp.leader===unit.id || profileFor(unit).profile.weapon!=='bow')continue;
-        const from=point(unit.p);
+        const from={...point(unit.p),faction:camp.tribe};
         const crossesBarrier=t=>rivals.has(t.faction) && S.distance(unit.p,t.p)<=ENGAGE_RANGE+t.radius &&
-          (waterBetween(world.map,from,point(t.p)) || !t.structure && !landBetween(world.map,from,point(t.p)));
+          (waterBetween(world.map,from,point(t.p)) || !t.structure && !landBetween(world.map,from,point(t.p),world));
         const isExposed=t=>{
           const foe=t.person;
           return foe && foe.insideBuilding==null && !foe.trip && !foe.expeditionBoat && !foe.guard && !foe.quarrel &&
             !foe.attackTarget && foe.task?.type!=='withdraw' && foe.task?.type!=='flee' && S.isWalkable(world.map,t.p) &&
-            crossesBarrier(t) && canShoot(world.map,from,point(t.p));
+            crossesBarrier(t) && canShoot(world.map,from,point(t.p),world);
         };
-        const direct=shoreTargets.find(t=>isExposed(t) && canEngageRanged(world,unit,t.p,t.radius));
-        const target=direct ?? (!order && shoreTargets.find(t=>crossesBarrier(t) && canEngageRanged(world,unit,t.p,t.radius)));
+        const direct=shoreTargets.find(t=>isExposed(t) && canEngageRanged(world,unit,t.p,t.radius,t.structure));
+        const target=direct ?? (!order && shoreTargets.find(t=>crossesBarrier(t) && canEngageRanged(world,unit,t.p,t.radius,t.structure)));
         if(!target)continue;
         if(!order)missions.set(unit.id,{goal:unit.p,camp,assault:false,intercept:true});
         // Keep the archer's army order. Only make the actually exposed soldier visible to combat.
@@ -1063,6 +1129,7 @@
       this.boats = [];
       this.rangedTargets = [];
       this.localRoutes = new Map();
+      this.localRefuges = new Map();
       this.shorePlans = new Map();
       this.flows = new Map();
       this.gateSignature=W.fortificationHas(world.map)?fortificationGateSignature(world):'';
@@ -1082,6 +1149,40 @@
         this.flows.set(key,flow);
       }
       return flow;
+    }
+
+    // A real same-city dwelling may be reachable on this bank, or much
+    // closer than the city center. One reverse multi-source search
+    // per camp/faction/layout serves every wounded fighter, not one BFS per
+    // fighter or candidate per combat pulse. No new saved fields.
+    localRefuge(unit){
+      const camp=unit.move?.camp,from=tileOf(unit),world=this.world,map=world.map;
+      if(!camp||!unit.person?.militia||unit.homeCamp!==camp.id||
+         unit.person.camp!==camp.id||!W.safeWalk(map,from)||W.militaryWallBlocks(world,from,unit.faction))return null;
+      const key=camp.id+':'+unit.faction,revision=W.traversalRevision(map),fire=map.fireRevision;
+      let entry=this.localRefuges.get(key);
+      if(!entry||entry.revision!==revision||entry.fire!==fire||entry.buildings!==camp.buildings||entry.count!==camp.buildings.length){
+        const allowed=q=>W.safeWalk(map,q)&&!W.militaryWallBlocks(world,q,unit.faction);
+        const sources=[...new Set(camp.buildings.filter(b=>W.retreatShelterAt(world,camp,b.p)&&allowed(b.p)).map(b=>b.p))].sort((a,b)=>a-b);
+        const flow=sources.length?fortifiedFlow(world,this.gateSignature,'refuge:'+key+':'+sources.join(','),()=>{
+          const n=map.tiles.length,goal=new Int16Array(n).fill(-1),step=new Int16Array(n).fill(-1),
+            distance=new Int16Array(n).fill(-1),queue=new Int16Array(n);
+          let tail=0;for(const q of sources){goal[q]=q;step[q]=q;distance[q]=0;queue[tail++]=q;}
+          for(let head=0;head<tail;head++){
+            const q=queue[head];
+            for(const next of W.neighbors(q))if(next>=0&&goal[next]<0&&allowed(next)){
+              goal[next]=goal[q];step[next]=q;distance[next]=distance[q]+1;queue[tail++]=next;
+            }
+          }
+          return {goal,step,distance};
+        }):null;
+        entry={revision,fire,buildings:camp.buildings,count:camp.buildings.length,flow};this.localRefuges.set(key,entry);
+      }
+      const flow=entry.flow,target=flow?.goal[from];
+      if(!(target>=0)||!W.retreatShelterAt(world,camp,target))return null;
+      const step=flow.step[from];
+      if(step<0||!W.safeWalk(map,step)||W.militaryWallBlocks(world,step,unit.faction))return null;
+      return {target,step,steps:flow.distance[from]};
     }
 
     fortificationApproach(unit,destination){
@@ -1215,7 +1316,7 @@
       return fortifiedLine(this.world.map,a,b,blockedLand,this.world);
     }
 
-    clearShotLine(a,b) { return fortifiedLine(this.world.map,a,b,rock,this.world); }
+    clearShotLine(a,b) { return fortifiedLine(this.world.map,a,b,rock,this.world,watchtowerOrigin(a)); }
     canShoot(a,b){return gapTo(a,b)<=WEAPONS.bow.range&&this.clearShotLine(a,b);}
 
     waterBetween(a,b) { return waterBetween(this.world.map,a,b); }
@@ -1223,9 +1324,10 @@
     arrowObstacle(arrow,dx,dy) {
       // Hostile wall cells use their real structure collision radius (covers
       // the square) so actual arrows strike a wall rather than vanish on it.
-      const faction=arrow.source.faction;
+      const faction=arrow.source.faction,tower=arrow.reflections?null:watchtowerOrigin(arrow.source);
       return firstBlock(this.world.map,arrow,dx,dy,(map,p)=>{
         if(rock(map,p))return true;
+        if(ownAdjacentParapet(map,p,tower))return false;
         const wall=W.fortificationAt(map,p);
         return Boolean(wall&&W.militaryWallBlocks(this.world,p,faction)&&!this.orders.enemies.get(faction)?.has(wall.camp.tribe));
       });
@@ -1247,9 +1349,9 @@
 
     shoreStep(unit,target) {
       const from=tileOf(unit);
-      const key=from+':'+unit.faction+':'+Math.round(target.x*4)+':'+Math.round(target.y*4)+':'+(target.radius??0);
+      const key=from+':'+unit.faction+':'+Math.round(target.x*4)+':'+Math.round(target.y*4)+':'+(target.radius??0)+':'+(target.structure?target.type:'unit');
       if(!this.shorePlans.has(key)){
-        this.shorePlans.set(key,firingPosition(this.world.map,from,target,this.localRoute(from,true,unit)));
+        this.shorePlans.set(key,firingPosition(this.world,from,target,this.localRoute(from,true,unit),unit.faction));
       }
       return this.shorePlans.get(key);
     }
@@ -1613,13 +1715,13 @@
       const entersReach=(end,other)=>{
         const dx=end.x-unit.x,dy=end.y-unit.y;
         const t=Math.max(0,Math.min(1,((other.x-unit.x)*dx+(other.y-unit.y)*dy)/(dx*dx+dy*dy)));
-        const near={x:unit.x+t*dx,y:unit.y+t*dy};
+        const near={x:unit.x+t*dx,y:unit.y+t*dy,faction:unit.faction};
         return gapTo(near,other)<gapTo(unit,other)-.1 &&
           gapTo(near,other)<=WEAPONS[other.weapon].range+.15 && this.landBetween(near,other);
       };
       for(const angle of [0,bias*Math.PI/4,-bias*Math.PI/4,bias*Math.PI/3,-bias*Math.PI/3]){
         const c=Math.cos(angle),s=Math.sin(angle),x=ax*c-ay*s,y=ax*s+ay*c;
-        const end={x:unit.x+x*travel,y:unit.y+y*travel};
+        const end={x:unit.x+x*travel,y:unit.y+y*travel,faction:unit.faction};
         const post=this.orderBoundary(unit);
         if(post && distance(end,post)>Math.max(unit.move.leash,distance(unit,post))+.001)continue;
         if(end.x<1||end.y<1||end.x>S.WIDTH-1||end.y>S.HEIGHT-1||
@@ -1803,6 +1905,10 @@
           return { target, goal:target, gap, reach:WEAPONS[unit.weapon].range * .92 };
         }
       }
+      if(unit.retreat&&Number.isInteger(unit.withdrawGoal)){
+        const refuge=this.localRefuge(unit);
+        return refuge?{goal:point(refuge.step),reach:.17}:{goal:null};
+      }
       const destination = unit.retreat && unit.person.task?.type==='withdraw'
         ? unit.person.task.target : unit.retreat ? unit.move?.camp?.p : unit.move?.goal;
       if (!Number.isInteger(destination)) return { goal:null };
@@ -1913,15 +2019,35 @@
         unit.contactBeforeSelection=unit.windupTarget?.hp?unit.windupTarget:unit.contact;
         unit.speedFactor = this.auraFactor(unit,auras)*(unit.move?.pace??1);
         if (unit.person.hungry >= 2) unit.speedFactor *= .9;
-        const canRetreat = Boolean(unit.person.id && unit.move?.camp &&
-          (unit.battleWill && tileOf(unit)===unit.move.camp.p || this.flow(unit.move.camp.p,unit)[tileOf(unit)] >= 0) && !this.orders.manuals.has(unit.key));
+        const mayRetreat=Boolean(unit.person.id&&unit.move?.camp&&!this.orders.manuals.has(unit.key));
+        const centerReachable=mayRetreat&&Boolean(unit.battleWill&&tileOf(unit)===unit.move.camp.p||
+          this.flow(unit.move.camp.p,unit)[tileOf(unit)]>=0);
+        // Preserve real orders and thresholds. When the center is reachable,
+        // make a new choice only before a withdrawal has been registered.
+        // Actual cardinal refuge steps must beat even the Manhattan lower
+        // bound to the center by >=2; a close center keeps its old behavior.
+        // Keep a chosen refuge during its subframes, rather than zigzagging
+        // as its distance changes. Manual/contest/boarding orders are exempt.
+        const previousRefuge=unit.withdrawGoal;
+        unit.withdrawGoal=null;
+        if(mayRetreat&&!unit.move?.treeFight&&!unit.move?.boarding&&!unit.person.guard&&
+           (unit.retreat||unit.hp<unit.maxHp*(unit.battleWill?.threshold??RETREAT_TRIGGER))){
+          const here=tileOf(unit),center=unit.move.camp.p;
+          const minCenter=Math.abs(S.xOf(here)-S.xOf(center))+Math.abs(S.yOf(here)-S.yOf(center));
+          if(!centerReachable||(unit.person.task?.type!=='withdraw'&&(minCenter>=2||previousRefuge!=null))){
+            const refuge=this.localRefuge(unit);
+            if(refuge&&(!centerReachable||refuge.steps+2<=minCenter||
+               (unit.retreat&&previousRefuge===refuge.target)))unit.withdrawGoal=refuge.target;
+          }
+        }
+        const canRetreat=centerReachable||unit.withdrawGoal!=null;
         if(unit.move?.treeFight&&unit.person.id){unit.retreat=unit.hp<unit.maxHp*.55;}
         else if (!canRetreat) {
           unit.retreat = false;
         } else if (unit.hp < unit.maxHp * (unit.battleWill?.threshold??RETREAT_TRIGGER)) {
           unit.retreat = true;
         } else if (unit.retreat) {
-          const home=unit.person.task?.type==='withdraw'?unit.person.task.target:unit.move.camp.p;
+          const home=unit.withdrawGoal??(unit.person.task?.type==='withdraw'?unit.person.task.target:unit.move.camp.p);
           const safeHome = S.distance(tileOf(unit),home)<=2 && !unit.contact?.hp;
           if (unit.hp >= unit.maxHp * RETREAT_RECOVER || safeHome) unit.retreat = false;
         }
@@ -2300,6 +2426,8 @@
         return;
       }
       this.noteProgress(source.faction,target.faction);
+      const wallBreach=target.building&&W.fortificationType(target.type)&&target.camp.fortification?.established&&
+        target.camp.buildings.includes(target.building);
       if (target.building) root.ShanheSandbox.removeBuilding(this.world,target.camp,target.building);
       if(W.fortificationType(target.type)){this.flows.clear();this.localRoutes.clear();this.shorePlans.clear();}
       if (!target.building || target.type === 'capital') {
@@ -2308,7 +2436,16 @@
         root.ShanheKingdoms.evacuate(this.world,target.camp);
         for (const key of ['food','wood','stone']) target.camp.store[key] *= .7;
       }
-      W.log(this.world,'破阵',`${target.camp.name}的${target.card.name}被摧毁。`,tileOf(target));
+      const K=root.ShanheKingdoms;
+      const record=wallBreach&&!W.fortificationAt(this.world.map,tileOf(target))
+        ? K.defenseWarRecord(this.world,source.faction,target.faction):null;
+      const book=record&&this.world.warArchive?.find(b=>b.id===record.id);
+      const known=book&&(book.breachCities?.includes(target.camp.id)||book.rows?.some(r=>r.breachCamp===target.camp.id));
+      if(record&&!known){
+        const person=source.person?.id!=null&&S.personAt(this.world,source.person.id)===source.person?source.person:null;
+        W.log(this.world,'城防破口',`${K.name(this.world,source.faction)}军攻毁${target.camp.name}的${target.card.name}，城防出现可通行缺口。`,
+          tileOf(target),person?.id??null,false,{...record,breachCamp:target.camp.id});
+      }else W.log(this.world,'破阵',`${target.camp.name}的${target.card.name}被摧毁。`,tileOf(target));
       this.emit('demolish',{ unit:target,source,x:target.x,y:target.y,beforeBuilding });
     }
 
@@ -2440,12 +2577,16 @@
           unit.retreat=true;person.inCombat=false;person.marching=false;
           continue;
         }else if (unit.retreat) {
-          if (person.task?.type !== 'withdraw' && !W.withdrawBlocked?.(world,person,unit.move.camp)) {
+          const camp=unit.move.camp,refuge=unit.withdrawGoal,task=person.task;
+          const validRefuge=Number.isInteger(refuge)&&W.retreatShelterAt(world,camp,refuge);
+          const needLocal=validRefuge&&(task?.type!=='withdraw'||task.target!==refuge||
+            !W.retreatPathValid(world,person,refuge,task.path?.slice(task.cursor??0)));
+          if ((needLocal||task?.type!=='withdraw') && !W.withdrawBlocked?.(world,person,camp)) {
             W.interrupt(world,person);
-            const camp=unit.move.camp;
-            if(W.orderRetreat(world,person,camp))noteDefenseRetreat(battle,unit,battle.defenseCauses?.get(unit.key));
+            const ordered=(validRefuge&&W.order(world,person,'withdraw',refuge))||W.orderRetreat(world,person,camp);
+            if(ordered)noteDefenseRetreat(battle,unit,battle.defenseCauses?.get(unit.key));
           }
-          if (S.distance(person.p,person.task?.type==='withdraw'?person.task.target:unit.move.camp.p) > 2) paused.add(person.id);
+          if (S.distance(person.p,person.task?.type==='withdraw'?person.task.target:validRefuge?refuge:camp.p) > 2) paused.add(person.id);
         } else paused.add(person.id);
         person.marching = Boolean((unit.move?.assault || unit.move?.intercept) && (!unit.contact?.hp||unit.formationRally));
         person.inCombat = Boolean(unit.contact?.hp&&!unit.formationRally || unit.hitAt >= battle.elapsed - 1);
@@ -2484,6 +2625,42 @@
     for (const unit of battle.structures) if (unit.building) unit.building.shotAt = unit.ready;
     world.warState = snapshot;
     return paused;
+  }
+
+  // Runtime-only local contacts for the on-map flag. The city inspector
+  // continues to report the resolved tick's regiment state. Merely choosing
+  // a distant opponent or marching toward it is not a local strike.
+  function regimentContactFrame(battle,allReady=null){
+    const {world,orders}=battle,K=root.ShanheKingdoms,rows=new Map();
+    const available=u=>u?.hp&&u.person?.alive&&u.person.militia&&!u.person.embarked&&
+      u.person.insideBuilding==null&&!u.person.trip&&!u.person.guard&&!u.retreat&&!u.panicLeaving&&
+      !['withdraw','flee'].includes(u.person.task?.type)&&!K.militaryPanic(world,u.person);
+    // Iterate only the battle's actual actor list, never all map residents.
+    for(const u of battle.units){
+      const p=u.person,camp=u.move?.camp,army=camp?.army;
+      if(!available(u)||p.attackTarget||!army?.soldiers.includes(p.id)||u.key!=='p:'+p.id||
+        u.homeCamp!==camp.id||p.camp!==camp.id||u.faction!==camp.tribe||!orders.warTribes.has(u.faction)||
+        !(u.move.army||u.move.intercept)||u.move.boarding||u.move.treeFight||u.formationRally||
+        u.move.battleCommand==='regroup'&&army.stage==='muster')continue;
+      const captain=battle.index.get('p:'+army.captain);
+      const local=available(captain)&&captain.homeCamp===camp.id&&captain.faction===camp.tribe&&
+        captain.person.camp===camp.id&&distance(u,captain)<=5;
+      if(!local&&!allReady)continue;
+      const target=u.windupTarget?.hp?u.windupTarget:u.contact;
+      if(!target?.hp||target===u||!K.enemies(world,u.faction,target.faction))continue;
+      if(target.person?.id&&(!target.person.alive||target.person.embarked||
+        target.person.insideBuilding!=null||S.reportCamp(world,target.person.camp)?.tribe!==target.faction))continue;
+      // Committed windup or a genuinely reachable strike. orderStrike first
+      // checks range, so distant marching actors never need a line scan.
+      const windup=u.windupAt!=null&&u.windupTarget===target;
+      if(!windup&&!battle.orderStrike(u,target))continue;
+      if(allReady)allReady.set(p.id,{source:u,target,windup});
+      if(!local)continue;
+      let row=rows.get(camp.id);
+      if(!row)rows.set(camp.id,row={captain:captain.person.id,faction:camp.tribe,members:[]});
+      row.members.push({source:u,target});
+    }
+    return rows;
   }
 
   function tick(world,escaping=new Set()) {
@@ -2599,12 +2776,17 @@
       battle.shells = saved.shells.map(shell => ({ ...shell,source:battle.index.get(shell.source.key) ?? shell.source }));
     }
     const start = world.warClock;
-    const arrowFrames = [];
+    const arrowFrames = [],shellFrames = [],regimentFrames=[],regimentReady=new Map();
     // Presentation only. Do not infer an active buff from saved timer alone.
     const bannerFrames=battle.bannerCasters.length?[oldView?.bannerFrames?.at(-1)??{time:start,casters:new Map(),recipients:new Map()}]:null;
     const recordArrows = () => {
-      arrowFrames.push(battle.projectiles.map(({x,y,dx,dy,traveled,length,speed,reflections}) =>
-        ({x,y,dx,dy,traveled,length,speed,reflections})));
+      regimentFrames.push(regimentContactFrame(battle,regimentFrames.length===PULSES?regimentReady:null));
+      arrowFrames.push(battle.projectiles.map(({x,y,dx,dy,traveled,length,speed,reflections,source}) =>
+        ({x,y,dx,dy,traveled,length,speed,reflections,launchHeight:arrowLaunchHeight(source,reflections)})));
+      // Snapshots for presentation only: preserve the actual visible game
+      // sprite at this subframe rather than reading the final mutable array.
+      shellFrames.push(battle.shells.map(({x,y,progress,source}) =>
+        ({x,y,progress,source:{x:source.x,y:source.y}})));
     };
     // Frame-only gait origin; the saved actor snapshot is unchanged.
     for(const unit of battle.units)unit.beforeStride=unit.stride;
@@ -2616,7 +2798,7 @@
     }
     world.warClock = battle.elapsed;
     const paused = saveCombat(battle);
-    viewByWorld.set(world,{ units:battle.units, structures:battle.structures, arrows:battle.projectiles, arrowFrames,bannerFrames, shells:battle.shells,
+    viewByWorld.set(world,{ units:battle.units, structures:battle.structures, arrows:battle.projectiles, arrowFrames,bannerFrames,shellFrames,regimentFrames,regimentReady,regimentRevision:world.map.revision, shells:battle.shells,
       effects:[...oldEffects,...newEffects],start,end:world.warClock });
     return paused;
   }
@@ -2700,5 +2882,5 @@
     return actors;
   }
 
-  root.ShanheWorldConflict = { weaponFor:person=>profileFor(person).profile.weapon, defenseProfile, combatReadout, regimentReadout, escortIntent, recruitReadout, raiderReadout, restoredActors, tick, pressureDay, spawnRaid, raidWarningTile, manualBattle, canEngageRanged, clearWildlifeShot, underSiege, siegeAttackers, visual:world => viewByWorld.get(world) };
+  root.ShanheWorldConflict = { watchtowerRange,watchtowerCanCover,arrowLaunchHeight,activeWarIntruder,activeRaidContact,currentActor,weaponFor:person=>profileFor(person).profile.weapon, defenseProfile, combatReadout, regimentReadout, escortIntent, recruitReadout, raiderReadout, restoredActors, tick, pressureDay, spawnRaid, raidWarningTile, manualBattle, canEngageRanged, clearWildlifeShot, underSiege, siegeAttackers, visual:world => viewByWorld.get(world) };
 })(globalThis);

@@ -62,9 +62,10 @@
     let contactImpactSeen=new WeakSet(),contactImpactCaptured=new WeakSet();const contactImpactFx=new Map(); let footworkSeen=new WeakSet();const footworkFx=new Map();
     let granaryClock=0,granaryLast=null,granarySeen=new WeakMap();
     let miniGround,miniTiles,miniBorders,miniOwners;
-    let wonderSprite,dormantWonderSprite,foregroundSprite,sinkingSprite;
+    let wonderSprite,dormantWonderSprite,foregroundSprite,dockApertureSprite,sinkingSprite;
     const miniPalette=['#142c3b','#688c84','#5d7953','#334e3c','#89847d','#a4946c','#738459','#376172','#797963'];
-    const shore=new Map(),wakes=new Map(),felling=new Map(),treeArt=new Map(),smoothPos=new Map();
+    const shore=new Map(),shoreBuckets=new Map(),felling=new Map(),treeArt=new Map(),smoothPos=new Map();
+    let wakes=new WeakMap(),wakeSeen=new WeakMap();
     let bubbles=new WeakMap(),sceneVisualMs=0,sceneVisualLast=null,sceneVisualRunning=false;
     let fireActionSeen=new WeakSet();const fireActionFx=new Map();
     let careActionSeen=new WeakSet();const careActionFx=new Map();
@@ -72,13 +73,15 @@
     let shallowFish=[],fishTerrainRevision=null;
     let lastPoseTime=null;
     let visibleAnimals=new Map();
-    const visibleBoats=new Map(),visibleRecruits=new Map(),visibleRaiders=new Map();
+    const visibleBoats=new Map(),visibleRecruits=new Map(),visibleRaiders=new Map(),visibleMooredBadges=[];
     let deliverySeen=new WeakSet(),deliveryClock=0,deliveryLast=null;
     const deliveryVisuals=new Map();
     let visibleStructures=[],visiblePaintOrder={unit:new Map(),animal:new Map(),boat:new Map(),recruit:new Map(),raider:new Map()};
     const visibleTrees=[],visibleMountains=[],treeHitAlpha=new WeakMap();
     let structureMask=null,boatMask=null,residentMask=null;
     let visibleResidents={ world:null,poses:new Map(),indoors:new Map() };
+    // Snapshot on first visible gate of each nation per rendered frame.
+    const gateVisualStates=new Map();
     let selected,watchedSiege,watchedBoatId,watchedRaid,contactFocus,following,showBounds,mapLayer='kingdom',hover,selectedCard,attackPicker,speed,accumulator,activeBrush,grab,skyEffects;
   function pixel(ctx, x, y, w, h, color) {
     ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
@@ -185,8 +188,9 @@
   }
   // A pixel stepped aperture, cut only into an actual foreground tree sprite.
   function treeAperture(ctx,focus,r,bands){
+    const radius=r+(focus.extraX??0);
     for(const [start,end,offset] of bands)
-      ctx.rect(focus.x-r+offset,focus.y+start,2*(r-offset),end-start);
+      ctx.rect(focus.x-radius+offset,focus.y+start,2*(radius-offset),end-start);
   }
   const apertureOutside=[[-2,-.5,2],[-.5,1,1],[1,7.5,0],[7.5,9,1],[9,10,2]];
   const apertureInside=[[-.5,1,1],[1,7.5,0],[7.5,8.5,1]];
@@ -227,13 +231,13 @@
       const x=bx+shift-treeOriginX,y=by-treeOriginY;
       const crownReach=stage===0?crowns[size%4].rows[0].length/2+3:3;
       const height=stage===0?crowns[size%4].trunk+1:stage===2?9:3.5;
-      const aperture=focus&&Math.abs(focus.x-bx-shift)<crownReach+5&&
+      const aperture=focus&&Math.abs(focus.x-bx-shift)<crownReach+5+(focus.extraX??0)&&
          focus.y+10>by-height&&focus.y-2<by+.5;
       if(aperture)foregroundAperture(ctx,sprite,x,y,focus);
       else ctx.drawImage(sprite,x,y);
       // Only the living/static tree draw records hit geometry; shadows,
       // falling sprites, axe chips and other effects cannot become a target.
-      if(recordHit)hit={p,stage,sprite,x,y,focus:aperture?{x:focus.x,y:focus.y}:null};
+      if(recordHit)hit={p,stage,sprite,x,y,focus:aperture?{...focus}:null};
     }
     if(struck)for(let i=0;i<1+(p%2);i++){
       const dir=i?1:-1;
@@ -484,15 +488,37 @@
   const CAST_PROFILE={
     house:[12,7,4],hall:[24,11,6],capital:[30,13,7],watchtower:[9,13,6],
     workshop:[12,7,4],forge:[12,7,4],granary:[13,8,4],windmill:[9,11,6],
-    barracks:[21,8,4],mine:[9,6,3],quarry:[11,5,3],dock:[13,6,3],tent:[8,4,3],ruin:[9,3,3]
+    barracks:[21,8,4],frost:[14,13,5],mine:[9,6,3],quarry:[11,5,3],dock:[13,6,3],tent:[8,4,3],ruin:[9,3,3]
   };
-  let castKey='',castRuns=[];
+  let castKey='',castRuns=[],castMap=null,castRevision=null;
+  const castTerrain=new Map();
+  // A changed berry, ore stock or dry ground tint does not change a roof's
+  // projection. Only the actual water/dry classification inside the
+  // current projection footprint affects the cached raster.
+  function castTerrainChanged(map,dirty=null){
+    if(map!==castMap)return true;
+    if(dirty){
+      for(const p of dirty)if(castTerrain.has(p)&&castTerrain.get(p)!==S.isWater(map.tiles[p]))return true;
+    }else{
+      for(const [p,wet] of castTerrain)if(wet!==S.isWater(map.tiles[p]))return true;
+    }
+    return false;
+  }
   function settlementShadows(ctx,paint){
     const z=camera.scale,tiles=world.map.tiles;
     if(z<4)return;
     const buildings=paint.filter(e=>e.kind==='building'&&Object.hasOwn(CAST_PROFILE,e.building.ruin?'ruin':e.building.type));
     const key=buildings.map(e=>e.p+'-'+e.building.type+'-'+(e.building.tier??1)+'-'+(e.building.ruin?1:0)).join(';');
+    if(castMap!==world.map||
+        castRevision!==world.map.revision&&castTerrainChanged(world.map))castKey=null;
+    castRevision=world.map.revision;
     if(key!==castKey){
+    castMap=world.map;castTerrain.clear();
+    const wetAt=p=>{
+      let wet=castTerrain.get(p);
+      if(wet===undefined){wet=S.isWater(tiles[p]);castTerrain.set(p,wet);}
+      return wet;
+    };
     const layer=new Map(),cols=WIDTH*P;
     // Quantized outlines merge before painting so adjacent buildings cannot make a black seam.
     for(const {building,p} of buildings){
@@ -501,7 +527,7 @@
       const [width,reach,deep]=CAST_PROFILE[type];
       const tier=building.tier??1, dx=reach+(tier>=3?2:0);
       const x=S.xOf(p)*P+4,y=S.yOf(p)*P+5;
-      if(S.isWater(tiles[p]))continue;
+      if(wetAt(p))continue;
       const first=Math.floor(x-width/2),last=first+width+dx+2;
       for(let sy=0;sy<=deep+1;sy++){
         const py=y+sy;if(py<0||py>=HEIGHT*P)continue;
@@ -509,7 +535,9 @@
         const from=Math.round(first+sy*.9),to=Math.round(last-(sy<2?(2-sy)*2:Math.max(0,sy-2)*1.5));
         for(let px=Math.max(0,from);px<Math.min(cols,to);px++){
           const at=Math.floor(py/P)*WIDTH+Math.floor(px/P);
-          if(S.isWater(tiles[at]))continue;
+          // Remember even submerged candidate cells: a later raise must
+          // restore the true portion of the shadow as soon as it is land.
+          if(wetAt(at))continue;
           const edge=Math.min(px-from,to-px-1);
           const strength=edge===0||sy===deep+1?0:px>to-4||t>.72?1:2;
           const key=py*cols+px;
@@ -549,6 +577,28 @@
     for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]])
       if(wet(dx,dy))return [dx,dy];
     return [0,0];
+  }
+
+  // Both finished docks and their work sites obey the same real water
+  // clearance. A narrow river berth must never become a fake bridge.
+  function pierLayout(b,map){
+    const [dx,dy]=pierDirection(b,map),bx=S.xOf(b.p),by=S.yOf(b.p);
+    const cx=4+dx*2.5,cy=4+dy*2.5;
+    const wet=(cross,along)=>{
+      const tx=bx+Math.floor((cx+dx*along+Math.abs(dy)*cross)/P);
+      const ty=by+Math.floor((cy+dy*along+Math.abs(dx)*cross)/P);
+      return tx>=0&&tx<WIDTH&&ty>=0&&ty<HEIGHT&&S.isWater(map.tiles[ty*WIDTH+tx]);
+    };
+    let firstWater=-1,opposite=-1;
+    if(dx||dy)for(let n=0;n<40;n++){
+      const water=wet(0,n+.5);
+      if(water&&firstWater<0)firstWater=n;
+      if(!water&&firstWater>=0){opposite=n;break;}
+    }
+    const afloat=firstWater>=0&&firstWater<P;
+    const clearance=opposite<0?0:Math.min(P,Math.max(3,Math.round((opposite-firstWater)*.5)));
+    const span=afloat?Math.min(25,opposite<0?25:Math.max(firstWater+1,opposite-clearance)):0;
+    return {dx,dy,cx,cy,wet,firstWater,afloat,span};
   }
 
   // Region is derived from the actual terrain, not from a village name or a save field.
@@ -797,7 +847,11 @@
     const indigo=['#363a54','#505673','#7e8291','#b4b5b1'];
     if(S.settlementSim.fortificationType(type)){
       const wall=S.settlementSim.fortificationAt(world.map,p),camp=wall?.camp;
-      const closed=type==='citygate'&&camp&&Object.keys(world.tribes).some(id=>root.ShanheKingdoms.enemies(world,camp.tribe,Number(id)));
+      let closed=false;
+      if(type==='citygate'&&camp){
+        if(!gateVisualStates.has(camp.tribe))gateVisualStates.set(camp.tribe,root.ShanheObservation.gatePassage(world,p)?.closed===true);
+        closed=gateVisualStates.get(camp.tribe);
+      }
       const axis=building.wallAxis??'h',gate=type==='citygate';
       const dark='#424348',mid='#77746b',light='#a9a58e',top='#ccc2a3';
       if(building.ruin){
@@ -828,17 +882,17 @@
       }
       const corner=camp&&S.settlementSim.fortificationCorner(camp,p);
       const joints='#575953',cap='#c9bea0',lit='#b4ad96',shade='#656860',face='#888879';
-      const horizontal=()=>{
-        m(0,5,8,2,'#25332a55');
-        m(0,-1,8,6.5,dark);m(0,-.5,8,5.5,face);m(0,-1,8,1.5,lit);
-        m(0,1,8,.5,joints);m(0,3,8,.5,joints);m(0,5,8,.5,shade);
-        for(const [xx,yy] of [[2,1.5],[6,1.5],[4,3.5]])m(xx,yy,.5,1.5,joints);
-        for(let xx=0;xx<8;xx+=4){m(xx,-3,2.5,2.5,shade);m(xx,-3,2.5,.5,cap);m(xx,-2.5,.5,1.5,lit);}
+      const horizontal=(draw=m)=>{
+        draw(0,5,8,2,'#25332a55');
+        draw(0,-1,8,6.5,dark);draw(0,-.5,8,5.5,face);draw(0,-1,8,1.5,lit);
+        draw(0,1,8,.5,joints);draw(0,3,8,.5,joints);draw(0,5,8,.5,shade);
+        for(const [xx,yy] of [[2,1.5],[6,1.5],[4,3.5]])draw(xx,yy,.5,1.5,joints);
+        for(let xx=0;xx<8;xx+=4){draw(xx,-3,2.5,2.5,shade);draw(xx,-3,2.5,.5,cap);draw(xx,-2.5,.5,1.5,lit);}
       };
-      const vertical=()=>{
-        m(2,0,5,8,'#23352c55');m(1.5,-3,5,11,dark);m(1.5,-3,4,11,face);
-        m(1.5,-3,1,11,lit);m(4.5,-3,1,11,shade);
-        for(let yy=-3;yy<7;yy+=4){m(1,yy,3.5,1.5,face);m(1,yy,3.5,.5,cap);m(1.5,yy+2.5,4,.5,joints);}
+      const vertical=(draw=m)=>{
+        draw(2,0,5,8,'#23352c55');draw(1.5,-3,5,11,dark);draw(1.5,-3,4,11,face);
+        draw(1.5,-3,1,11,lit);draw(4.5,-3,1,11,shade);
+        for(let yy=-3;yy<7;yy+=4){draw(1,yy,3.5,1.5,face);draw(1,yy,3.5,.5,cap);draw(1.5,yy+2.5,4,.5,joints);}
       };
       const gateRoof=(left,top,w)=>{
         // Small tiled gatehouse silhouette: readable against a long stone wall.
@@ -848,7 +902,37 @@
         for(let q=left+1.5;q<left+w-1;q+=2)m(q,top+2,.5,1,'#3e5556');
         m(left,top+3,1,.5,'#a4a891');m(left+w-1,top+3,1,.5,'#a4a891');
       };
-      if(!gate){if(axis==='h'||corner)horizontal();if(axis==='v'||corner)vertical();}
+      if(!gate&&corner){
+        // A corner is a real masonry junction, not the intersection of two
+        // complete straight sprites. Only connect to existing friendly walls
+        // along the ring. Missing segments leave a visible, clickable short end.
+        const W=S.settlementSim,hdir=Math.sign(S.xOf(camp.p)-bx),vdir=Math.sign(S.yOf(camp.p)-by);
+        const linked=at=>W.fortificationAt(world.map,at)?.camp===camp;
+        const clipX=(lo,hi)=>(dx,dy,w,h,ink)=>{
+          const left=Math.max(lo,dx),right=Math.min(hi,dx+w);
+          if(right>left)m(left,dy,right-left,h,ink);
+        };
+        const clipY=(lo,hi)=>(dx,dy,w,h,ink)=>{
+          const upper=Math.max(lo,dy),lower=Math.min(hi,dy+h);
+          if(lower>upper)m(dx,upper,w,lower-upper,ink);
+        };
+        if(linked(p+hdir))horizontal(hdir>0?clipX(4,8):clipX(0,4));
+        if(linked(p+vdir*WIDTH))vertical(vdir>0?clipY(2,8):clipY(-3,3));
+        // Shared corner pier (same stone height as the straight parapets).
+        // A thicker square footing is readable even before either neighbor
+        // has been built. Keep its outside edge within this exact tile.
+        m(1.5,5,5.5,2,'#25332a55');
+        m(1,-1,6,7,dark);m(1.5,-.5,5,6,face);
+        m(1.5,-.5,1,6,lit);m(6,-.5,.5,6,shade);
+        m(1.5,1.5,5,.5,joints);m(1.5,3.5,5,.5,joints);
+        m(3,.5,.5,1,joints);m(4.5,2,.5,1.5,joints);m(3,4,.5,1.5,joints);
+        m(1.5,5,5,.5,shade);m(1,-1,6,1,lit);
+        m(1.5,-2.5,5,1.5,shade);m(1.5,-2.5,5,.5,cap);
+        m(1.5,-3,1.5,1.5,shade);m(1.5,-3,1.5,.5,cap);
+        m(5,-3,1.5,1.5,shade);m(5,-3,1.5,.5,cap);
+        m(1.5,-2.5,.5,1,lit);
+      }
+      else if(!gate){if(axis==='h')horizontal();else vertical();}
       else if(axis==='h'){
         // Raised compact stone portal, open road visible between the jambs.
         m(-.5,5,9,2,'#25332a55');
@@ -859,16 +943,34 @@
         m(1,-2,6,1.5,'#564a3e');m(2,-1,4,1,'#64513e');
         gateRoof(-1,-7.5,10);
         m(2.5,-3.5,3,1,color);m(3,-3.5,2,.5,'#ebd4a0');
-        if(closed){m(2,0,4,5.5,'#684a36');m(2.5,.5,.5,4.5,'#aa8052');m(4.5,.5,.5,4.5,'#c08b57');m(2,3.5,4,.5,'#d4b369');m(3.5,2,.5,1,'#4f392e');}
-        else{m(2,0,4,5.5,'#25332945');m(2,0,.5,4.5,'#926a42');m(5.5,0,.5,4.5,'#926a42');}
+        if(closed){
+          // Shut: two thick, dark red-brown timber leaves, bright horizontal
+          // bar, dark seam and paired metal fittings. Leave the real piers.
+          m(2,0,4,5.5,'#402e29');m(2.5,.5,1.5,4.5,'#8e593d');m(4,.5,1.5,4.5,'#70472f');
+          m(2.5,.5,.5,4.5,'#bf8450');m(5,.5,.5,4.5,'#a36e46');m(3.5,.5,.5,4.5,'#45332b');
+          m(2.5,3.5,3,.5,'#dcbd83');m(3,2,1,1,'#503a2d');m(3,2,.5,.5,'#e9d4a0');m(4.5,2,.5,.5,'#d9c293');
+        }else{
+          // Open: dark overhead lintel, pale inner jambs and folded leaves.
+          // The middle remains the actual transparent terrain, not a door.
+          m(2,0,4,1,'#26352a55');m(2,0,.5,4.5,'#c0ad8a');m(5.5,0,.5,4.5,'#a8916e');
+          m(1.5,1,1,4,'#936744');m(2,1,.5,3.5,'#c29160');m(2,4.5,.5,.5,'#5e4333');
+          m(5.5,1,1,4,'#795337');m(5.5,1,.5,3.5,'#ae8053');m(5.5,4.5,.5,.5,'#513b2d');
+        }
       }else{
         // End-facing gatehouse keeps the north/south piers on the real wall line.
         m(1,-3,6,3,dark);m(1,6,6,2,dark);m(1,-3,5.5,2,face);m(1,6,5.5,1.5,face);
         m(1,-3.5,6,.5,lit);m(1,5.5,6,.5,lit);
         m(1,-5.5,6,2.5,face);gateRoof(.5,-8.5,7);
         m(2.5,-4.5,3,1,color);
-        if(closed){m(2,0,4,5.5,'#684a36');m(2.5,.5,.5,4.5,'#c08b57');m(5,.5,.5,4.5,'#a2774d');m(2,3.5,4,.5,'#d4b369');}
-        else{m(1,0,1,5,'#926a42');m(6,0,1,5,'#926a42');m(2,0,4,5,'#25332944');}
+        if(closed){
+          m(2,0,4,5.5,'#402e29');m(2.5,.5,3,2,'#8a593b');m(2.5,3,3,2,'#70472f');
+          m(2.5,.5,3,.5,'#b98350');m(2.5,2.5,3,.5,'#49362b');m(2.5,4.5,3,.5,'#9f6d43');
+          m(3.5,1,1,3.5,'#c4a06b');m(3.5,1,.5,3.5,'#e0c491');m(2.5,1.5,.5,.5,'#e0c491');m(5,3.5,.5,.5,'#cbb17e');
+        }else{
+          // End-on gateway: leaves fold towards the north/south piers.
+          m(1,0,6,.5,'#ad9a75');m(2,.5,4,1,'#8f6240');m(2,.5,4,.5,'#c29568');
+          m(1,5,6,.5,'#a28e6d');m(2,4,4,1,'#785135');m(2,4,4,.5,'#b08254');
+        }
       }
       // Read actual displayed HP (including subframe combat health) rather
       // than triggering cosmetic damage from an unrelated attack animation.
@@ -914,6 +1016,21 @@
       const stone=burnt?'#65645d':'#858278', light=burnt?'#8c8579':'#b1a995', face=burnt?'#504c46':'#666759';
       const wood=burnt?'#473b35':'#705744', woodTop=burnt?'#68594d':'#977558';
       const large=['hall','capital','barracks','watchtower'].includes(type);
+      if(type==='frost'){
+        // Same stepped foundation and broken jade ornament; no intact aura.
+        shadow(-5,18,6);
+        m(-4.5,5,17,2.5,face);m(-3.5,4,15,1.5,stone);
+        m(-2.5,3,13,1.5,light);m(-1.5,2,5,2,stone);
+        m(-1.5,weathered?1:-2,3,weathered?2:5,face);
+        m(-1,weathered?1:-2,1.5,.5,light);m(7,1.5,3,3,stone);
+        m(7,1.5,2,.5,light);m(2.5,5,3,1,face);
+        m(2.5,4.5,3,.5,light);m(2,6,4,1,stone);
+        if(!weathered){m(.5,0,2.5,1,'#356b69');m(1,0,1.5,.5,'#7eaaa0');
+          m(6,3,2,1.5,'#3d6660');m(6.5,3,1.5,.5,'#87a99a');}
+        m(-3,6.5,2,1,stone);m(9,5.5,2,1,stone);
+        if(weathered){m(1,6,1,.5,'#78836b');m(8,6.5,1.5,.5,'#929478');}
+        return;
+      }
       if(type==='field'){
         m(0,1,8,6,'#8a735b');m(.5,2,7,.5,'#65513e');m(.5,4,7,.5,'#65513e');m(1,6,6,.5,'#765d46');
         m(1,1,.5,2,'#969277');m(4,5,.5,2,'#888b6c');m(6.5,2,.5,1.5,'#a6a179');
@@ -1028,14 +1145,62 @@
       return;
     }
     const military=S.structures[type]?.hp;
+    if(type==='frost'){
+      // World-only architectural sprite. Jade is a solid inlaid ornament,
+      // not a claim that the tower is actively applying a combat effect.
+      const dark='#303e40',stone='#777f76',stoneLit='#b4b9a3',stoneShade='#586866';
+      const deep='#233e46',jadeMid='#446f70',tileLit='#71a3a0',tileHi='#a5c9bc';
+      const brass='#c4a276',woodDark='#563f39';
+      shadow(-5.5,19);
+      m(-5,5.5,18,2.5,dark);m(-4.5,5,17,1,stoneLit);
+      m(-4,3.5,16,2,stoneShade);m(-3.5,3,15,1,stoneLit);
+      m(-2.5,1.5,13,2,stone);m(-2,1,12,1,stoneLit);
+      // Raised lower pavilion: plaster inset between dark cedar pillars.
+      m(-1.5,-6,11,8,dark);m(-1,-5.5,10,7,'#b3aa89');
+      m(-.5,-5,2.5,6.5,'#ddd0ad');m(6.5,-5,2,6.5,'#918c78');
+      for(const xx of [-1,2,7.5]){m(xx,-5.5,1,7,woodDark);m(xx,-5.5,.5,6.5,brass);}
+      m(2.5,-3.5,3.5,5.5,deep);m(3,-3,2.5,4.5,'#42605e');
+      m(3,-3,.5,4.5,'#8eab96');m(4,-2.5,.5,3,brass);m(4.5,-1.5,.5,.5,'#dfc49a');
+      m(-.5,-2,2,2.5,deep);m(0,-1.5,.5,1.5,brass);m(1,-1.5,.5,1.5,brass);
+      m(6,-2,1.5,2.5,deep);m(6.5,-1.5,.5,1.5,brass);
+      // Lower swept tiled eaves and a narrower upper, open-sided shrine.
+      const eaves=(top,width)=>{
+        const l=4-width/2;
+        m(l,top+4,width,1.5,deep);m(l+.5,top+3,width-1,1,jadeMid);
+        m(l+2,top+2,width-4,1.5,jadeMid);m(l+3.5,top+1,width-7,1.5,tileLit);
+        m(l+5,top,width-10,1.5,tileLit);m(l+5,top,width-10,.5,tileHi);
+        m(l,top+3.5,1.5,.5,tileHi);m(l+width-1.5,top+3.5,1.5,.5,tileHi);
+        for(let xx=l+2.5;xx<l+width-2;xx+=2)m(xx,top+3,.5,1,deep);
+        m(l+1,top+5,width-2,.5,woodDark);
+      };
+      eaves(-11,18);
+      m(.5,-14,7,4,woodDark);m(1,-13.5,6,3.5,deep);
+      for(const xx of [1,6.5]){m(xx,-14,.75,4,brass);m(xx,-14,.5,3,'#ead0a0');}
+      m(2.5,-13,3,3,'#5e9e99');m(3,-13.5,2,1.5,tileHi);m(3.5,-12.5,1,2,'#cce4cc');
+      eaves(-18,13);
+      // Cut crystal finial in a bronze cap: stepped, half-pixel facets.
+      m(2.5,-18,3,1.5,woodDark);m(3,-18.5,2,.5,brass);
+      m(3.5,-23,1,.5,tileHi);m(3,-22.5,2,1.5,'#91c8bd');
+      m(2.5,-21,3,1.5,'#3d777d');m(3,-21.5,1.5,2,'#d7ded0');
+      m(3.5,-19.5,1.5,1,'#578c88');
+      // Actual faction paint on the lintel, not the crystal's effect color.
+      m(2,-6,4,1,brass);m(2.5,-5.5,3,.5,color);
+      // Real step edges and individual stone joints.
+      m(1.5,3,5,1,stoneShade);m(1,4,6,.5,stoneLit);
+      m(.5,5,7,.5,stoneLit);m(0,6,8,.5,stoneLit);m(-.5,7,9,.5,stoneLit);
+      for(const xx of [-3.5,10, -2,8])m(xx,5,.5,1,stoneShade);
+      const integrity=(building.hp??military)/military;
+      if(integrity<.8){m(6.5,-3.5,.5,1.5,dark);m(6,-2,1,.5,dark);m(6,-1.5,.5,1.5,dark);}
+      if(integrity<.45){m(-1,-5.5,1.5,1,dark);m(-.5,-4.5,.5,2,dark);
+        m(8,-7,2,.5,woodDark);m(8.5,-6.5,.5,1,woodDark);
+        m(8,6,2,1,stoneShade);m(8,5.5,1.5,.5,stoneLit);}
+      if(integrity<1&&!pickMask){m(-1,-25,10,1,'#293a39');
+        m(-1,-25,10*Math.max(0,integrity),1,'#de9a78');}
+      return;
+    }
     if(military && type!=='watchtower' && type!=='barracks' && type!=='capital'){
       ctx.save();
       ctx.scale(P/arenaScale,P/arenaScale);
-      if(type==='frost'){
-        const radius=arenaRules.BUILDINGS.frost.aura.range*arenaScale;
-        ctx.fillStyle='#8ee6e919';ctx.beginPath();ctx.arc((bx+.5)*arenaScale,(by+.5)*arenaScale,radius,0,Math.PI*2);ctx.fill();
-        arenaRing(ctx,(bx+.5)*arenaScale,(by+.5)*arenaScale,radius,'#a8efed80',1);
-      }
       arenaBuilding(ctx,{...building,x:bx+.5,y:by+.5,color,hp:building.hp??military,maxHp:military,radius:1},world.warClock??0);
       ctx.restore();
       return;
@@ -1105,46 +1270,57 @@
     if(type==='field'){
       const n=fieldTiles, left=bx>0&&n?.has(p-1), right=bx<WIDTH-1&&n?.has(p+1);
       const up=by>0&&n?.has(p-WIDTH),down=by<HEIGHT-1&&n?.has(p+WIDTH);
-      const stage=root.ShanheObservation.fieldStage(building);
-      const soil=stage===0?'#876346':'#916d48';
+      const {stage,ratio}=root.ShanheObservation.fieldGrowth(building);
+      const soil=stage===0?'#806046':'#916d48';
       m(0,0,8,8,soil);
-      // Rows cross tile seams; crops do not. Vary stems without introducing 8px repeats.
+      // Continuous ploughed ridges, with exposed soil where the stored crop
+      // quantity is lower. The crop stage and amount remain simulation data.
       for(const row of [1.5,4,6.5]){
-        m(0,row,8,1,stage===0?'#6f523c':'#785637');
-        m(0,row-1,8,.5,stage===0?'#a87c52':'#aa7e4f');
+        m(0,row,8,1,stage===0?'#674d3a':'#795838');
+        m(0,row-1,8,.5,stage===0?'#9a754f':'#a57a4d');
+        m(0,row+.5,8,.5,stage===0?'#72563e':'#8a6342');
       }
       if(stage){
-        const stalk=stage===1?'#416743':stage===2?'#546e38':'#93703c';
-        const lead=stage===1?'#83b56b':stage===2?'#b9c56a':'#e3bb69';
-        const shade=stage===2?'#75884a':'#b88748';
+        // Stable permutation of 12 stems, not a flickering random sample.
+        // More grain reveals more stems; harvesting removes the highest
+        // ranked stems without shifting the remaining plants to new slots.
+        const count=Math.min(12,Math.max(1,Math.round(ratio*12)));
+        const offset=Math.floor(S.hash(world.seed+p*3253+117)*12);
+        const stalk=stage===1?'#477140':stage===2?'#58723c':'#917144';
+        const leaf=stage===1?'#8cba64':stage===2?'#829850':'#bb975a';
         for(let j=0;j<3;j++){
           const row=1.5+j*2.5;
           for(let k=0;k<4;k++){
+            if((5*(j*4+k)+offset)%12>=count)continue;
             const seed=S.hash(p*6337+j*1291+k*719+world.seed);
-            if(stage===1&&((k+j)%3!==0||seed<.18))continue;
-            if(stage===2&&seed<.13)continue;
             const x0=.5+2*k+(seed>.58?.5:0);
-            // Individual ears rather than a solid yellow stripe. Keep the
-            // earth furrows connected and the plants inside the actual plot.
+            // A slender stem, paired leaves and a distinct upright ear.
+            // The whole plant stays within its row and its field tile.
             const wave=stage===3&&animated&&speed?Math.sin(now/580+bx*.51+by*.74+j*.35+k*.28):0;
-            const shift=stage===3&&wave>.48&&x0<7?.5:0;
+            const shift=stage===3&&wave>.60&&x0<7?.5:0;
             const tip=Math.max(.5,Math.min(7,x0+shift));
-            m(x0,row-.5,.5,1,stalk);
-            m(Math.max(0,x0-.5),row-.5,1,.5,stalk);
+            m(x0-.5,row+.5,1.5,.5,'#624b36');
+            m(x0,row-.5,.5,1.5,stalk);
+            m(x0-.5,row,1,.5,leaf);
+            if(seed>.40)m(x0+.5,row-.5,.5,.5,leaf);
             if(stage===1){
-              m(Math.min(7.5,x0+.5),row-1,.5,.5,lead);
-              m(x0,row-1.5,.5,.5,'#a1c47e');
+              m(x0,row-1,.5,.5,'#a1c47e');
+              if(seed>.56)m(x0-.5,row-.5,.5,.5,'#78a55e');
               continue;
             }
-            m(tip,row-1.5,.5,1.5,shade);
-            m(Math.max(0,tip-.5),row-1.5,1.5,.5,lead);
+            m(tip,row-1,.5,1,stage===2?'#738c47':'#a9864c');
             if(stage===3){
-              m(Math.max(0,tip-.5),row-1,1.5,1,'#c4954d');
-              m(tip,row-1,1,.5,lead);
-              m(tip,row-1.5,.5,.5,seed>.5||wave>.25?'#f5d78c':'#d9a653');
-              m(tip-.5,row-.5,.5,.5,'#9c763b');
+              // Amber sides and a short pale grain ridge give the ear
+              // an upright silhouette, rather than a row of yellow blocks.
+              m(tip-.5,row-1,1.5,.5,'#bf8f4d');
+              m(tip,row-1.5,.5,1.5,'#e4bc69');
+              m(tip+.5,row-1.5,.5,.5,seed>.5||wave>.25?'#f7d88b':'#d3a259');
+              m(tip-.5,row-1.5,.5,.5,'#d9ac60');
+              m(tip,row-.5,.5,.5,'#f3cb7d');
             }else{
-              m(Math.max(0,tip-.5),row-.5,1,.5,'#75884a');
+              m(tip-.5,row-1,.5,.5,'#9cae5e');
+              m(tip,row-1.5,.5,1,'#bdc875');
+              m(tip+.5,row-1.5,.5,.5,'#a1b267');
             }
           }
         }
@@ -1269,29 +1445,11 @@
       flag(10.5,-13.5,11);damage(-3,-12.5,12);return;
     }
     if(type==='dock'){
-      const [dx,dy]=pierDirection(building,world.map);
+      const {dx,dy,cx,cy,wet,firstWater,afloat,span}=pierLayout(building,world.map);
       if(dx||dy){
-        const cx=4+dx*2.5,cy=4+dy*2.5;
         const plank=(cross,along,w,h,ink)=>m(
           dx>0?cx+along:dx<0?cx-along-h:cx+cross,
           dy>0?cy+along:dy<0?cy-along-h:cy+cross,dx?h:w,dx?w:h,ink);
-        const wet=(cross,along)=>{
-          const tx=bx+Math.floor((cx+dx*along+Math.abs(dy)*cross)/P);
-          const ty=by+Math.floor((cy+dy*along+Math.abs(dx)*cross)/P);
-          return tx>=0&&tx<WIDTH&&ty>=0&&ty<HEIGHT&&S.isWater(world.map.tiles[ty*WIDTH+tx]);
-        };
-        // Find real contiguous water beyond the pier's maximum reach. A
-        // pier on a narrow river is a berth, not an accidental bridge:
-        // leave up to a full tile of open water to the opposite bank.
-        let firstWater=-1,opposite=-1;
-        for(let n=0;n<40;n++){
-          const water=wet(0,n+.5);
-          if(water&&firstWater<0)firstWater=n;
-          if(!water&&firstWater>=0){opposite=n;break;}
-        }
-        const afloat=firstWater>=0&&firstWater<P;
-        const clearance=opposite<0?0:Math.min(P,Math.max(3,Math.round((opposite-firstWater)*.5)));
-        const span=afloat?Math.min(25,opposite<0?25:Math.max(firstWater+1,opposite-clearance)):0;
         for(const at of [3,10,17])if(at+2<span&&wet(0,at)){
           plank(-5,at+1,10,.5,'#bed7d438');plank(-4.5,at+2,9,.5,'#79bfd74e');
         }
@@ -1695,7 +1853,8 @@
         return 'hammer';
       case 'repair': return 'hammer';
       case 'craft':
-      case 'forge': return S.settlementSim.industrySiteAvailable(world,camp,task.target,task.type)?'hammer':null;
+      case 'forge': return S.settlementSim.industrySiteAvailable(world,camp,task.target,task.type)&&
+        S.settlementSim.industryInputAvailable(camp,task.type)?'hammer':null;
       case 'fish': return 'rod';
       case 'extinguish': return 'bucket';
       case 'aidWounded': return 'careKit';
@@ -1718,6 +1877,47 @@
     const swing=t<.3?.43*(1-t/.30):t<.49?((t-.30)/.19)**2:t<.63?1:1-.61*(t-.63)/.37;
     const cut=tool==='sickle', pick=tool==='pick', hoe=tool==='hoe', press=hoe&&swing>.48?1:cut&&swing>.38?1:(pick&&swing>.68?.75:swing>.65?.5:0);
     return {sweep:swing,press,reach:hoe?.5+swing*.5:cut?.5+1.15*swing:swing>.62?1:0,hand:hoe&&swing>.48?1:cut?.5:swing>.63?.5:-.5};
+  }
+  // The chosen tile must be real fishable water beside the actual work
+  // station. No invented catch, no extra simulation or saved state.
+  function fishingAnchor(p,facing){
+    const wet=q=>q>=0&&(world.map.tiles[q]===T.sea||world.map.tiles[q]===T.shallow)&&!world.map.fire?.[q];
+    const x=S.xOf(p),y=S.yOf(p);
+    const banks=S.settlementSim.neighbors(p).filter(wet).sort((a,b)=>{
+      const score=q=>(world.map.tiles[q]===T.sea?3:2)+.35*(Math.sign(S.xOf(q)-x)===facing);
+      return score(b)-score(a)||a-b;
+    });
+    const q=banks[0]??(world.map.tiles[p]===T.shallow&&wet(p)?p:-1);
+    if(q<0)return null;
+    const dx=S.xOf(q)-x,dy=S.yOf(q)-y;
+    // Keep the float and its little ripple well inside one real water tile;
+    // same-cell fishing casts away from the torso instead of at its feet.
+    return {p:q,x:S.xOf(q)*P+(q===p?4+facing*1.5:4-dx*.5),
+      y:S.yOf(q)*P+(q===p?5:4-dy*.5),facing:Math.sign(dx)||facing};
+  }
+  function drawFishingRig(ctx,x,y,anchor,phase,pickMask=false){
+    const fx=half(anchor.x),fy=half(anchor.y),dx=fx-x,dy=fy-y,len=Math.max(1,Math.hypot(dx,dy));
+    const bend=phase>.52&&phase<.78?.5:0;
+    const tx=half(x+dx/len*3.5),ty=half(y+dy/len*1.5-2.5-bend);
+    // Bamboo rod alone participates in resident picking; the long line and
+    // the water float are visual accessories rather than a remote hitbox.
+    for(let i=0;i<=8;i++){
+      const u=i/8,px=half(x+(tx-x)*u),py=half(y+(ty-y)*u);
+      pixel(ctx,px,py,.5,.5,i%3===0?'#e0bf82':'#966d40');
+    }
+    if(pickMask)return;
+    const steps=Math.max(1,Math.ceil(Math.hypot(fx-tx,fy-ty)*2));
+    for(let i=1;i<steps;i++){
+      const t=i/steps;
+      pixel(ctx,half(tx+(fx-tx)*t),half(ty+(fy-ty)*t),.5,.5,'#c3d9cdad');
+    }
+    // Float rests at the actual water surface. Animation is only a small
+    // ripple, not an assertion of a catch before the haul really begins.
+    const ripple=phase>.48&&phase<.82?1.5:1;
+    pixel(ctx,fx-ripple,fy+.5,1,.5,'#a9d6cf9c');
+    pixel(ctx,fx+ripple-1,fy+.5,1,.5,'#a9d6cf9c');
+    pixel(ctx,fx-.5,fy-.5,1,1,'#b96142');
+    pixel(ctx,fx-.5,fy-1,1,.5,'#f3e1b2');
   }
   function drawTool(ctx,x,y,facing,tool,swing,working=true,fireThrow=false) {
     x=half(x);y=half(y);
@@ -1861,6 +2061,25 @@
     }
   }
 
+  function drawMasonryHammer(ctx,x,y,tx,ty,swing){
+    const angle=Math.atan2(ty-y,tx-x)+(1-swing)*1.25;
+    const reach=Math.min(3,Math.max(1.5,Math.hypot(tx-x,ty-y)));
+    const hx=half(x+Math.cos(angle)*reach),hy=half(y+Math.sin(angle)*reach);
+    for(let i=0;i<=6;i++)pixel(ctx,half(x+(hx-x)*i/6),half(y+(hy-y)*i/6),.5,.5,i===0?'#e1b683':'#815439');
+    for(let i=-2;i<=2;i++){
+      const px=half(hx-Math.sin(angle)*i*.5),py=half(hy+Math.cos(angle)*i*.5);
+      pixel(ctx,px,py,1,.5,i<0?'#ecede3':'#7b858a');
+    }
+  }
+  function drawMasonryChips(ctx,x,y,phase,dx,dy){
+    if(phase<.47||phase>=.81)return;
+    const t=(phase-.47)/.34;
+    for(let i=0;i<5;i++){
+      const travel=.5+t*(1.5+i*.43),spread=(i-2)*(.25+t*.45);
+      const px=half(x+dx*travel-dy*spread),py=half(y+dy*travel+dx*spread-Math.sin(t*Math.PI)*1.5);
+      pixel(ctx,px,py,t<.4?1:.5,.5,i%2?'#89958b':'#d9d9c4');
+    }
+  }
   function drawWorkParticles(ctx,x,y,tool,phase,facing,mineral=null) {
     if(phase<.47 || phase>=.81)return;
     const travel=(phase-.47)/.34;
@@ -1887,7 +2106,8 @@
     if(ramp)return ramp;
     const n=parseInt(color.slice(1),16),rgb=[n>>16&255,n>>8&255,n&255];
     const mix=(target,t)=>'#'+rgb.map((v,i)=>Math.round(v+(target[i]-v)*t).toString(16).padStart(2,'0')).join('');
-    ramp={edge:mix([45,48,42],.58),shade:mix([50,56,49],.31),light:mix([255,240,204],.30)};
+    ramp={edge:mix([45,48,42],.58),shade:mix([50,56,49],.31),light:mix([255,240,204],.30),
+      hit:{coat:mix([255,217,174],.32),edge:mix([52,51,47],.48),shade:mix([88,79,68],.22),light:mix([255,236,201],.62)}};
     residentCloth.set(color,ramp);return ramp;
   }
 
@@ -1931,16 +2151,18 @@
 
   function drawResidentSprite(ctx,x,y,color,{
     moving=false,step=0,time=0,facing=1,child=false,flash=false,weapon=null,armor=null,weaponGear=null,
-    swimming=false,wading=false,shoreExit=false,tool=null,workPhase=-1,mineAnchor=null,cargo=null,foodKind=null,animate=true,playPhase=-1,napping=false,
+    swimming=false,wading=false,shoreExit=false,tool=null,workPhase=-1,mineAnchor=null,wallAnchor=null,fishAnchor=null,cargo=null,foodKind=null,animate=true,playPhase=-1,napping=false,
     weaponSwing=0,weaponWindup=0,weaponAim=0,fireThrow=false,bodyLean=0,bodyLift=0,gait=1,shadow=true,weaponLowered=false,defense=null,fleeing=false,withdrawing=false,shield=true,planted=false,braced=false,pickMask=false
   }={}) {
     const ground=y+7.5, mid=x+4;
     const white=flash==='white', red=flash==='red';
-    const skin=white?'#ffffff':red?'#e67162':'#efc598';
-    const hair=white?'#ffffff':red?'#81362f':'#49352c', eye=white?'#ffffff':'#30241e';
-    const coat=white?'#ffffff':red?'#ac443e':color;
-    const cloth=residentClothFor(color);
-    const edge=flash?coat:cloth.edge,shade=flash?coat:cloth.shade,light=flash?coat:cloth.light;
+    // A real impact catches the light on cloth, without erasing the face,
+    // faction colour, armor or weapon. Contact sparks convey the actual hit.
+    const skin=white?'#ffd49f':red?'#e67162':'#efc598';
+    const hair=red?'#81362f':'#49352c', eye='#30241e';
+    const cloth=residentClothFor(color),ramp=white?cloth.hit:cloth;
+    const coat=white?ramp.coat:red?'#ac443e':color;
+    const edge=red?coat:ramp.edge,shade=red?coat:ramp.shade,light=red?coat:ramp.light;
     function clothTorso(cx,top,width,height){
       if(height<=0)return;
       const l=cx-width/2;
@@ -1954,18 +2176,18 @@
         pixel(ctx,l+1,top+.5,width-2,.5,light);
       }
       if(height>=1)pixel(ctx,l+.5,top+height-.5,width-1,.5,shade);
-      if(!flash&&height>=2.5){
+      if(!red&&height>=2.5){
         // A short cloth collar and sash, not a fictional equipment slot.
         pixel(ctx,cx-.5,top+.5,1,.5,edge);
         pixel(ctx,cx+(facing>0?0:-.5),top+1,.5,1,shade);
         pixel(ctx,cx-1,top+height-1,2,.5,beltInk);
       }
     }
-    const legAInk=white?'#ffffff':red?'#753632':'#43382e', legBInk=white?'#ffffff':red?'#632b29':'#352e2a';
-    const beltInk=white?'#ffffff':red?'#cb5850':'#594832';
+    const legAInk=red?'#753632':'#43382e', legBInk=red?'#632b29':'#352e2a';
+    const beltInk=red?'#cb5850':'#594832';
     const head=(cx,top,closed=false)=>{
       const side=(dx,dy,w,h,ink)=>pixel(ctx,cx+(facing>0?dx:-dx-w),top+dy,w,h,ink);
-      const skinShadow=white||red?skin:'#c79570',skinLight=white||red?skin:'#ffe0af';
+      const skinShadow=white?'#d2a17c':red?skin:'#c79570',skinLight=white?'#ffe7bd':red?skin:'#ffe0af';
       // Hairline, cheek and chin are separated; the back of the head
       // mirrors with actual facing instead of remaining on the left.
       side(-1,0,2,.5,hair);
@@ -1982,7 +2204,7 @@
     function paintArmor(cx,top,visible=3){
       // Read the actual equipped armor slot, never infer equipment from
       // militia status, character rarity, a shield, or base vitality.
-      if(child||flash||!armor||armor.slot!=='armor'||visible<1.5)return;
+      if(child||red||!armor||armor.slot!=='armor'||visible<1.5)return;
       const colors={
         wood:['#4d3b2d','#a27b54','#d2ac73'],
         stone:['#4b5754','#949a8e','#c4c8af'],
@@ -2035,8 +2257,8 @@
           side(1,2.5,1.5,.5,'#a9bcbf');
           side(1.5,3,.5,1,'#829ca0');
         }else{
-          side(-2,2,1.5,2,white?'#ffffff':red?'#983f38':'#374952');
-          side(-1.5,2,.5,1.5,white?'#ffffff':red?'#db7369':'#c4d0cb');
+          side(-2,2,1.5,2,red?'#983f38':'#374952');
+          side(-1.5,2,.5,1.5,red?'#db7369':'#c4d0cb');
         }
       }
       const sw=weaponSwing, wu=weaponWindup;
@@ -2141,12 +2363,10 @@
       if(wading&&weapon){pixel(ctx,half(shoulder+facing*1.5),top+2.5,1,.5,skin);paintWeapon(shoulder,top);}
       // Real shore fishing often takes place standing in shallow water.
       // The normal swim early return must not swallow that actual rod.
-      if(!weapon&&cargo==null&&tool==='rod'&&workPhase>=0){
-        const fishing=workPose(tool,workPhase,animate);
+      if(!weapon&&cargo==null&&tool==='rod'&&workPhase>=0&&fishAnchor){
         const handX=half(shoulder+facing*1.5),handY=half(top+2.5);
         pixel(ctx,handX,handY,1,.5,skin);
-        drawTool(ctx,handX+(facing>0?1:0),handY-.5,facing,tool,fishing.sweep,true);
-        if(animate&&!pickMask)drawWorkParticles(ctx,half(handX+facing*1.5),handY+1,tool,workPhase,facing);
+        drawFishingRig(ctx,handX+(facing>0?.5:0),handY,fishAnchor,workPhase,pickMask);
       }
       if(cargo!=null){
         // Hold the real payload clear of the water on the trailing side.
@@ -2185,7 +2405,7 @@
       }
       return;
     }
-    const work=tool && cargo==null ? workPose(tool,workPhase,animate) : null;
+    const work=tool && cargo==null ? workPose(tool,workPhase,animate||Boolean(fishAnchor&&!reducedMotion.matches)) : null;
     const loaded=cargo!=null;
     const walking=moving && animate && !work && !defense && !planted, stride=walking?(child?2*step:step)%1:0;
     const leg=stride<.5?1:-1;
@@ -2240,8 +2460,12 @@
       pixel(ctx,half(cx-facing*1.5),top+3.5,1,.5,skin);
     }else if(tool&&!(weapon&&tool==='bow')){
       const swing=work?.sweep??.57;
-      drawTool(ctx,handX+(facing>0?1:0),handY-.5,facing,tool,swing,Boolean(work),fireThrow);
-      if(animate && !pickMask && work && ['axe','pick','sickle','hoe','hammer','rod'].includes(tool)){
+      if(tool==='rod'&&work&&fishAnchor)
+        drawFishingRig(ctx,handX+(facing>0?.5:0),handY,fishAnchor,workPhase,pickMask);
+      else if(wallAnchor&&work&&tool==='hammer')
+        drawMasonryHammer(ctx,handX,handY,x+wallAnchor.dx,y+wallAnchor.dy,swing);
+      else drawTool(ctx,handX+(facing>0?1:0),handY-.5,facing,tool,swing,Boolean(work),fireThrow);
+      if(animate && !pickMask && work && !wallAnchor && ['axe','pick','sickle','hoe','hammer'].includes(tool)){
         if(tool==='pick'&&mineAnchor)
           drawWorkParticles(ctx,half(x+mineAnchor.dx),half(y+mineAnchor.dy),'pick',workPhase,facing,mineAnchor.mineral);
         else drawWorkParticles(ctx,half(handX+facing*1.5),tool==='sickle'||tool==='hoe'?ground-1:handY+1,tool,workPhase,facing);
@@ -2307,7 +2531,41 @@
     const ht=projectShapes[type]??[11,9,3];
     const [w,h,roof]=ht,l=-w/2,r=l+w;
     const m=(dx,dy,a,b,ink)=>pixel(ctx,half(x+dx),half(y+dy),half(a),half(b),ink);
-    if(S.settlementSim.fortificationType(type)){
+    if(project.shipKind!=null){
+      // Build on timber skids at the real port, never a selectable floating boat.
+      const w=project.shipKind==='trade'?12:project.shipKind==='transport'?11:9;
+      const l=half(-w/2),r=l+w,wood='#63432d',sun='#e3bc83',plank='#ac7644';
+      // Put the cradle on a free dry flank when one exists, so the unfinished
+      // hull is readable beside (not fused into) the existing dock roof.
+      const px=S.xOf(p),py=S.yOf(p),sdx=S.xOf(project.sea)-px,sdy=S.yOf(project.sea)-py;
+      const dir=[[0,1],[-sdx,-sdy],[sdy,-sdx],[-sdy,sdx],[0,-1]].find(([dx,dy])=>{
+        if(!dx&&!dy||px+dx<0||px+dx>=S.WIDTH||py+dy<0||py+dy>=S.HEIGHT)return false;
+        const q=S.index(px+dx,py+dy);
+        return S.settlementSim.safeWalk(world.map,q)&&!S.isWater(world.map.tiles[q])&&world.map.tiles[q]!==S.T.ford&&
+          !world.camps.some(c=>c.buildings.some(b=>b.p===q)||c.project?.p===q);
+      });
+      const ox=(dir?.[0]??0)*6,oy=(dir?.[1]??0)*6;
+      const h=(a,b,c,d,ink)=>m(a+ox,b+oy,c,d,ink);
+      h(l-.5,-1,w+1,1,'#55483b');h(l+1,-2,w-2,1,wood);
+      for(const a of [l+1,r-2]){h(a,-3,1.5,2,wood);h(a,-3,1.5,.5,sun);}
+      if(delivered){
+        h(l+1,-3.5,w-2,1,wood);h(l+1,-3.5,w-2,.5,sun);
+        if(ratio<.58){
+          for(let i=1;i<w-1;i+=2){h(l+i,-6,1,2.5,plank);h(l+i,-6,.5,.5,sun);}
+        }
+        if(ratio>=.22){
+          const len=half(Math.max(1,(w-1)*Math.min(1,ratio/.72)));
+          h(l+.5,-5.5,len,1.5,plank);h(l+.5,-5.5,len,.5,sun);
+        }
+        if(ratio>=.65){
+          h(l,-6.5,w,1,wood);h(l+.5,-6.5,w-1,.5,sun);
+          h(l+1,-5.5,w-2,1.5,plank);h(l+2,-4,w-4,1,wood);
+          h(l,-7.5,1,1.5,wood);h(r-1,-7.5,1,1.5,wood);
+          h(-.5,-9,1,3,wood);
+          if(ratio>=.85)h(.5,-8,2.5,.5,sun);
+        }
+      }
+    }else if(S.settlementSim.fortificationType(type)){
       const vertical=project.wallAxis==='v',gate=type==='citygate';
       // A real worksite, not an already impassable wall. Stakes precede the
       // materials; delivered stone reveals successively higher masonry courses.
@@ -2344,6 +2602,110 @@
           masonry(-4,-3-rise,8,rise+2);
           m(-4,-3-rise,Math.max(1,half(8*ratio)),.5,sun);
           m(-1,-3-rise+.5,.5,1.5,edge);
+        }
+      }
+    }else if(type==='dock'&&!project.upgradeFrom){
+      const {dx,dy,cx,cy,wet,firstWater,afloat,span}=pierLayout(project,world.map);
+      const wood='#775337',beam='#624631',sun='#d3ae79',deck='#b9956a';
+      // Shore survey and delivered timber are distinct from the pier itself.
+      for(const a of [-5.5,4.5]){
+        m(a,-3,.5,2.5,wood);m(a,-3,.5,.5,sun);
+      }
+      m(-5,-1.5,10,.5,'#ac895c');
+      if(delivered){
+        if(ratio<.8){
+          m(-5.5,-3,3,1.5,beam);m(-5,-3,2.5,.5,sun);
+          m(-4.5,-4.5,2.5,1.5,wood);m(-4,-4.5,2,.5,sun);
+        }
+        const plank=(cross,along,w,h,ink)=>m(
+          (dx>0?cx+along:dx<0?cx-along-h:cx+cross)-4,
+          (dy>0?cy+along:dy<0?cy-along-h:cy+cross)-8,dx?h:w,dx?w:h,ink);
+        if(afloat&&span>0){
+          // First drive real piles, then add successive deck boards up to
+          // the very same span and water clearance as the completed pier.
+          const laid=half(span*Math.max(0,Math.min(1,(ratio-.16)/.76)));
+          const pilings=half(span*Math.max(0,Math.min(1,(ratio-.04)/.74)));
+          const pile=(cross,along)=>{
+            if(!wet(cross,along))return;
+            const xx=cx+dx*along+Math.abs(dy)*cross-4,yy=cy+dy*along+Math.abs(dx)*cross-8;
+            m(xx-.5,yy-1.5,1,2.5,beam);m(xx-.5,yy-1.5,1,.5,sun);
+          };
+          for(let at=Math.max(firstWater+.5,2.5);at<=pilings&&at<span-1;at+=4){
+            for(const cross of [-2.5,2.5])pile(cross,at);
+            if(at+.5>laid)plank(-2.5,at,5,.5,wood);
+          }
+          if(laid>.5){
+            plank(-3.5,0,7.5,laid,beam);
+            plank(-3,0,6.5,Math.max(.5,laid-.5),deck);
+            for(let at=0;at<laid-.25;at+=2){
+              const len=Math.min(1.5,laid-at);
+              if(len>0){plank(-3,at,6.5,len,at%4===0?'#c49e74':'#a98059');plank(-2.5,at,.5,len,sun);}
+            }
+          }
+          if(ratio>=.87&&laid>=span-2&&span>=16&&[-6,0,6].every(c=>[span-6,span-3,span-.5].every(a=>wet(c,a)))){
+            // Cross-berth foundation and a few transverse boards, not yet a complete berth.
+            plank(-6,span-6,12,1,beam);
+            plank(-6,span-3,12,1,wood);
+            plank(-5.5,span-6,5,3,deck);plank(-5.5,span-5,5,.5,sun);
+          }
+        }
+        // The future boathouse has a broad raised apron, four timber
+        // columns and only a partially tiled roof before completion.
+        const rise=half(Math.max(1,Math.min(6,ratio*8)));
+        m(-8,-3,16,2,beam);m(-7.5,-3,15,.5,sun);
+        if(ratio>.26){
+          for(const a of [-6.5,-2,2.5,6]){
+            m(a,-3-rise,1,rise,wood);m(a,-3-rise,.5,rise,sun);
+          }
+          if(ratio>.5){m(-7.5,-4-rise,15,1,beam);m(-7.5,-4-rise,15,.5,sun);}
+          if(ratio>.72){
+            const roofWidth=half(13*Math.min(1,(ratio-.66)/.4));
+            m(-6.5,-5-rise,13,1,wood);
+            m(-5.5,-6.5-rise,11,1,wood);
+            m(-6.5,-5-rise,roofWidth,1,'#527875');
+            m(-5.5,-6.5-rise,Math.max(.5,roofWidth-2),1,'#769b8c');
+          }
+        }
+      }
+    }else if(type==='windmill'&&!project.upgradeFrom){
+      const stone='#8f7256',wall='#ceb08a',light='#e9c7a4',edge='#a08668',wood='#725039';
+      m(-6,-3,12,2,'#786955');m(-5.5,-3,11,.5,'#bca88b');
+      for(const a of [-5.5,5]){m(a,-4,.5,2,wood);m(a,-4,.5,.5,light);}
+      if(delivered){
+        if(ratio<.8){m(-6,-4,3,1.5,stone);m(-5.5,-4,2,.5,light);m(3,-3.5,2.5,1,wood);}
+        const rise=half(Math.max(1,Math.min(11,11*Math.min(1,ratio/.66))));
+        const top=-2-rise;
+        m(-4.5,top,9,rise,stone);m(-3.5,top+.5,7,Math.max(.5,rise-.5),wall);
+        m(-3.5,top+.5,1,Math.max(.5,rise-.5),light);m(2.5,top+.5,1.5,Math.max(.5,rise-.5),edge);
+        m(-4.5,top,8.5,.5,light);
+        for(let row=-4;row>top+.5;row-=2)m(-3.5,row,6.5,.5,'#a78d6b');
+        if(rise>=4){m(-1.5,-6,3,4,'#4c3b31');m(-1,-5.5,.5,3.5,edge);}
+        if(rise>=8){m(-1.5,-10.5,3,2,'#334044');m(-1,-10.5,.5,2,light);}
+        // Scaffolding alongside the masonry, gradually removed as it rises.
+        if(ratio<.82){
+          for(const a of [-5.5,4.5]){m(a,top-1,.5,rise+1,wood);m(a,top-1,.5,.5,light);}
+          m(-5.5,top-1,10.5,.5,wood);
+        }
+        if(ratio>=.64){
+          m(-4,-15,8,2,'#716f66');m(-3,-16,6,1.5,'#99958a');m(-2,-17,4,1.5,'#b7ad96');
+          // Hub and stationary, individually assembled timber spars.
+          // No sail spins before the actual built windmill exists.
+          m(-1.5,-15.5,3,2.5,wood);m(-1,-15,2,.5,light);
+          const arm=half(9*Math.min(1,Math.max(0,(ratio-.68)/.24)));
+          if(arm>0){
+            m(-arm,-15,arm,1,wood);m(-arm,-15,arm,.5,light);
+            m(-.5,-15-arm,1,arm,wood);m(-.5,-15-arm,.5,arm,light);
+            if(ratio>.82){m(1,-15,arm,1,wood);m(1,-15,arm,.5,light);}
+            if(ratio>.88){
+              m(-.5,-13.5,1,arm,wood);
+              const cloth=half(Math.max(0,arm-2));
+              if(cloth>.5){
+                m(-arm,-18,cloth,2.5,'#d4bd91');m(-arm,-18,cloth,.5,'#f0dcb1');
+                for(let a=-arm+1;a<-2;a+=1.5)m(a,-18,.5,2.5,'#b09a78');
+                m(.5,-15-arm,2.5,cloth,'#d4bd91');m(.5,-15-arm,.5,cloth,'#f0dcb1');
+              }
+            }
+          }
         }
       }
     }else if(type==='field'){
@@ -3062,7 +3424,8 @@
     const index=Math.floor(frame+1e-7);
     const arrows=view.arrowFrames?.[Math.min(index,view.arrowFrames.length-1)] ?? view.arrows;
     const frameAge=Math.max(0,frame-index)*combat.STEP;
-    drawBattleShots(ctx,arrows,view.shells,frameAge);
+    const shells=view.shellFrames?.[Math.min(index,view.shellFrames.length-1)] ?? view.shells;
+    drawBattleShots(ctx,arrows,shells,frameAge);
     drawBattleEffects(ctx,effects,time);
   }
 
@@ -3329,6 +3692,7 @@
 
   function drawWorld(now) {
     if (!terrain || !viewport.width) return;
+    gateVisualStates.clear();
     terrainUpdates();
     refreshMountainPeaks();
     if(sceneVisualLast!=null&&sceneVisualRunning&&speed)sceneVisualMs+=Math.min(1000,Math.max(0,now-sceneVisualLast));
@@ -3350,13 +3714,42 @@
     if(guardFrames)for(let i=guardFrames.length-1;i>=0;i--)if(guardFrames[i].time<=battleTime+1e-8){guards=guardFrames[i].recipients;break;}
     const armyContact=localArmyContact(world,battleView,battleTime);
     const displayActors=battleView?.units ?? root.ShanheWorldConflict.restoredActors(world);
-    const battleActors = new Map(displayActors.filter(unit => unit.person.id && unit.hp).map(unit => [unit.person.id,unit]));
+    const battleActors = new Map(displayActors.filter(unit => unit.person.id && unit.hp && root.ShanheWorldConflict.currentActor(world,unit)).map(unit => [unit.person.id,unit]));
     // Simulation already resolved the tick, but a fatal hit in a later subframe
     // must not make its victim wink out before the actual impact animation.
     const preDeath=new Map();
     if(battleView && !reducedMotion.matches)for(const event of battleView.effects){
       if((event.type==='death'||event.type==='spiritDismiss'||event.type==='recruitDismiss') && event.unit && event.time>battleTime && event.time>=battleView.start && event.time<=battleView.end)
         preDeath.set(event.unit.key,event);
+    }
+    // Select the same pulse used by the projectiles and health frames. The
+    // frame retains the actual actor identities; do not reuse a flag for an
+    // edited-away, re-assigned or now friendly unit.
+    const regimentFrames=battleView?.regimentFrames;
+    const regimentFrame=regimentFrames?.[reducedMotion.matches?regimentFrames.length-1:
+      Math.min(regimentFrames.length-1,Math.max(0,Math.floor((battleTime-battleView.start)/combat.STEP+1e-7)))];
+    const currentBattleActor=root.ShanheWorldConflict.currentActor;
+    function localRegimentStrikes(camp,captain){
+      const row=regimentFrame?.get(camp.id),K=root.ShanheKingdoms;
+      if(!row||row.captain!==captain.id||row.faction!==camp.tribe)return 0;
+      let count=0;
+      for(const {source,target} of row.members){
+        const person=source.person,priorDeath=!source.hp&&preDeath.has(source.key);
+        if(!priorDeath&&(!person.militia||person.camp!==camp.id||!camp.army.soldiers.includes(person.id)||
+          person.attackTarget||!currentBattleActor(world,source)))continue;
+        if(!K.enemies(world,camp.tribe,target.faction))continue;
+        if(target.person?.id){
+          if(!(!target.hp&&preDeath.has(target.key))&&
+             (!currentBattleActor(world,target)||S.reportCamp(world,target.person.camp)?.tribe!==target.faction))continue;
+        }else if(target.structure){
+          if(target.camp.tribe!==target.faction)continue;
+          if(target.building&&(!target.camp.buildings.includes(target.building)||target.building.ruin)&&
+            !battleView.effects.some(e=>e.type==='demolish'&&e.unit===target&&e.time>battleTime))continue;
+        }else if(target.boat&&(!world.boats.includes(target.boat)||target.boat.ownerTribe!==target.faction)&&
+          !battleView.effects.some(e=>e.type==='vesselSink'&&e.boatId===target.boat.id&&e.time>battleTime))continue;
+        count++;
+      }
+      return count;
     }
     const activeNonResidentActors = displayActors.filter(unit =>
       ((unit.person.spiritDesign==='spirit-guard'?unit.person.bornAt:unit.recruitBornAt)??-Infinity)<=battleTime+1e-8&&
@@ -3516,8 +3909,8 @@
     for(const effect of wildlife){
       const age=effectsAt(effect);if(!Number.isFinite(age)||age<0||age>=1)continue;
       const bite=effect.type==='bite'||effect.type==='biteHuman';
-      wildlifeBy.set((bite?'a':'u')+effect.source,effect);
-      wildlifeHits.set((effect.type==='biteHuman'?'u':'a')+effect.target,effect);
+      if(!effect.sourceDetached)wildlifeBy.set((bite?'a':'u')+effect.source,effect);
+      if(!effect.targetDetached)wildlifeHits.set((effect.type==='biteHuman'?'u':'a')+effect.target,effect);
     }
     visibleAnimals=new Map();
     for(const a of world.animals){
@@ -3540,7 +3933,10 @@
     }
     if(following && selected?.kind==='animal'){
       const pose=visibleAnimals.get(selected.id);
-      if(pose?.a.hp>0)({x:camera.x,y:camera.y}=pose);
+      if(pose?.a.hp>0&&!grab){
+        ({x:camera.x,y:camera.y}=pose);
+        clearInspectorAtCenter();
+      }
     }
     if (following && watched?.alive) {
       const pose=poses.get(watched.id);
@@ -3598,8 +3994,9 @@
     const activeLayer=mapLayer ?? (showBounds===false?'terrain':'kingdom');
     const showOverlay=activeLayer!=='terrain';
     if(showOverlay){territory(activeLayer);ctx.drawImage(borders,0,0);}
-    foam(ctx,now);
-    fishLayer(ctx,now);
+    waterSurface(ctx,sceneVisualMs);
+    foam(ctx,sceneVisualMs);
+    fishLayer(ctx,sceneVisualMs);
     const observed = selected?.kind === 'unit' ? S.personAt(world,selected.id) : null;
     if(showOverlay && !attackPicker && (selected?.kind==='camp' || observed?.alive))
       drawArmyObjective(ctx,poses,observed,S.reportCamp(world,observed?.camp ?? selected.id),battleActors);
@@ -3952,8 +4349,10 @@
       const task=unit.task;
       if(!unit.alive || unit.inCombat || unit.embarked || unit.attackTarget ||
         (task?.type!=='forge' && task?.type!=='craft') || task.target!==unit.p ||
-        task.cursor<task.path.length || task.type==='craft' && unit.insideBuilding!==unit.p||
-        !S.settlementSim.industrySiteAvailable(world,S.reportCamp(world,unit.camp),task.target,task.type))continue;
+        task.cursor<task.path.length || task.type==='craft' && unit.insideBuilding!==unit.p ||
+        !(task.progress>0) || task.ponderUntil>=world.tick ||
+        !S.settlementSim.industrySiteAvailable(world,S.reportCamp(world,unit.camp),task.target,task.type) ||
+        !S.settlementSim.industryInputAvailable(S.reportCamp(world,unit.camp),task.type))continue;
       if(!within(S.xOf(unit.p),S.yOf(unit.p)))continue;
       const progress=Number.isFinite(task.progress)?task.progress:0;
       if(granaryEffects.has(unit.p)||(industry.get(unit.p)?.progress??-1)>progress)continue;
@@ -3962,16 +4361,47 @@
     }
     const foregroundBounds={
       house:[12,-18,8],hall:[20,-23,9],capital:[21,-26,10],
-      watchtower:[10,-25,9],barracks:[17,-21,9],workshop:[12,-18,8],granary:[12,-18,8],forge:[12,-18,8]
+      watchtower:[10,-25,9],frost:[10,-25,9],barracks:[17,-21,9],workshop:[12,-18,8],granary:[12,-18,8],forge:[12,-18,8],windmill:[12,-18,8],
+      dock:[34,-26,32]
     };
-    function paintBuilding(building,color,mark) {
+    function paintBuilding(building,color,mark,followWindow) {
       const inside=indoors.has(building.p), operation=industry.get(building.p);
       const bounds=followWindow && !building.ruin && foregroundBounds[building.type];
       const bx=S.xOf(building.p)*P,by=S.yOf(building.p)*P;
-      if(!bounds || Math.abs(followWindow.x-(bx+4))>=bounds[0]+5 ||
+      if(!bounds || Math.abs(followWindow.x-(bx+4))>=bounds[0]+5+(followWindow.extraX??0) ||
           followWindow.y+10<=by+bounds[1] || followWindow.y-2>=by+bounds[2]){
         shapeBuilding(ctx,building,color,now,fieldTiles,inside,operation,mark);
         return null;
+      }
+      if(building.type==='dock'){
+        // A pier can extend much farther than a roof, in all four directions.
+        // Render its normal silhouette directly outside the tiny follow window,
+        // so neither the pier end nor half-pixel planks are lost to a sprite crop.
+        // Only the overlapping patch needs compositing at reduced opacity.
+        const focus=followWindow,extra=focus.extraX??0,x=focus.x-6-extra,y=focus.y-3,w=12+2*extra,h=14;
+        if(!dockApertureSprite)dockApertureSprite=document.createElement('canvas');
+        if(dockApertureSprite.width!==w*2||dockApertureSprite.height!==h*2){
+          dockApertureSprite.width=w*2;dockApertureSprite.height=h*2;
+        }
+        const patch=dockApertureSprite.getContext('2d');
+        patch.setTransform(1,0,0,1,0,0);
+        patch.clearRect(0,0,w*2,h*2);
+        patch.setTransform(2,0,0,2,-x*2,-y*2);
+        shapeBuilding(patch,building,color,now,fieldTiles,inside,operation,mark);
+        ctx.save();ctx.beginPath();
+        ctx.rect(bx-34,by-34,76,76);
+        treeAperture(ctx,focus,5,apertureOutside);
+        ctx.clip('evenodd');
+        shapeBuilding(ctx,building,color,now,fieldTiles,inside,operation,mark);
+        ctx.restore();
+        ctx.save();ctx.beginPath();
+        treeAperture(ctx,focus,5,apertureOutside);treeAperture(ctx,focus,4,apertureInside);
+        ctx.clip('evenodd');ctx.globalAlpha*=.63;
+        ctx.drawImage(dockApertureSprite,x,y,w,h);ctx.restore();
+        ctx.save();ctx.beginPath();treeAperture(ctx,focus,4,apertureInside);
+        ctx.clip();ctx.globalAlpha*=.27;
+        ctx.drawImage(dockApertureSprite,x,y,w,h);ctx.restore();
+        return {...focus};
       }
       // Only the surface already in front of the tracked unit is composited. Weaken
       // a few pixels of that surface, keeping walls, roof outline and all simulation intact.
@@ -3988,7 +4418,7 @@
       foregroundAperture(ctx,foregroundSprite,x,y,followWindow);
       return {...followWindow};
     }
-    visibleBoats.clear();
+    visibleBoats.clear();visibleMooredBadges.length=0;
     const vesselHealth=new Map();
     for(const event of battleView?.effects??[]){
       if(!['vesselHit','vesselSink'].includes(event.type)||event.time<battleView.start||event.time>battleView.end)continue;
@@ -4003,15 +4433,32 @@
         if(within(Math.floor(x),Math.floor(y)))paint.push({kind:'boatBeforeSink',boat,origin,x,sy:y,y:y*P+3,p:boat.p,count:event.embarked?.length??0});
       }
     }
-    for(const boat of world.boats){
+    // At the same narrow berth, show the explicitly selected actual hull on
+    // top of its co-moored peers; movement/combat/depth across tiles is intact.
+    const chosenMoored=selected?.kind==='boat'&&world.boats.find(b=>b.id===selected.id&&root.ShanheObservation.mooredFleet(world,b).length>1);
+    const boatPaintList=chosenMoored?world.boats.filter(b=>b!==chosenMoored).concat(chosenMoored):world.boats;
+    const mooredGroups=new Map();
+    for(const boat of boatPaintList){
+      // Observe actual movement even before visibility culling; scrolling a
+      // paused camera does not create another voyage stroke.
+      observeBoatWake(boat);
       const {origin,x,y}=boatPose(boat,boatAlpha);
-      if(within(Math.floor(x),Math.floor(y)))paint.push({kind:'boat',boat,x,y:y*P+3,sy:y,p:boat.p,origin});
+      if(within(Math.floor(x),Math.floor(y))){
+        paint.push({kind:'boat',boat,x,y:y*P+3,sy:y,p:boat.p,origin});
+        if((origin===boat.p||boatAlpha>=.999)&&root.ShanheObservation.mooredBoat(world,boat)){
+          const group=mooredGroups.get(boat.p);
+          if(group)group.count++;
+          else mooredGroups.set(boat.p,{x,y,p:boat.p,count:1});
+        }
+      }
     }
+    for(const group of mooredGroups.values())if(group.count>1)banners.push({x:group.x,y:group.y,dx:0,dy:-14,
+      text:'泊·'+group.count,color:'#83c6bf',kind:'boat',moored:group.p,mooredCount:group.count});
     function paintBoat({boat,x,sy:y,origin}){
       const px=x*P,py=y*P;
       const camp=S.reportCamp(world,boat.camp),owner=boat.ownerTribe??camp?.tribe,
         color=tribeColor(boat.kind==='transport'&&boat.mode==='army'?owner:camp?.tribe,world);
-      wake(ctx,boat,origin,px,py,now);
+      wake(ctx,boat,origin,px,py,sceneVisualMs);
       const army=boat.kind==='transport' && boat.mode==='army';
       const returning=army && (boat.armyReturning || root.ShanheObservation.expeditionEnded(world,boat));
       let count=0;
@@ -4093,7 +4540,10 @@
       paint.push({kind:'resident',unit,visual,actor,side,mineral,x,py:y,y:y+7.25,p:unit.p});
     }
     for(const peak of mountainPeaks){
-      if(within(S.xOf(peak.p),S.yOf(peak.p))||within(S.xOf(peak.p),Math.max(0,S.yOf(peak.p)-2)))
+      // Cull the actual raised silhouette, including a summit which enters
+      // the viewport above its foot. No larger world-space search is needed.
+      if(peak.right/P>=left&&peak.left/P<=right+1&&peak.y/P>=topEdge&&
+        (peak.y-peak.h)/P<=bottom+1)
         paint.push({kind:'mountain',peak,p:peak.p,y:peak.y});
     }
     for(let yy=Math.max(0,topEdge-1);yy<=treeBottom;yy++)for(let xx=Math.max(0,left-1);xx<=Math.min(WIDTH-1,right+1);xx++){
@@ -4130,10 +4580,28 @@
     }
     // Reserve health bars for useful signals instead of carpeting the front line.
     const combatHealth=[],paintedCombat=new Map();
+    // Only the explicitly observed living pair may reveal foreground art.
+    // Record windows after their actual interpolated bodies have been painted.
+    const liveContactKeys=contactFocus?.length&&camera.scale>=11&&!grab
+      ?new Set((contactFocus??[]).filter(pin=>!pin.historical).slice(0,2).map(pin=>pin.key)):null;
+    const contactWindows=[];
+    function contactAperture(x,y,w,top,bottom){
+      if(followWindow||!contactWindows.length)return followWindow;
+      const nearby=contactWindows.filter(f=>Math.abs(f.x-x)<w+5&&f.y+10>top&&f.y-2<bottom);
+      if(nearby.length<2)return nearby[0]??null;
+      const [a,b]=nearby;
+      // Adjacent fighters share one small window. Distant or vertically
+      // separated fighters do not cut a long translucent corridor.
+      if(Math.abs(a.y-b.y)<=2&&Math.abs(a.x-b.x)<=10)
+        return {x:half((a.x+b.x)/2),y:half((a.y+b.y)/2),extraX:half(Math.abs(a.x-b.x)/2)};
+      return nearby.sort((a,b)=>Math.hypot(a.x-x,a.y+4-y)-Math.hypot(b.x-x,b.y+4-y))[0];
+    }
     // Record where the sprite is actually painted (including weapon lunge/recoil).
     function recordCombatBody(actor,x,y){
       if(camera.scale<8 || !actor?.hp)return;
       paintedCombat.set(actor.key,{actor,x:(x+4)/P,y:(y+4.5)/P});
+      if(liveContactKeys?.has(actor.key)&&shownHealth(actor).hp>0&&root.ShanheWorldConflict.currentActor(world,actor))
+        contactWindows.push({x:half(x+4),y:half(y)});
     }
     function queueCombatHealth(x,y,hp,max,focus,hitAge){
       const ratio=hp/Math.max(1,max),recent=hitAge>=0&&hitAge<.80;
@@ -4199,6 +4667,7 @@
       if(health.hp>0)queueCombatHealth(x+dx,y+dy,health.hp,health.maxHp,focus,battleTime-health.hitAt);
     }
     let followWindow=null;
+    const masonryChips=[];
     function paintResident({unit,visual,actor,side,mineral,x,py:y}) {
       const camp = S.reportCamp(world,unit.camp), color = camp ? tribeColor(camp.tribe,world) : '#f2e2b1';
       const officer=camp?.formed && camp.leader===unit.id, captain=camp?.army?.captain===unit.id;
@@ -4258,18 +4727,24 @@
       const tool=detailed?(fireThrow?'bucket':careDone||careActive?'careKit':task?.type==='aidWounded'?null:residentTool(task,camp,unit)):null;
       const awaitingSupplies=task?.type==='assistBuild' && camp?.project?.p===task.target &&
         !S.settlementSim.projectMaterialsOnSite(world,camp);
-      const working=fireThrow||careDone||tool && !awaitingSupplies && task?.cursor>=task.path.length && unit.p===(task.stand??task.target);
+      const adjacentRepair=task?.type==='repair'&&task.wallTarget!=null;
+      const repairWall=adjacentRepair&&detailed&&!inWater&&visual.tile===unit.p&&
+        task.cursor>=task.path.length&&unit.p===(task.stand??task.target)
+        ? S.settlementSim.repairWorkTarget(world,unit,camp):null;
+      const industryTask=task?.type==='forge'||task?.type==='craft';
+      let working=fireThrow||careDone||tool && !awaitingSupplies && task?.cursor>=task.path.length &&
+        unit.p===(task.stand??task.target)&&(!adjacentRepair||repairWall)&&
+        (!industryTask||task.progress>0&&!(task.ponderUntil>=world.tick));
       const napping=detailed && !inWater && task?.type==='treeNap' && task.cursor>=task.path.length && unit.p===task.target && treeStage(unit.p)===0 && !world.map.fire?.[unit.p];
       let facing=actor?visual.facing:side?-side:(working&&task?.target!=null&&Math.sign(S.xOf(task.target)-S.xOf(unit.p)))||((fight||wildlifeAttack||wildlifeHit)?Math.sign(horizontal||faceX):0)||visual.facing;
+      if(repairWall)facing=Math.sign(S.xOf(repairWall.p)-S.xOf(unit.p))||facing;
       if(fireThrow)facing=Math.sign(S.xOf(suppression.target)-S.xOf(unit.p))||facing;
       if(careTarget!=null)facing=Math.sign(S.xOf(careTarget)-S.xOf(unit.p))||facing;
-      if(working&&tool==='rod'){
-        // Face the actual water when the task is casting at a bank. Prefer
-        // deeper adjacent water, otherwise preserve the previous direction.
-        const [west,east]=S.settlementSim.neighbors(unit.p);
-        const depth=p=>p>=0?(world.map.tiles[p]===T.sea?3:world.map.tiles[p]===T.shallow?2:world.map.tiles[p]===T.ford?1:0):0;
-        if(depth(west)>depth(east))facing=-1;
-        else if(depth(east)>depth(west))facing=1;
+      const fishAnchor=working&&tool==='rod'&&!weapon&&cargo==null&&visual.tile===unit.p
+        ?fishingAnchor(unit.p,facing):null;
+      if(tool==='rod'){
+        working=Boolean(fishAnchor);
+        if(fishAnchor)facing=fishAnchor.facing;
       }
       const phaseOffset=workOffset(unit.id);
       const staggeredStep = (visual.stride + (unit.id * 0.29)) % 1;
@@ -4295,15 +4770,25 @@
           if(score<best){best=score;mineAnchor={dx:mine.x+q*.5+.25-rx,dy:mine.y+row*.5+.25-ry,mineral};}
         }
       }
+      let wallAnchor=null;
+      if(working&&repairWall&&cargo==null&&tool==='hammer'){
+        const q=repairWall.p,dx=Math.sign(S.xOf(unit.p)-S.xOf(q)),dy=Math.sign(S.yOf(unit.p)-S.yOf(q));
+        const corner=S.settlementSim.fortificationCorner(camp,q),vertical=repairWall.wallAxis==='v'&&!corner;
+        // The near edge belongs to this exact wall sprite, not the worker's standing tile.
+        const wx=S.xOf(q)*P+(dx<0?(vertical?1.5:.5):dx>0?(vertical?6:7.5):4);
+        const wy=S.yOf(q)*P+(dy<0?(vertical?-2.5:-.5):dy>0?(vertical?7.5:5):2.5);
+        wallAnchor={dx:half(wx-rx),dy:half(wy-ry),target:q};
+        if(animate)masonryChips.push({x:wx,y:wy,phase:workPhaseAt(now,unit.id,'hammer'),dx,dy});
+      }
       const drawOptions={
-        child,weapon,armor:unit.gear?.armor,weaponGear:unit.gear?.weapon,facing,step:staggeredStep,time:now+phaseOffset,playPhase,napping,mineAnchor,
+        child,weapon,armor:unit.gear?.armor,weaponGear:unit.gear?.weapon,facing,step:staggeredStep,time:now+phaseOffset,playPhase,napping,mineAnchor,wallAnchor,fishAnchor,
         shield:Boolean(weapon && weapon!=='bow' && (actor?.defenseSkill??root.ShanheWorldConflict.defenseProfile(world,unit)).block),
         flash:impact?'white':false,moving:visual.moving,gait:visual.gait,
         swimming,wading,shoreExit,animate,tool,cargo,foodKind:load?.foodKind,fleeing:urgentFlee||panicRoute,
         weaponSwing:posed*(swing && alpha<.75?1-alpha:Math.max(bowRelease,wildlifeLunge/1.6)),
         weaponAim:wildlifeAttack?Math.atan2(S.yOf(focusTile)-S.yOf(unit.p),S.xOf(focusTile)-S.xOf(unit.p)):0,
         weaponWindup:posed*(preparing ? .75 : 0),
-        fireThrow,workPhase:fireThrow||careDone?.42:working?(animate?workPhaseAt(now,unit.id,tool):.28):-1,
+        fireThrow,workPhase:fireThrow||careDone?.42:fishAnchor?(reducedMotion.matches?.28:workPhaseAt(sceneVisualMs,unit.id,'rod')):working?(animate?workPhaseAt(now,unit.id,tool):.28):-1,
         ...battlePose?.options,
         // Read the actual withdrawal, not low HP or a stale enemy contact.
         // Real windup, strikes and impact still play in full.
@@ -4369,7 +4854,8 @@
         // replace a fight with the roster total simply because the last hit faded.
         const field=camera.scale>=17?root.ShanheWorldConflict.regimentReadout(world,camp,false):null;
         const retreating=leavingFront(unit)||field?.command==='regroup';
-        const near=field?.localContacts??0,engaged=!retreating&&(near>0||armyContact.has(camp.id));
+        const near=camera.scale>=17&&!retreating?localRegimentStrikes(camp,unit):0,
+          engaged=!retreating&&(near>0||armyContact.has(camp.id));
         const handover=!leavingFront(unit)&&camera.scale>=17&&regimentFlags.has(unit.id);
         const text=handover?'接旗':retreating?'撤':near>0?'战'+near:engaged?'战':String(field?.registered??camp.army.soldiers.length);
         banners.push({x:visual.x,y:visual.y,dx:officer||unit.favorite?26:0,dy:-Math.max(17,camera.scale*.95),text,color,kind:'army',engaged,handover,localCount:retreating?0:near});
@@ -4439,10 +4925,27 @@
       visibleStructures.push({entry,order:i,now,fieldTiles,occupied:false,operation:null});
       if(selected?.kind==='building'&&selected.id===p){
         const xx=S.xOf(p)*P,yy=(S.yOf(p)+1)*P;
+        // A selected field can be behind its own mill in an older town.
+        // Reveal only this actual plot, using the same local aperture and
+        // matching click masks as the tracked resident/fortification view.
+        if(camera.scale>=11)followWindow={x:xx+4,y:yy-8};
         for(const side of [-1,1]){
           const edge=xx+4+side*5;
           pixel(ctx,edge-.25,yy-1,.5,2,'#f5d895');
           pixel(ctx,edge-(side<0?0:1.5),yy+.5,1.5,.5,'#f5d895');
+        }
+      }
+    }
+    // The selected intact tower may show its actual designed range as a
+    // quiet observational guide. It is not an active field or a hit mask.
+    if(selected?.kind==='building'&&camera.scale>=8){
+      const site=root.ShanheObservation.structureAt(world,selected.id);
+      if(site?.kind==='building'&&site.building.type==='frost'&&
+          (site.building.hp??S.structures.frost.hp)>0){
+        const r=S.structures.frost.aura.range*P,x=(S.xOf(site.p)+.5)*P,y=(S.yOf(site.p)+.5)*P;
+        for(let i=0;i<96;i++){
+          const a=i*Math.PI*2/96;
+          pixel(ctx,half(x+Math.cos(a)*r-.5),half(y+Math.sin(a)*r-.5),1,1,'#a8d6c4a0');
         }
       }
     }
@@ -4478,15 +4981,21 @@
           }
         }
       }
-      if(entry.kind==='mountain'){paintMountainPeak(ctx,entry.peak);visibleMountains.push({peak:entry.peak,order});}
+      if(entry.kind==='mountain'){
+        const peak=entry.peak;
+        const focus=paintMountainPeak(ctx,peak,contactAperture((peak.left+peak.right)/2,peak.y-peak.h/2,(peak.right-peak.left)/2+3,peak.y-peak.h-2,peak.y+3));
+        visibleMountains.push({peak:entry.peak,order,focus});
+      }
       else if(entry.kind==='tree'){
-        const hit=tree(ctx,entry.p,entry.stage,liveChops.get(entry.p),0,true,followWindow,true);
+        const tx=treeX(entry.p),ty=treeY(entry.p);
+        const hit=tree(ctx,entry.p,entry.stage,liveChops.get(entry.p),0,true,contactAperture(tx,ty-7,10,ty-20,ty+2),true);
         if(hit)visibleTrees.push({...hit,order});
       }
       else if(entry.kind==='fell')drawFelledTrees(ctx,entry.entry,sceneVisualMs);
       else if(entry.kind==='wildfire')wildfire(ctx,entry.p,now);
       else if(entry.kind==='building'){
-        const focus=paintBuilding(entry.building,entry.color,entry.mark);
+        const bx=S.xOf(entry.p)*P,by=S.yOf(entry.p)*P,bounds=foregroundBounds[entry.building.type];
+        const focus=paintBuilding(entry.building,entry.color,entry.mark,bounds?contactAperture(bx+4,by+(bounds[1]+bounds[2])/2,bounds[0],by+bounds[1],by+bounds[2]):followWindow);
         if(structureRecord&&focus)structureRecord.focus=focus;
         if(selected?.kind==='building'&&selected.id===entry.p&&camera.scale>=11&&S.settlementSim.fortificationType(entry.building.type))
           followWindow={x:S.xOf(entry.p)*P+4,y:S.yOf(entry.p)*P-3};
@@ -4526,11 +5035,24 @@
           }
         }
         drawAnimal(ctx,a,entry.x,y,now,facing,gait,moving,flash,down,entry.pose);
+        // Wildlife is also an inspectable, followable living actor. Use its
+        // actual painted coat, head/tail and legs, not the tile centre or a
+        // generic person-sized cutout. Only later foreground objects receive
+        // this window; untracked animals and the rest of the canopy stay opaque.
+        if(focused&&following&&a.hp>0&&!down&&!grab&&camera.scale>=11&&entry.pose.hitRects?.length){
+          let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
+          for(const [left,top,right,bottom] of entry.pose.hitRects){
+            l=Math.min(l,left);t=Math.min(t,top);r=Math.max(r,right);b=Math.max(b,bottom);
+          }
+          followWindow={x:half((l+r)/2),y:half((t+b)/2-4),
+            extraX:Math.max(0,half((r-l)/2+.5-4))};
+        }
         if(a.hp>0 && a.hp<a.maxHp && (focused||camera.scale>=8))
           drawWorldHpBar(ctx,entry.x-4,entry.pose.top-1,a.hp,a.maxHp);
       }
       else if(entry.kind==='goldTree')goldTree(ctx,entry.p,now,wonder.open);
     }
+    for(const chip of masonryChips)drawMasonryChips(ctx,chip.x,chip.y,chip.phase,chip.dx,chip.dy);
     const wildlifeAnchor=(id,isAnimal)=>{
       if(isAnimal){
         const pose=visibleAnimals.get(id);
@@ -4543,7 +5065,9 @@
     for(const effect of wildlife){
       const age=effectsAt(effect);if(!Number.isFinite(age)||age<0||age>=1)continue;
       const bite=effect.type==='bite'||effect.type==='biteHuman';
-      drawWildlifeEffect(ctx,effect,age,wildlifeAnchor(effect.source,bite),wildlifeAnchor(effect.target,effect.type!=='biteHuman'));
+      drawWildlifeEffect(ctx,effect,age,
+        effect.sourceDetached?null:wildlifeAnchor(effect.source,bite),
+        effect.targetDetached?null:wildlifeAnchor(effect.target,effect.type!=='biteHuman'));
     }
     for(const {event,age} of fireVisuals)
       if(within(S.xOf(event.from),S.yOf(event.from))||within(S.xOf(event.target),S.yOf(event.target)))
@@ -4947,6 +5471,7 @@
         pixel(ctx,bx+10,by+3+sway,3,4,banner.color);
       }
       ctx.fillStyle='#f6edd4';ctx.fillText(banner.text,bx+(banner.mark?23:16),box.y);
+      if(banner.moored!=null)visibleMooredBadges.push({p:banner.moored,count:banner.mooredCount,x:bx,y:by,w:width,h:height});
     }
     for(const emote of expressions){
       if(far && !['fire','fear','wound'].includes(emote.kind))continue;
@@ -5043,7 +5568,14 @@
     ctx.restore();
     return true;
   }
-  const boatHeadings=new WeakMap();
+  const boatHeadings=new WeakMap(),boatSideFaces=new WeakMap();
+  function boatSideFace(boat,origin){
+    const dx=S.xOf(boat.p)-S.xOf(origin);
+    if(dx)boatSideFaces.set(boat,Math.sign(dx));
+    // Real last horizontal movement remains independent of wake lifetime.
+    // A stationary boat with no observed direction uses the original default.
+    return boatSideFaces.get(boat)??(boatHeadings.get(boat)==='west'?-1:1);
+  }
   function boatHeading(boat,origin){
     let from=origin,to=boat.p;
     if(from===to&&boat.path?.length){from=boat.p;to=boat.path[0];}
@@ -5202,8 +5734,7 @@
       const heading=boatHeading(boat,origin);
       if(heading==='north'||heading==='south'){drawFishingEnd(ctx,x,y,color,boat,now,heading);return;}
     }
-    const shift=boat.p===origin?0:Math.sign(S.xOf(boat.p)-S.xOf(origin));
-    const face=shift||wakes.get(boat.id)?.dx||1, fishing=boat.kind==='fishing';
+    const face=boatSideFace(boat,origin), fishing=boat.kind==='fishing';
     const animate=Boolean(speed)&&!reducedMotion.matches;
     const bob=animate&&Math.sin((now+boat.id*119)/280)>.60?-.5:0;
     const m=(dx,dy,w,h,ink)=>pixel(ctx,half(x+(face>0?dx:-dx-w)),half(y+dy+bob),w,h,ink);
@@ -5355,13 +5886,73 @@
       }
     }
 
+    // World-anchored ripples: one candidate per small patch, sampled only
+    // within the view. The background retains its cached depth and shoreline.
+    // A swell can cross a tile boundary only into the same actual water type.
+    function waterSurface(ctx,now){
+      if(camera.scale<8)return;
+      const time=reducedMotion.matches?0:now/1000;
+      const fade=Math.min(1,(camera.scale-8)/7),tiles=world.map.tiles;
+      const detailed=camera.scale>=17;
+      const density=Math.min(1,.18+(camera.scale-8)*.09);
+      const left=Math.max(0,Math.floor(camera.x-viewport.width/(2*camera.scale)-2));
+      const right=Math.min(WIDTH-1,Math.ceil(camera.x+viewport.width/(2*camera.scale)+2));
+      const top=Math.max(0,Math.floor(camera.y-viewport.height/(2*camera.scale)-2));
+      const bottom=Math.min(HEIGHT-1,Math.ceil(camera.y+viewport.height/(2*camera.scale)+2));
+      for(let by=Math.floor(top/2)*2;by<=bottom;by+=2)
+        for(let bx=Math.floor(left/3)*3;bx<=right;bx+=3){
+          const seed=world.seed+(by*WIDTH+bx)*1879;
+          if(S.hash(seed+691)>density)continue;
+          const rx=S.hash(seed+117),ry=S.hash(seed+431),shape=S.hash(seed+233);
+          const tx=bx+Math.floor(rx*3),ty=by+Math.floor(ry*2);
+          if(tx>=WIDTH||ty>=HEIGHT)continue;
+          const p=ty*WIDTH+tx,type=tiles[p],deep=type===T.sea;
+          if((!deep&&type!==T.shallow)||world.map.burnt?.[p])continue;
+          const t=time*(deep?.68:1.06)+rx*6.283+bx*.15+by*.10;
+          const crest=(Math.sin(t)+1)*.5, drift=half(Math.sin(t*.74)*.5);
+          const y=ty*P+half(2.5+shape*2)+drift;
+          const long=deep&&shape>.32&&tx+1<WIDTH&&tiles[p+1]===T.sea&&!world.map.burnt?.[p+1];
+          const x=tx*P+(long?3.5:1.5)+half(Math.sin(t*.8)*.5);
+          const w=long?7:deep?4.5:3.5;
+          // At a small screen scale the thin crest resolves to a single line.
+          // Do not spend extra layer calls on sub-pixel tails and troughs.
+          if(!detailed){
+            ctx.globalAlpha=fade*(.13+.16*crest);
+            pixel(ctx,x+.5,y,w-1,1,deep?'#86b5c3':'#a8c9be');
+            continue;
+          }
+          // Tapered crest, its cooler trough and a short offset reflection.
+          // Keeping the combined silhouette ≤ 1.5px high avoids noisy white grids.
+          ctx.globalAlpha=fade*(.10+.11*crest);
+          pixel(ctx,x+.5,y+1,w-1,.5,deep?'#16394e':'#315d63');
+          ctx.globalAlpha=fade*(.12+.18*crest);
+          pixel(ctx,x+.5,y,w-1,.5,deep?'#86b5c3':'#a8c9be');
+          ctx.globalAlpha=fade*(.08+.12*crest);
+          pixel(ctx,x,y+.5,.5,.5,deep?'#8fb9c8':'#bed9c2');
+          if(shape>.47)pixel(ctx,x+w-.5,y+.5,.5,.5,deep?'#8fb9c8':'#bed9c2');
+          else if(long)pixel(ctx,x+w-.5,y-.5,1,.5,'#8fb9c8');
+        }
+      ctx.globalAlpha=1;
+    }
+
     function foam(ctx,now){
       if(camera.scale<9)return;
       const time=reducedMotion.matches?0:now/1700;
       const margin=4;
       const xmin=camera.x-viewport.width/(2*camera.scale)-margin,xmax=2*camera.x-xmin;
       const ymin=camera.y-viewport.height/(2*camera.scale)-margin,ymax=2*camera.y-ymin;
-      for(const [p,edges] of shore){
+      // Static, 8x8 shore index is updated by tile painting, including brush
+      // edits. A near camera visits only nearby buckets, not every coastline.
+      const l=Math.max(0,Math.floor(xmin/8)),r=Math.min(Math.ceil(WIDTH/8)-1,Math.floor(xmax/8));
+      const t=Math.max(0,Math.floor(ymin/8)),b=Math.min(Math.ceil(HEIGHT/8)-1,Math.floor(ymax/8));
+      const visible=function*(){
+        if((r-l+1)*(b-t+1)>=shoreBuckets.size){yield* shore;return;}
+        for(let y=t;y<=b;y++)for(let x=l;x<=r;x++){
+          const bucket=shoreBuckets.get(y*Math.ceil(WIDTH/8)+x);
+          if(bucket)yield* bucket;
+        }
+      };
+      for(const [p,edges] of visible()){
         const tx=S.xOf(p),ty=S.yOf(p);
         if(tx<xmin||tx>xmax||ty<ymin||ty>ymax)continue;
         const x=tx*P,y=ty*P;
@@ -5389,25 +5980,45 @@
       ctx.globalAlpha=1;
     }
 
-    function wake(ctx,boat,origin,x,y,now){
-      if(reducedMotion.matches)return;
-      let trail=wakes.get(boat.id);
-      if(trail?.tick!==world.tick&&boat.p!==origin){
-        const dx=Math.sign(S.xOf(boat.p)-S.xOf(origin));
-        trail={tick:world.tick,at:now,dx,dy:Math.sign(S.yOf(boat.p)-S.yOf(origin)),face:dx||trail?.face||1};
-        wakes.set(boat.id,trail);
+    const wakeWater=p=>p>=0&&p<WIDTH*HEIGHT&&(world.map.tiles[p]===T.sea||world.map.tiles[p]===T.shallow);
+    function observeBoatWake(boat){
+      const p=boat.p,previous=boat.previous??p,seen=wakeSeen.get(boat);
+      if(!wakeWater(p)){
+        wakes.delete(boat);wakeSeen.set(boat,{tick:world.tick,p,previous});return;
       }
+      if(seen?.tick===world.tick&&seen.p===p&&seen.previous===previous)return;
+      wakeSeen.set(boat,{tick:world.tick,p,previous});
+      if(!seen)return;
+      if(seen.p===p)return; // station keeping must never renew the old trail
+      const dx=S.xOf(p)-S.xOf(previous),dy=S.yOf(p)-S.yOf(previous);
+      // The simulation moves along cardinal navigable water tiles. A load,
+      // same-tick terrain/creator edit or non-adjacent relocation is not rowing.
+      if(seen.tick===world.tick||!speed||reducedMotion.matches||
+         Math.abs(dx)+Math.abs(dy)!==1||!wakeWater(previous)){
+        wakes.delete(boat);return;
+      }
+      wakes.set(boat,{at:sceneVisualMs,dx,dy});
+    }
+    function wake(ctx,boat,origin,x,y,now){
+      if(reducedMotion.matches){wakes.delete(boat);return;}
+      const trail=wakes.get(boat);
       if(!trail)return;
-      if(now-trail.at>1050){wakes.delete(boat.id);return;}
+      if(now-trail.at>=1050){wakes.delete(boat);return;}
       const span=boat.kind==='fishing'?8:12,age=Math.max(0,(now-trail.at)/1050);
       ctx.save();
       for(let i=0;i<span;i++)for(const side of [-1,1]){
         const d=6+i*1.5+age*4,width=side*(1.4+i*.34+age);
         const ax=half(x-d*trail.dx-width*trail.dy),ay=half(y-d*trail.dy+width*trail.dx+1.5);
-        const tx=Math.floor(ax/P),ty=Math.floor(ay/P);
-        if(tx<0||tx>=WIDTH||ty<0||ty>=HEIGHT||!S.isWater(world.map.tiles[ty*WIDTH+tx]))continue;
         ctx.globalAlpha=Math.max(0,(1-age)*(1-i/(span+1))*.55);
-        pixel(ctx,ax,ay,2,.5,i%4===0?'#e4f4e4':'#a8cec8');
+        // A stroke may straddle the shore. Clip its full half-pixel rectangle
+        // against the same sea/shallow tiles the vessel can actually navigate.
+        const endX=ax+2,endY=ay+.5,ink=i%4===0?'#e4f4e4':'#a8cec8';
+        for(let ty=Math.floor(ay/P);ty<=Math.floor((endY-.01)/P);ty++)
+          for(let tx=Math.floor(ax/P);tx<=Math.floor((endX-.01)/P);tx++){
+            if(tx<0||tx>=WIDTH||ty<0||ty>=HEIGHT||!wakeWater(ty*WIDTH+tx))continue;
+            const l=Math.max(ax,tx*P),t=Math.max(ay,ty*P),r=Math.min(endX,(tx+1)*P),b=Math.min(endY,(ty+1)*P);
+            if(r>l&&b>t)pixel(ctx,l,t,r-l,b-t,ink);
+          }
       }
       ctx.restore();
     }
@@ -5804,20 +6415,30 @@
           // on the edge of an arbitrary tile. Broad ranges get broad feet;
           // narrow outcrops remain low spurs rather than needle-like towers.
           const rowCenter=(c.l+c.r+1)*P/2,center=half((c.x*P+4)*.65+rowCenter*.35);
-          const radius=group.length>=6?11.5:8.5;
+          // The old minimum of eight pixels produced a series of standing
+          // stone pillars even for shallow, one-row outcrops. Let both the
+          // actual contiguous row and its connected depth govern relief.
+          const radius=group.length>=12?14.5:group.length>=6?11.5:9.5;
           const left=Math.max(c.l*P+.5,center-radius),right=Math.min((c.r+1)*P-.5,center+radius);
           const width=right-left,profile=S.hash(c.seed+173);
-          // A broad rock massif can rise high; a thin outcrop looks like a
-          // lower escarpment. Varied crests and flank slopes avoid identical
-          // cones without adding anything beyond the real rock footprint.
-          const prominence=c===summit?1:.64+.18*profile;
-          const h=Math.max(8,Math.round(prominence*Math.min(21,width*(.73+.17*profile)+3,6+width*.52+c.n*.28+profile*2.5)));
-          const top=half(left+width*(.30+.34*S.hash(c.seed+997)));
-          mountainPeaks.push({p:c.p,left,right,x:center,top,y:(c.y+1)*P-1,h,seed:c.seed,profile});
+          let north=c.y,south=c.y;
+          while(north>0&&groupSet.has((north-1)*WIDTH+c.x))north--;
+          while(south<HEIGHT-1&&groupSet.has((south+1)*WIDTH+c.x))south++;
+          const depth=south-north+1;
+          const outcrop=group.length<10||width<16||depth<2;
+          const prominence=c===summit?1:(outcrop?.70:.58)+.16*profile;
+          const relief=outcrop?Math.min(12,width*(.46+.10*profile),4+depth*2):
+            Math.min(group.length>=24?27:24,width*(.90+.12*profile),9+depth*4+c.n*.55);
+          // A real broad massif rises just above its northern rock shoulder,
+          // rather than reading as an opaque block entirely within its base.
+          const summitRise=c===summit&&!outcrop?Math.min(31,(c.y-north+1)*P+4):0;
+          const h=Math.max(4,Math.round(Math.max(prominence*relief,summitRise)));
+          const top=half(left+width*(.31+.32*S.hash(c.seed+997)));
+          mountainPeaks.push({p:c.p,left,right,x:center,top,y:(c.y+1)*P-1,h,seed:c.seed,profile,outcrop});
         }
       }
     }
-    function paintMountainPeak(ctx,m){
+    function paintMountainPeak(ctx,m,focus=null){
       if(!m.art){
         const {left,right,y,h}=m;
         const l=Math.floor(left)-3,t=y-h-2;
@@ -5827,49 +6448,88 @@
         makeMountainPeak(layer,m);
         m.art={canvas,l,t};
       }
-      ctx.drawImage(m.art.canvas,m.art.l,m.art.t);
+      // A followed real resident/animal can disappear behind the raised
+      // summit although their actual ground tile is passable. Reuse the
+      // same local stepped reveal as trees and roofs, only on the actual
+      // foreground silhouette. Keep the logical bedrock completely intact.
+      const {canvas,l,t}=m.art,extra=focus?.extraX??0;
+      const aperture=focus&&focus.x+5+extra>l&&focus.x-5-extra<l+canvas.width&&
+        focus.y+10>t&&focus.y-2<t+canvas.height;
+      if(aperture)foregroundAperture(ctx,canvas,l,t,focus);
+      else ctx.drawImage(canvas,l,t);
+      return aperture?{...focus}:null;
     }
     function makeMountainPeak(ctx,m){
-      const {left,right,top,x,y,h,seed,profile}=m;
+      const {left,right,top,x,y,h,seed,profile,outcrop}=m;
       const tint=regionNoise(x/P,y/P,13),stone=rockRamps[Math.round(16*tint)];
-      // Project a jagged mountain summit above its actual base. Different
-      // sides share the same upper-left light, with broken strata and
-      // stepped ridges. Rock feet never extend sideways into a real valley.
+      // Slate-grey shadow and warmer sunlit mineral face, fading back to
+      // the same bedrock palette at the foot. Keep the hue shift restrained.
+      const mix=(hex,delta)=>shadeHex([0,1,2].map((k)=>Math.max(0,Math.min(255,
+        parseInt(hex.slice(1+k*2,3+k*2),16)+delta[k]))));
+      const sun=stone.map(v=>mix(v,[10,6,-3])),shadeSide=stone.map(v=>mix(v,[-5,1,9]));
+      // Project a stepped, asymmetric ridgeline. Keep the flanks in the
+      // real contiguous rock row; a low outcrop has a chipped flat crown,
+      // while a massif has a pointed crest and legible broad faces.
+      const curve=(t,knots)=>{
+        for(let i=1;i<knots.length;i++)if(t<=knots[i][0]){
+          const [a,b]=knots[i-1],[c,d]=knots[i];return b+(d-b)*(t-a)/(c-a);
+        }
+        return 1;
+      };
+      const spurShape=S.hash(seed+461),lean=S.hash(seed+877);
+      const leftSlope=outcrop?[[0,.23],[.25,.53],[.54,.67],[.79,.88],[1,1]]:
+        [[0,0],[.15,.10+.12*spurShape],[.31,.39+.14*spurShape],[.50,.47+.10*profile],[.69,.73],[.86,.88],[1,1]];
+      const rightSlope=outcrop?[[0,.20],[.22,.45],[.49,.68],[.80,.90],[1,1]]:
+        [[0,0],[.16,.08+.09*lean],[.32,.25+.16*lean],[.48,.49],[.65,.73-.10*profile],[.82,.80],[1,1]];
       for(let row=0;row<=h;row++){
         const t=row/h,u=Math.min(1,(row+.5)/h),span=right-left;
-        const shoulder=Math.sin(t*Math.PI)*(.8+profile*.8);
-        const crest=Math.min(1.4,span*.09)*(1-t);
-        const wobble=Math.sin(row*.72+seed%23)*.55+Math.sin(row*.32+seed%17)*.60;
-        const l=Math.round(top-crest+(left-top)*Math.pow(u,.65+profile*.20)-shoulder+wobble*Math.sin(t*Math.PI));
-        const r=Math.round(top+crest+(right-top)*Math.pow(u,.95-profile*.24)+shoulder*.55-.6*wobble*Math.sin(t*Math.PI));
-        const ridge=Math.max(l,Math.min(r,Math.round(top+(x-top+1.1)*t+1.65*Math.sin(t*Math.PI)*Math.sin(seed%11+row*.31))));
+        const notch=Math.sin(t*Math.PI)*(Math.sin(row*.74+seed%17)*.42+
+          Math.sin(row*.29+seed%11)*.66);
+        const crown=outcrop?span*.12*(1-t):.75*(1-t);
+        const l=Math.max(Math.ceil(left-.5),Math.round(top-crown+(left-top)*curve(u,leftSlope)+notch));
+        const r=Math.min(Math.floor(right-.5),Math.round(top+crown+(right-top)*curve(u,rightSlope)-notch*.6));
+        const crease=top+(x-top)*t+(1.4+profile)*Math.sin(t*Math.PI)-
+          1.1*Math.sin(t*2*Math.PI);
+        const ridge=Math.max(l,Math.min(r,Math.round(crease)));
         let last='',start=l;
         for(let px=l;px<=r+1;px++){
           let ink='';
           if(px<=r){
             const lit=px<=ridge,edge=px===l||px===r;
-            const n=S.hash(seed+px*191+row*3121),fold=Math.sin((px-ridge)*.49-row*.27+seed%7);
-            const span=Math.max(1,lit?ridge-l:r-ridge),away=Math.abs(px-ridge)/span;
-            // Broad lit and shaded faces with one coherent secondary spur.
-            // The illuminated outer rim stays stone-coloured, not ink-black.
-            let shade=lit?(away<.55?6:5):(away<.55?3:2);
-            if(t>.68)shade-=1;
-            if(t>.88)shade-=1;
-            const spur=ridge-(ridge-l)*(.23+.43*t);
-            const fissure=ridge+(r-ridge)*(.19+.34*t);
-            if(edge)shade=lit&&t<.72?4:2;
-            else if(lit&&px===ridge&&t<.66)shade=7;
-            else if(lit&&Math.abs(px-spur)<.65&&t>.20&&t<.78)shade=7;
-            else if(lit&&px<spur&&t>.35&&t<.76)shade-=1;
-            else if(!lit&&Math.abs(px-fissure)<.6&&t>.27&&t<.78)shade=1;
-            else if(lit&&fold>.87&&t>.16&&n>.66)shade+=1;
-            else if(!lit&&fold<-.86&&t>.23&&n>.67)shade-=1;
-            else if(n>.98)shade+=1;
-            if(row<2&&!edge)shade=Math.max(shade,7);
-            // A broken talus skirt melts into the actual rocky base rather
-            // than leaving a straight cut-off pedestal under every peak.
-            if(t<.82||n<Math.max(0,(1-t)/.18))
-              ink=stone[Math.max(0,Math.min(stone.length-1,shade))];
+            const n=S.hash(seed+px*191+row*3121);
+            const f=lit?(px-l)/Math.max(1,ridge-l):(px-ridge)/Math.max(1,r-ridge);
+            // Connected polygon-like rock planes: upper left gets warm
+            // light and one inclined pale face; the right slope is darker,
+            // with a secondary angled face. Avoid fat charcoal outlines
+            // and the old random-looking vertical highlight stripe.
+            let shade;
+            if(lit){
+              const spur=.34+.24*t+.075*Math.sin(t*5+seed%7);
+              shade=f<spur?5:6;
+              if(f>.46&&f<.86&&t<.43)shade=7;
+              // A diagonal cut follows the bedding, not a horizontal
+              // screen-wide band that makes the slope look stacked.
+              if(f>spur&&t+f*.25>.65&&t+f*.25<.83)shade=5;
+            }else{
+              const spur=.24+.30*t;
+              shade=f<spur?4:3;
+              if(f>spur&&f<.72&&t-f*.24>.19&&t-f*.24<.41)shade=4;
+            }
+            const bedding=row+Math.floor((px-top)*.36)+seed%7;
+            if(t>.16&&t<.76&&Math.abs(bedding%7)<.1&&
+               (lit?f>.10&&f<.72:f>.23&&f<.78))shade-=1;
+            if(t>.75)shade-=1;
+            if(t>.90)shade-=1;
+            if(edge)shade=lit?Math.max(4,shade-1):Math.max(2,shade-1);
+            if(row<2&&lit)shade=outcrop?6:7;
+            if(n>.992&&t<.82)shade+=1;
+            // Only the last 1–3 pixels break into an irregular foot; the
+            // face above remains solid and crisp, not perforated noise.
+            const foot=1.25+.9*Math.sin(px*.71+seed%17)+.7*Math.sin(px*.25+seed%9);
+            if(row<=h-Math.max(0,foot)||t<.88){
+              const ramp=t>.77?stone:(lit?sun:shadeSide);
+              ink=ramp[Math.max(0,Math.min(stone.length-1,shade))];
+            }
           }
           if(ink!==last){if(last)pixel(ctx,start,y-h+row,px-start,1,last);last=ink;start=px;}
         }
@@ -5924,7 +6584,10 @@
       const burnt=world.map.burnt?.[p];
       pixel(ctx,px,py,P,P,burnt?'#624b3c':type===T.sea?deepWaterInk(x,y,rim):soft?groundInk(type,x,y):palette[type][tone]);
       details.clearRect(px,py,P,P);
-      shore.delete(p);
+      if(shore.delete(p)){
+        const key=Math.floor(y/8)*Math.ceil(WIDTH/8)+Math.floor(x/8),bucket=shoreBuckets.get(key);
+        if(bucket){bucket.delete(p);if(!bucket.size)shoreBuckets.delete(key);}
+      }
       if (burnt) { pixel(ctx,px+2,py+4,3,1,'#3d342d');pixel(ctx,px+6,py+1,1,2,'#9a6e4d');roadTile(ctx,p,px,py);return; }
       const adjacent=[x?world.map.tiles[p-1]:T.sea,x<WIDTH-1?world.map.tiles[p+1]:T.sea,y?world.map.tiles[p-WIDTH]:T.sea,
         y<HEIGHT-1?world.map.tiles[p+WIDTH]:T.sea];
@@ -5935,12 +6598,18 @@
           const gx=px+4,gy=py+4;
           if(coastCut(gx,gy,i)>1.35)edges.push(i);
         }
-        if(edges.length)shore.set(p,edges);
+        if(edges.length){
+          shore.set(p,edges);
+          const key=Math.floor(y/8)*Math.ceil(WIDTH/8)+Math.floor(x/8);
+          let bucket=shoreBuckets.get(key);
+          if(!bucket){bucket=new Map();shoreBuckets.set(key,bucket);}
+          bucket.set(p,edges);
+        }
         const wave=S.hash(world.seed+p*587+13);
         if(type===T.ford)fordBed(ctx,x,y);
         if(type!==T.ford&&(type!==T.sea||rim>=2)&&roll>(type===T.sea?.86:.76)){
           const wx=px+1+Math.floor(wave*3),wy=py+1+Math.floor(roll*31)%6;
-          pixel(ctx,wx,wy,2+Math.floor(wave*2),1,type===T.sea?'#99b9c029':'#b6cfbb48');
+          pixel(ctx,wx,wy,2+Math.floor(wave*2),1,type===T.sea?'#99b9c01d':'#b6cfbb30');
         }
         return;
       }
@@ -5987,9 +6656,9 @@
           // The same upper-left light falls on continuous slopes; high
           // crests receive gentle warmth and the southeast foot darkens.
           const chip=S.hash(world.seed+gx*1789+gy*6257);
-          let shade=2.2+h*.19+dx*.68+dy*.55;
-          if(foot<.38)shade=Math.min(shade,1.4);
-          else if(south<1.25||east<.8)shade-=.7;
+          let shade=2.55+h*.21+dx*.68+dy*.55;
+          if(foot<.38)shade=Math.min(shade,2.1);
+          else if(south<1.25||east<.8)shade-=.55;
           // Sparse clustered talus texture on the actual low rocky skirt.
           // Its phase crosses tile seams; it does not put rocks on a path.
           if(h<5){
@@ -6028,7 +6697,7 @@
               if(score<0&&solidCore)ink=stone[2];
               else if(score<0 && side!==-1){
                 const t=adjacent[side],nx=x+(side===0?-1:side===1?1:0),ny=y+(side===2?-1:side===3?1:0);
-                ink=score>-.65&&!S.isWater(t)&&((wx+wy*3)%9<2)?stone[2]:groundInk(t,nx,ny);
+                ink=score>-.65&&!S.isWater(t)&&((wx+wy*3)%9<2)?stone[3]:groundInk(t,nx,ny);
               }else ink=faceColor(stone,wx,wy,sx,sy,distance[3],distance[1],distance[2],distance[0]);
             }
             if(ink!==last){if(last)pixel(ctx,px+run,py+sy,sx-run,1,last);last=ink;run=sx;}
@@ -6047,7 +6716,8 @@
           const narrow=false;
           for(let sx=0;sx<P;sx++){
             const cut=rockEdgeCut(px+sx,py-1,2,narrow);
-            if(cut<2.55)pixel(ctx,px+sx,py,1,1,cut<.85?'#273b324d':'#3044372e');
+            if(cut<2.55&&S.hash(world.seed+(px+sx)*1213+py*709)>.23)
+              pixel(ctx,px+sx,py,1,1,cut<.85?'#273b323c':'#30443724');
             if(cut<1.25&&S.hash(world.seed+(px+sx)*987+py*193)>.25)
               pixel(ctx,px+sx,py+1,1,1,'#30443720');
           }
@@ -6056,7 +6726,8 @@
           const narrow=false;
           for(let sy=0;sy<P;sy++){
             const cut=rockEdgeCut(px-1,py+sy,1,narrow);
-            if(cut<2.55)pixel(ctx,px,py+sy,1,1,cut<.85?'#293b3148':'#3044372b');
+            if(cut<2.55&&S.hash(world.seed+px*1213+(py+sy)*709)>.23)
+              pixel(ctx,px,py+sy,1,1,cut<.85?'#293b3138':'#30443722');
             if(cut<1.25&&S.hash(world.seed+px*773+(py+sy)*1193)>.25)
               pixel(ctx,px+1,py+sy,1,1,'#3044371c');
           }
@@ -6258,7 +6929,7 @@
     function paintTerrain(){
       terrain=document.createElement('canvas');terrain.width=WIDTH*P;terrain.height=HEIGHT*P;
       terrainDetails=document.createElement('canvas');terrainDetails.width=terrain.width;terrainDetails.height=terrain.height;
-      shore.clear();
+      shore.clear();shoreBuckets.clear();
       const ctx=terrain.getContext('2d',{ alpha:false }),details=terrainDetails.getContext('2d');
       const tiles=world.map.tiles;
       for(let p=0;p<WIDTH*HEIGHT;p++)tile(ctx,p,details);
@@ -6296,7 +6967,8 @@
 
     function terrainUpdates(){
       if(!world.map.dirty?.size)return;
-      courtCache.clear();houseRegions.clear();castKey=null;
+      courtCache.clear();houseRegions.clear();
+      if(castTerrainChanged(world.map,world.map.dirty))castKey=null;
       const ctx=terrain.getContext('2d'),details=terrainDetails.getContext('2d');
       const repaint=new Set(world.map.dirty);
       for(const p of world.map.dirty){
@@ -6356,10 +7028,13 @@
       granaryLast=null;
       spiritVisualClock=0;spiritVisualLast=null;lineBreakFx.clear();lineBreakSeen=new WeakSet();
       impactFx.clear();impactSeen=new WeakSet();contactImpactFx.clear();contactImpactSeen=new WeakSet();contactImpactCaptured=new WeakSet();footworkFx.clear();footworkSeen=new WeakSet();
-      courtCache.clear();houseRegions.clear();castKey=null;courtTick=-1;
-      world=next;regimentFlagSeen=world.eventSequence??0;regimentFlags.clear();B.updateZones(world);paintTerrain();borders=null;ownership=null;borderRevision='';visibleResidents={world:null,poses:new Map(),indoors:new Map()};
+      courtCache.clear();houseRegions.clear();castKey=null;castMap=null;castTerrain.clear();courtTick=-1;
+      world=next;gateVisualStates.clear();regimentFlagSeen=world.eventSequence??0;regimentFlags.clear();B.updateZones(world);paintTerrain();borders=null;ownership=null;borderRevision='';visibleResidents={world:null,poses:new Map(),indoors:new Map()};
       deliveryVisuals.clear();deliveryClock=0;deliveryLast=null;deliverySeen=new WeakSet(S.settlementSim.recentDeliveryItems(world));
-      wakes.clear();felling.clear();bubbles=new WeakMap();fireActionSeen=new WeakSet();fireActionFx.clear();careActionSeen=new WeakSet();careActionFx.clear();sceneVisualMs=0;sceneVisualLast=null;sceneVisualRunning=false;smoothPos.clear();visibleAnimals.clear();visibleBoats.clear();visibleRecruits.clear();visibleRaiders.clear();visibleTrees.length=0;visibleStructures=[];visiblePaintOrder={unit:new Map(),animal:new Map(),boat:new Map(),recruit:new Map(),raider:new Map()};
+      // Saved previous/p is the last observed state, not a new departure.
+      wakes=new WeakMap();wakeSeen=new WeakMap();
+      for(const boat of world.boats)wakeSeen.set(boat,{tick:world.tick,p:boat.p,previous:boat.previous??boat.p});
+      felling.clear();bubbles=new WeakMap();fireActionSeen=new WeakSet();fireActionFx.clear();careActionSeen=new WeakSet();careActionFx.clear();sceneVisualMs=0;sceneVisualLast=null;sceneVisualRunning=false;smoothPos.clear();visibleAnimals.clear();visibleBoats.clear();visibleMooredBadges.length=0;visibleRecruits.clear();visibleRaiders.clear();visibleTrees.length=0;visibleStructures=[];visiblePaintOrder={unit:new Map(),animal:new Map(),boat:new Map(),recruit:new Map(),raider:new Map()};
       lastPoseTime=null;
       resize();fit();
     }
@@ -6828,7 +7503,7 @@
     function treeHit(point,record=false){
       const x=point.x*P,y=point.y*P;
       const inside=(focus,r,bands)=>bands.some(([start,end,offset])=>
-        y>=focus.y+start&&y<focus.y+end&&x>=focus.x-r+offset&&x<focus.x+r-offset);
+        y>=focus.y+start&&y<focus.y+end&&x>=focus.x-r-(focus.extraX??0)+offset&&x<focus.x+r+(focus.extraX??0)-offset);
       for(let i=visibleTrees.length-1;i>=0;i--){
         const hit=visibleTrees[i],{p,stage,sprite,focus}=hit;
         const ix=Math.floor(x-hit.x),iy=Math.floor(y-hit.y);
@@ -6919,12 +7594,17 @@
       if(camera.scale<18)return null;
       const point=atScreen(px,py),wx=point.x*P,wy=point.y*P;
       for(let i=visibleMountains.length-1;i>=0;i--){
-        const {peak,order}=visibleMountains[i],art=peak.art;
+        const {peak,order,focus}=visibleMountains[i],art=peak.art;
         if(world.map.tiles[peak.p]!==T.rock||!art)continue;
         const x=Math.floor(wx-art.l),y=Math.floor(wy-art.t),w=art.canvas.width,h=art.canvas.height;
         if(x<0||y<0||x>=w||y>=h)continue;
         if(!art.hit)art.hit=art.canvas.getContext('2d').getImageData(0,0,w,h).data;
-        if(art.hit[(y*w+x)*4+3]>=200)return {p:peak.p,order};
+        const inside=(radius,bands)=>focus&&bands.some(([start,end,offset])=>
+          wy>=focus.y+start&&wy<focus.y+end&&
+          wx>=focus.x-radius-(focus.extraX??0)+offset&&wx<focus.x+radius+(focus.extraX??0)-offset);
+        if(inside(4,apertureInside))continue;
+        const opacity=inside(5,apertureOutside)?.63:1;
+        if(art.hit[(y*w+x)*4+3]*opacity>=(opacity<1?128:200))return {p:peak.p,order};
       }
       return null;
     }
@@ -6962,7 +7642,7 @@
         // through; outer 63% retains the same threshold as a tree aperture.
         const focus=record.focus;
         const inside=(r,bands)=>focus&&bands.some(([start,end,offset])=>
-          y>=focus.y+start&&y<focus.y+end&&x>=focus.x-r+offset&&x<focus.x+r-offset);
+          y>=focus.y+start&&y<focus.y+end&&x>=focus.x-r-(focus.extraX??0)+offset&&x<focus.x+r+(focus.extraX??0)-offset);
         if(inside(4,apertureInside))continue;
         const outer=inside(5,apertureOutside);
         if(entry.kind==='project'&&current.building!==entry.project)continue;
@@ -7002,6 +7682,14 @@
       }
       return pose.maskData[(iy*96+ix)*4+3]>=200;
     }
+    function pickMooredBadge(px,py){
+      const badge=visibleMooredBadges.find(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);
+      if(!badge)return null;
+      const group=world.boats.filter(b=>b.p===badge.p&&root.ShanheObservation.mooredBoat(world,b));
+      if(group.length!==badge.count||group.length<2)return null;
+      return group.filter(b=>visibleBoats.has(b.id)).sort((a,b)=>(visiblePaintOrder.boat.get(b.id)??-1)-(visiblePaintOrder.boat.get(a.id)??-1))[0]??null;
+    }
+
     function pickBoat(px,py){
       const point=atScreen(px,py);
       let chosen=null,best=Infinity;
@@ -7027,7 +7715,8 @@
         let gap=Infinity;
         for(const [l,t,r,b] of pose.rects)gap=Math.min(gap,Math.hypot(Math.max(l-x,0,x-r),Math.max(t-y,0,y-b)));
         const margin=camera.scale<8?Math.min(3,8/camera.scale):.6;
-        if(gap<=margin&&(gap<best||gap===best&&(!chosen||pose.y>=chosen.y))){best=gap;chosen=pose;}
+        if(gap<=margin&&(gap<best||gap===best&&(!chosen||pose.y>chosen.y||pose.y===chosen.y&&
+          (visiblePaintOrder.boat.get(pose.boat.id)??-1)>=(visiblePaintOrder.boat.get(chosen.boat.id)??-1)))){best=gap;chosen=pose;}
       }
       return chosen?.boat??null;
     }
@@ -7118,6 +7807,33 @@
       }
       return target;
     }
+  function folioFigure(canvas, card) {
+    canvas.width = 24;
+    canvas.height = 26;
+    const ctx = canvas.getContext('2d');
+    const style = Math.abs(Number(card.portrait) || 0);
+    const skin = ['#edc69b','#d8a87b','#b98662','#dcb48a','#f3c8a1'][style%5];
+    const fabrics = ['#657c62','#8b6652','#596f73','#a07c49','#7c6264'];
+    const cloth = fabrics[style%5];
+    const hair = ['#392e28','#3a2b25','#49352a','#332924'][style%4];
+    ctx.fillStyle = '#35271865';
+    ctx.fillRect(4,24,16,2);
+    ctx.fillRect(6,23,12,1);
+    const ink='#302923', light='#b7a073';
+    const paint=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+    paint(6,15,12,7,ink); paint(7,16,10,5,cloth);
+    paint(8,21,8,3,ink); paint(8,22,3,2,'#725542'); paint(13,22,3,2,'#725542');
+    paint(5,13,14,8,ink); paint(7,13,10,7,cloth);
+    paint(6,15,2,4,skin); paint(16,15,2,4,skin);
+    paint(9,16,7,1,light); paint(11,17,2,2,'#7d5a3e');
+    paint(6,5,12,9,ink); paint(8,5,9,8,skin);
+    paint(7,4,10,3,hair); paint(8,3,8,1,hair);
+    paint(7,7,2,5,hair); paint(15,6,2,2,hair); paint(16,9,2,2,skin);
+    paint(10,8,2,1,ink); paint(14,8,2,1,ink); paint(12,11,3,1,'#9a5f42');
+    paint(10,7,4,1,'#fff1c846');
+    if(card.sex==='女'){paint(6,8,2,6,hair);paint(17,8,2,6,hair);}
+    if(card.tier>=2){paint(8,5,8,1,light);paint(11,3,2,2,rankColors[card.tier] ?? light);}
+  }
   function face(canvas, card) {
     const ctx=canvas.getContext('2d');canvas.width=18;canvas.height=18;
     const skin=['#eac2a0','#dba985','#ca986e','#deb792','#f0c9a7'][card.portrait%5];
@@ -7404,9 +8120,12 @@
       const len=Math.max(.3,arrow.length);
       const distance=Math.min(arrow.length,arrow.traveled+arrow.speed*frameAge);
       const arcH=Math.max(3.5,Math.min(14,len*1.45));
-      const height=t=>2.5*(1-t)+4*arcH*t*(1-t);
+      // Runtime frames and paused v13 arrows use the same actual origin;
+      // a reflected arrow starts at the resident, not at the old tower.
+      const launchHeight=arrow.launchHeight??root.ShanheWorldConflict.arrowLaunchHeight(arrow.source,arrow.reflections);
+      const height=t=>launchHeight*(1-t)+4*arcH*t*(1-t);
       const t=distance/len;
-      const dhdt=-2.5+4*arcH*(1-2*t);
+      const dhdt=-launchHeight+4*arcH*(1-2*t);
       const vx=arrow.dx*len*P,vy=arrow.dy*len*P-dhdt;
       const gx=(arrow.x+arrow.dx*(distance-arrow.traveled))*P;
       const gy=(arrow.y+arrow.dy*(distance-arrow.traveled))*P;
@@ -7492,28 +8211,32 @@
     }
   }
 
-  function drawSlashCrescent(ctx,x,y,angle,progress) {
-    const sign=Math.cos(angle)<0?-1:1;
-    const sweep=Math.min(1,progress/.46);
-    const lead=angle+sign*(-1.35+2.55*sweep);
-    const span=.4+1.35*sweep;
-    const radius=4.7+progress*2.1;
-    const at=(r,t)=>{
-      const theta=lead-sign*span*t;
-      ctx.lineTo(x+Math.cos(theta)*r,y+Math.sin(theta)*r);
+  function drawSlashCrescent(ctx,x,y,angle,progress,distance) {
+    if(!Number.isFinite(angle)||progress>=1)return;
+    // Compact pixel blade trace. The arc reaches toward the committed game
+    // target, but is never a hit marker; actual hits have their own sparks.
+    const sign=Math.cos(angle)<0?-1:1,sweep=Math.min(1,progress/.46);
+    const lead=angle+sign*(-1.15+2.05*sweep),span=.45+.95*sweep;
+    const radius=Math.max(3,Math.min(5.5,Number.isFinite(distance)?distance*.53+1:4.5));
+    const count=camera.scale>=10?14:9,fade=1-progress,ox=half(x),oy=half(y);
+    // Deduplicate quantized cells so overlapped segments cannot whiten a
+    // tiny sprite. A stepped narrow highlight remains distinct from armor,
+    // cyan guard flashes and the actual damage impact.
+    const cells=new Map();
+    const add=(r,a,level)=>{
+      const px=Math.round(Math.cos(a)*r*2),py=Math.round(Math.sin(a)*r*2);
+      const key=(px+16)*33+py+16;
+      if((cells.get(key)?.level??0)<level)cells.set(key,{px,py,level});
     };
-    for(let layer=0;layer<2;layer++){
-      ctx.globalAlpha=(1-progress)*(layer ? .95 : .74);
-      ctx.fillStyle=layer?'#ffffff':'#ffe4a0';
-      const outer=radius-(layer ? .28 : 0);
-      const width=layer?1:2.15;
-      ctx.beginPath();
-      for(let i=0;i<=12;i++)at(outer,i/12);
-      for(let i=12;i>=0;i--){
-        const t=i/12;
-        at(outer-width*Math.sin(t*Math.PI)*(1.22-t*.44),t);
-      }
-      ctx.closePath();ctx.fill();
+    for(let i=0;i<=count;i++){
+      const t=i/count,a=lead-sign*span*t;
+      add(radius,a,t<.72?2:1);
+      if(t>.13&&t<.72)add(radius-.5,a,1);
+      if(camera.scale>=10&&t>.18&&t<.48)add(radius-1,a,1);
+    }
+    for(const {px,py,level} of cells.values()){
+      ctx.globalAlpha=fade*(level===2?.83:.48);
+      pixel(ctx,ox+px*.5,oy+py*.5,.5,.5,level===2?'#f9e3b0':'#d0a46d');
     }
   }
 
@@ -7720,7 +8443,8 @@
             pixel(ctx,px,py,1,.5,i%2?'#f3d895':'#c8a76d');
           }
         }else{
-          drawSlashCrescent(ctx,x,y+.5,angle,progress);
+          drawSlashCrescent(ctx,x,y+.5,angle,progress,Math.hypot(
+            (effect.targetX??effect.x)-effect.x,(effect.targetY??effect.y)-effect.y)*P);
         }
       }else if(type==='hit'){
         const angle=Math.atan2(effect.dy ?? 0,effect.dx ?? 1);
@@ -7791,7 +8515,8 @@
           pixel(ctx,half(x-.25),tipY-.25,.5,.5,'#eef1e4');
         }
       }else if(type==='shot'){
-        ctx.translate(x,y-.65);ctx.rotate(effect.angle);
+        const launchHeight=root.ShanheWorldConflict.arrowLaunchHeight(unit);
+        ctx.translate(x,y-.65-(launchHeight-2.5));ctx.rotate(effect.angle);
         ctx.globalAlpha=fade;
         ctx.strokeStyle='#fff9e3';ctx.lineWidth=.67;
         const cx=2.3+progress*3;
@@ -7808,7 +8533,11 @@
       ({ selected,watchedSiege,watchedBoatId,watchedRaid,contactFocus,following,showBounds,mapLayer,hover,selectedCard,attackPicker,speed,accumulator,activeBrush,grab,skyEffects }=options);
       drawWorld(options.now);
     }
-    return { setWorld,resize,fit,focus,focusVisible,zoom,atScreen,tileAt,clampCamera,camera,render,pick,pickRecruit,pickRaider,pickAnimal,pickTree,pickBoat,pickStructure,pickFrontEntity,pickFrontTree,pickFrontMountain,pickResource,face };
+    function pauseRendering(now){
+      sceneVisualLast=now;sceneVisualRunning=false;
+      deliveryLast=granaryLast=spiritVisualLast=now;
+    }
+    return { setWorld,resize,fit,focus,focusVisible,zoom,atScreen,tileAt,clampCamera,camera,render,pauseRendering,pick,pickRecruit,pickRaider,pickAnimal,pickTree,pickBoat,pickMooredBadge,pickStructure,pickFrontEntity,pickFrontTree,pickFrontMountain,pickResource,face,folioFigure };
   }
   root.ShanheView={ create,tribeColor,rankColors,realmMark,markInk };
 })(globalThis);
